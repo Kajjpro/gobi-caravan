@@ -80,7 +80,7 @@ local function build(prompt, inputType)
 		return nil
 	end
 	local bb = UI.make("BillboardGui", {
-		Name = "Prompt",
+		Name = "GobiPrompt",
 		AlwaysOnTop = true,
 		LightInfluence = 0,
 		Size = UDim2.new(0, 320, 0, 64),
@@ -88,6 +88,7 @@ local function build(prompt, inputType)
 		StudsOffset = Vector3.new(0, 1.2, 0),
 		Adornee = adornee,
 		Active = true,
+		ResetOnSpawn = false,
 		Parent = folder,
 	})
 	local root = UI.make("Frame", {
@@ -260,13 +261,9 @@ end
 function Prompts.init(ctx)
 	C = ctx
 	UI = ctx.UI
-	-- a ScreenGui with ResetOnSpawn off survives respawns (a plain Folder would not)
-	folder = UI.make("ScreenGui", {
-		Name = "GobiPrompts",
-		ResetOnSpawn = false,
-		DisplayOrder = 3,
-		Parent = player:WaitForChild("PlayerGui"),
-	})
+	-- Billboards go straight into PlayerGui with ResetOnSpawn off: inside a
+	-- Folder they'd be wiped on respawn, inside a ScreenGui they don't render.
+	folder = player:WaitForChild("PlayerGui")
 
 	for _, d in ipairs(Workspace:GetDescendants()) do
 		customize(d)
