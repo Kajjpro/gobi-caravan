@@ -202,6 +202,20 @@ local function buildGer(center, parent, visible)
 		CanCollide = false,
 		Parent = model,
 	})
+	-- generated ger mesh: hide the part shell (keep its collision), show the mesh
+	local mesh = S.Assets.mesh("Ger")
+	if mesh then
+		for _, p in ipairs(model:GetChildren()) do
+			if p:IsA("BasePart") and (p.Name == "Wall" or p.Name == "Roof" or p.Name == "RoofTop" or p.Name == "Toono" or p.Name == "Door") then
+				p.Transparency = 1
+			end
+		end
+		local scale = (R * 2 + 1.2) / math.max(mesh.Size.X, mesh.Size.Z)
+		mesh.Size = mesh.Size * scale
+		mesh.Name = "GerMesh"
+		mesh.CFrame = CFrame.new(center + Vector3.new(0, mesh.Size.Y / 2 - 0.1, 0))
+		mesh.Parent = model
+	end
 	model.Parent = parent
 	MapBuilder.setGerVisible(model, visible)
 	return model, stove

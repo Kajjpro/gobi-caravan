@@ -145,11 +145,14 @@ local function cameraFeel(dt)
 		local focus = lobbyFocus()
 		if focus and C.State:GetAttribute("MapReady") then
 			setLobbyCam(true)
-			orbitAngle = orbitAngle + dt * 0.045
-			local r = 24
-			local pos = focus + Vector3.new(math.cos(orbitAngle) * r, 7 + math.sin(orbitAngle * 0.7) * 1.2, math.sin(orbitAngle) * r)
-			camera.CFrame = CFrame.lookAt(pos, focus + Vector3.new(0, 2.5, 0))
-			camera.FieldOfView = 50
+			if camera.CameraType ~= Enum.CameraType.Scriptable then
+				camera.CameraType = Enum.CameraType.Scriptable
+			end
+			orbitAngle = orbitAngle + dt * 0.04
+			local r = 38
+			local pos = focus + Vector3.new(math.cos(orbitAngle) * r, 13 + math.sin(orbitAngle * 0.7) * 1.5, math.sin(orbitAngle) * r)
+			camera.CFrame = CFrame.lookAt(pos, focus + Vector3.new(0, 3, 0))
+			camera.FieldOfView = 42
 			dof.FocusDistance = r
 		end
 		return
@@ -327,7 +330,7 @@ function Cinematic.init(ctx)
 	dof.Name = "GobiLobbyDOF"
 	dof.FarIntensity = 0.45
 	dof.NearIntensity = 0.2
-	dof.InFocusRadius = 12
+	dof.InFocusRadius = 20
 	dof.FocusDistance = 24
 	dof.Enabled = false
 	dof.Parent = camera

@@ -177,6 +177,7 @@ Config.Models = {
 	Worm = { Mesh = "rbxassetid://116977598205393", Texture = "rbxassetid://137975057623092", Height = 15 },
 	Saxaul = { Mesh = "rbxassetid://104067931922326", Texture = "rbxassetid://127922002727707", Height = 4.2 },
 	Ovoo = { Mesh = "rbxassetid://121571187952308", Texture = "rbxassetid://73925991460954", Height = 6.5 },
+	Ger = { Mesh = "rbxassetid://124684151929602", Texture = "rbxassetid://124091665883904", Height = 8 },
 	DrumMesh = { Mesh = "rbxassetid://103294652001159", Texture = "rbxassetid://77804427131648", Height = 2.6 },
 }
 

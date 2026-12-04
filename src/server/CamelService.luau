@@ -82,7 +82,7 @@ function CamelService.spawn(campIndex, loads)
 	CamelService.clear()
 	local camp = S.MapBuilder.camps[campIndex]
 	for i, load in ipairs(loads) do
-		local pos = Util.ground(camp.center + Vector3.new(10 + i * 6, 0, -8))
+		local pos = Util.ground(camp.center + Vector3.new(14 + i * 7, 0, 8))
 		local model, lift = buildCamelModel()
 		local camel = {
 			index = i,

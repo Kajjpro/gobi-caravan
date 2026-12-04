@@ -131,7 +131,7 @@ local function buildTop(gui)
 		BackgroundTransparency = 1,
 		Parent = gui,
 	})
-	UI.responsive(top)
+	refs.topScale = UI.responsive(top)
 	refs.top = top
 
 	refs.night = label({
@@ -172,7 +172,7 @@ local function buildTop(gui)
 		Name = "Compass",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 50),
-		Size = UDim2.new(0, 520, 0, 36),
+		Size = UDim2.new(0, 520, 0, 40),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		Visible = false,
@@ -192,7 +192,7 @@ local function buildTop(gui)
 		if nm then
 			label({
 				Size = UDim2.new(1, 0, 0, 18),
-				Position = UDim2.new(0, 0, 0, 14),
+				Position = UDim2.new(0, 0, 0, 22),
 				Font = UI.FontLabel,
 				TextSize = (#nm == 1) and 17 or 13,
 				TextColor3 = (nm == "N") and UI.Colors.Gold or UI.Colors.Text,
@@ -202,8 +202,8 @@ local function buildTop(gui)
 		end
 		UI.make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 2),
-			Size = UDim2.new(0, nm and 2 or 1, 0, nm and 10 or 6),
+			Position = UDim2.new(0.5, 0, 0, 12),
+			Size = UDim2.new(0, nm and 2 or 1, 0, nm and 9 or 5),
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			BackgroundTransparency = nm and 0.2 or 0.55,
 			Parent = item,
@@ -227,16 +227,6 @@ local function buildTop(gui)
 		ZIndex = 3,
 		Parent = refs.compassGoal,
 	}, { UI.stroke(Color3.new(0, 0, 0), 1, 0.4) })
-	refs.compassDist = label({
-		Size = UDim2.new(1, 0, 0, 14),
-		Position = UDim2.new(0, 0, 0, 18),
-		Font = UI.FontLabel,
-		TextSize = 12,
-		TextColor3 = UI.Colors.Warm,
-		Text = "",
-		ZIndex = 3,
-		Parent = refs.compassGoal,
-	})
 	-- edges fade out
 	UI.make("UIGradient", {
 		Transparency = NumberSequence.new({
@@ -250,7 +240,7 @@ local function buildTop(gui)
 	-- centre notch
 	UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 48),
+		Position = UDim2.new(0.5, 0, 0, 60),
 		Size = UDim2.new(0, 2, 0, 6),
 		BackgroundColor3 = UI.Colors.Gold,
 		Parent = top,
@@ -287,14 +277,6 @@ local function buildTop(gui)
 end
 
 local function buildRight(gui)
-	refs.rightShade = UI.shade({
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, -40),
-		Size = UDim2.new(0, 360, 0, 170),
-		BackgroundTransparency = 0.5,
-		ZIndex = 0,
-		Parent = gui,
-	}, 180)
 	local right = UI.make("Frame", {
 		Name = "Right",
 		AnchorPoint = Vector2.new(1, 0),
@@ -310,8 +292,8 @@ local function buildRight(gui)
 		label({
 			Size = UDim2.new(1, 0, 0, 12),
 			Font = UI.FontLabel,
-			TextSize = 11,
-			TextColor3 = UI.Colors.Faint,
+			TextSize = 12,
+			TextColor3 = UI.Colors.Muted,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Text = spaced(name),
 			Parent = f,
@@ -338,11 +320,11 @@ local function buildVitals(gui)
 	refs.vitalsShade = UI.shade({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, 0),
-		Size = UDim2.new(0, 460, 0, 200),
-		BackgroundTransparency = 0.45,
+		Size = UDim2.new(1, 0, 0, 230),
+		BackgroundTransparency = 0.4,
 		ZIndex = 0,
 		Parent = gui,
-	}, -45)
+	}, -90)
 	local v = UI.make("Frame", {
 		Name = "Vitals",
 		AnchorPoint = Vector2.new(0, 1),
@@ -665,7 +647,6 @@ local function updateCompass(obj, hrp, show)
 		local d = wrap(bearing(to) - camB)
 		local clamped = math.clamp(d, -70, 70)
 		refs.compassGoal.Position = UDim2.new(0.5, clamped * ppd, 0, 0)
-		refs.compassDist.Text = math.floor(to.Magnitude) .. "m"
 	end
 end
 
@@ -704,7 +685,7 @@ function HUD.update(dt)
 	local base = string.gsub(text, "%d+m$", "")
 	local isNav = C.Util.hasRole(player, "Navigator")
 	local showCompass = inNight and hrp ~= nil and obj ~= nil and isNav
-	local objY = showCompass and 92 or 50
+	local objY = showCompass and 96 or 50
 	if base ~= lastObjective then
 		lastObjective = base
 		refs.objective.TextColor3 = UI.Colors.Gold
@@ -718,7 +699,8 @@ function HUD.update(dt)
 		end
 	end
 	refs.objective.Text = text
-	refs.objDiamond.Position = UDim2.new(0.5, -refs.objective.TextBounds.X / 2 - 12, 0.5, 0)
+	local sc = (refs.topScale and refs.topScale.Scale > 0) and refs.topScale.Scale or 1
+	refs.objDiamond.Position = UDim2.new(0.5, -refs.objective.TextBounds.X / sc / 2 - 12, 0.5, 0)
 	if refs.compass.Visible ~= showCompass then
 		refs.objFrame.Position = UDim2.new(0.5, 0, 0, objY)
 	end
@@ -726,7 +708,6 @@ function HUD.update(dt)
 
 	-- top right
 	refs.right.Visible = inGame
-	refs.rightShade.Visible = inGame
 	local windKey = State:GetAttribute("Wind") or "Calm"
 	local wind = WIND[windKey] or WIND.Calm
 	refs.wind.Text = wind[1]

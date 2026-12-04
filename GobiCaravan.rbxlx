@@ -177,6 +177,7 @@ Config.Models = {
 	Worm = { Mesh = "rbxassetid://116977598205393", Texture = "rbxassetid://137975057623092", Height = 15 },
 	Saxaul = { Mesh = "rbxassetid://104067931922326", Texture = "rbxassetid://127922002727707", Height = 4.2 },
 	Ovoo = { Mesh = "rbxassetid://121571187952308", Texture = "rbxassetid://73925991460954", Height = 6.5 },
+	Ger = { Mesh = "rbxassetid://124684151929602", Texture = "rbxassetid://124091665883904", Height = 8 },
 	DrumMesh = { Mesh = "rbxassetid://103294652001159", Texture = "rbxassetid://77804427131648", Height = 2.6 },
 }
 
@@ -1206,7 +1207,7 @@ function CamelService.spawn(campIndex, loads)
 	CamelService.clear()
 	local camp = S.MapBuilder.camps[campIndex]
 	for i, load in ipairs(loads) do
-		local pos = Util.ground(camp.center + Vector3.new(10 + i * 6, 0, -8))
+		local pos = Util.ground(camp.center + Vector3.new(14 + i * 7, 0, 8))
 		local model, lift = buildCamelModel()
 		local camel = {
 			index = i,
@@ -2927,6 +2928,20 @@ local function buildGer(center, parent, visible)
 		CanCollide = false,
 		Parent = model,
 	})
+	-- generated ger mesh: hide the part shell (keep its collision), show the mesh
+	local mesh = S.Assets.mesh("Ger")
+	if mesh then
+		for _, p in ipairs(model:GetChildren()) do
+			if p:IsA("BasePart") and (p.Name == "Wall" or p.Name == "Roof" or p.Name == "RoofTop" or p.Name == "Toono" or p.Name == "Door") then
+				p.Transparency = 1
+			end
+		end
+		local scale = (R * 2 + 1.2) / math.max(mesh.Size.X, mesh.Size.Z)
+		mesh.Size = mesh.Size * scale
+		mesh.Name = "GerMesh"
+		mesh.CFrame = CFrame.new(center + Vector3.new(0, mesh.Size.Y / 2 - 0.1, 0))
+		mesh.Parent = model
+	end
 	model.Parent = parent
 	MapBuilder.setGerVisible(model, visible)
 	return model, stove
@@ -4842,11 +4857,14 @@ local function cameraFeel(dt)
 		local focus = lobbyFocus()
 		if focus and C.State:GetAttribute("MapReady") then
 			setLobbyCam(true)
-			orbitAngle = orbitAngle + dt * 0.045
-			local r = 24
-			local pos = focus + Vector3.new(math.cos(orbitAngle) * r, 7 + math.sin(orbitAngle * 0.7) * 1.2, math.sin(orbitAngle) * r)
-			camera.CFrame = CFrame.lookAt(pos, focus + Vector3.new(0, 2.5, 0))
-			camera.FieldOfView = 50
+			if camera.CameraType ~= Enum.CameraType.Scriptable then
+				camera.CameraType = Enum.CameraType.Scriptable
+			end
+			orbitAngle = orbitAngle + dt * 0.04
+			local r = 38
+			local pos = focus + Vector3.new(math.cos(orbitAngle) * r, 13 + math.sin(orbitAngle * 0.7) * 1.5, math.sin(orbitAngle) * r)
+			camera.CFrame = CFrame.lookAt(pos, focus + Vector3.new(0, 3, 0))
+			camera.FieldOfView = 42
 			dof.FocusDistance = r
 		end
 		return
@@ -5024,7 +5042,7 @@ function Cinematic.init(ctx)
 	dof.Name = "GobiLobbyDOF"
 	dof.FarIntensity = 0.45
 	dof.NearIntensity = 0.2
-	dof.InFocusRadius = 12
+	dof.InFocusRadius = 20
 	dof.FocusDistance = 24
 	dof.Enabled = false
 	dof.Parent = camera
@@ -5701,7 +5719,7 @@ local function buildTop(gui)
 		BackgroundTransparency = 1,
 		Parent = gui,
 	})
-	UI.responsive(top)
+	refs.topScale = UI.responsive(top)
 	refs.top = top
 
 	refs.night = label({
@@ -5742,7 +5760,7 @@ local function buildTop(gui)
 		Name = "Compass",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 50),
-		Size = UDim2.new(0, 520, 0, 36),
+		Size = UDim2.new(0, 520, 0, 40),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		Visible = false,
@@ -5762,7 +5780,7 @@ local function buildTop(gui)
 		if nm then
 			label({
 				Size = UDim2.new(1, 0, 0, 18),
-				Position = UDim2.new(0, 0, 0, 14),
+				Position = UDim2.new(0, 0, 0, 22),
 				Font = UI.FontLabel,
 				TextSize = (#nm == 1) and 17 or 13,
 				TextColor3 = (nm == "N") and UI.Colors.Gold or UI.Colors.Text,
@@ -5772,8 +5790,8 @@ local function buildTop(gui)
 		end
 		UI.make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 2),
-			Size = UDim2.new(0, nm and 2 or 1, 0, nm and 10 or 6),
+			Position = UDim2.new(0.5, 0, 0, 12),
+			Size = UDim2.new(0, nm and 2 or 1, 0, nm and 9 or 5),
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			BackgroundTransparency = nm and 0.2 or 0.55,
 			Parent = item,
@@ -5797,16 +5815,6 @@ local function buildTop(gui)
 		ZIndex = 3,
 		Parent = refs.compassGoal,
 	}, { UI.stroke(Color3.new(0, 0, 0), 1, 0.4) })
-	refs.compassDist = label({
-		Size = UDim2.new(1, 0, 0, 14),
-		Position = UDim2.new(0, 0, 0, 18),
-		Font = UI.FontLabel,
-		TextSize = 12,
-		TextColor3 = UI.Colors.Warm,
-		Text = "",
-		ZIndex = 3,
-		Parent = refs.compassGoal,
-	})
 	-- edges fade out
 	UI.make("UIGradient", {
 		Transparency = NumberSequence.new({
@@ -5820,7 +5828,7 @@ local function buildTop(gui)
 	-- centre notch
 	UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 48),
+		Position = UDim2.new(0.5, 0, 0, 60),
 		Size = UDim2.new(0, 2, 0, 6),
 		BackgroundColor3 = UI.Colors.Gold,
 		Parent = top,
@@ -5857,14 +5865,6 @@ local function buildTop(gui)
 end
 
 local function buildRight(gui)
-	refs.rightShade = UI.shade({
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, -40),
-		Size = UDim2.new(0, 360, 0, 170),
-		BackgroundTransparency = 0.5,
-		ZIndex = 0,
-		Parent = gui,
-	}, 180)
 	local right = UI.make("Frame", {
 		Name = "Right",
 		AnchorPoint = Vector2.new(1, 0),
@@ -5880,8 +5880,8 @@ local function buildRight(gui)
 		label({
 			Size = UDim2.new(1, 0, 0, 12),
 			Font = UI.FontLabel,
-			TextSize = 11,
-			TextColor3 = UI.Colors.Faint,
+			TextSize = 12,
+			TextColor3 = UI.Colors.Muted,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Text = spaced(name),
 			Parent = f,
@@ -5908,11 +5908,11 @@ local function buildVitals(gui)
 	refs.vitalsShade = UI.shade({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, 0),
-		Size = UDim2.new(0, 460, 0, 200),
-		BackgroundTransparency = 0.45,
+		Size = UDim2.new(1, 0, 0, 230),
+		BackgroundTransparency = 0.4,
 		ZIndex = 0,
 		Parent = gui,
-	}, -45)
+	}, -90)
 	local v = UI.make("Frame", {
 		Name = "Vitals",
 		AnchorPoint = Vector2.new(0, 1),
@@ -6235,7 +6235,6 @@ local function updateCompass(obj, hrp, show)
 		local d = wrap(bearing(to) - camB)
 		local clamped = math.clamp(d, -70, 70)
 		refs.compassGoal.Position = UDim2.new(0.5, clamped * ppd, 0, 0)
-		refs.compassDist.Text = math.floor(to.Magnitude) .. "m"
 	end
 end
 
@@ -6274,7 +6273,7 @@ function HUD.update(dt)
 	local base = string.gsub(text, "%d+m$", "")
 	local isNav = C.Util.hasRole(player, "Navigator")
 	local showCompass = inNight and hrp ~= nil and obj ~= nil and isNav
-	local objY = showCompass and 92 or 50
+	local objY = showCompass and 96 or 50
 	if base ~= lastObjective then
 		lastObjective = base
 		refs.objective.TextColor3 = UI.Colors.Gold
@@ -6288,7 +6287,8 @@ function HUD.update(dt)
 		end
 	end
 	refs.objective.Text = text
-	refs.objDiamond.Position = UDim2.new(0.5, -refs.objective.TextBounds.X / 2 - 12, 0.5, 0)
+	local sc = (refs.topScale and refs.topScale.Scale > 0) and refs.topScale.Scale or 1
+	refs.objDiamond.Position = UDim2.new(0.5, -refs.objective.TextBounds.X / sc / 2 - 12, 0.5, 0)
 	if refs.compass.Visible ~= showCompass then
 		refs.objFrame.Position = UDim2.new(0.5, 0, 0, objY)
 	end
@@ -6296,7 +6296,6 @@ function HUD.update(dt)
 
 	-- top right
 	refs.right.Visible = inGame
-	refs.rightShade.Visible = inGame
 	local windKey = State:GetAttribute("Wind") or "Calm"
 	local wind = WIND[windKey] or WIND.Calm
 	refs.wind.Text = wind[1]
@@ -7063,6 +7062,7 @@ local function showRoleCard()
 		end
 	end
 	refs.roleCardText.Text = table.concat(lines, "\n\n")
+	refs.roleCard.Size = UDim2.new(0, 500, 0, 64 + #lines * 60)
 	-- wait for the night title card to finish
 	local t = 0
 	while not gui.Enabled and t < 8 do
@@ -7463,19 +7463,19 @@ function Panels.init(ctx)
 	refs.roleCard = UI.panel({
 		Name = "RoleCard",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.6, 0),
-		Size = UDim2.new(0, 480, 0, 190),
-		BackgroundTransparency = 0.06,
+		Position = UDim2.new(0.5, 0, 0.44, 0),
+		Size = UDim2.new(0, 500, 0, 190),
+		BackgroundTransparency = 0.12,
 		Visible = false,
 		Parent = gui,
 	}, { UI.padding(18), UI.stroke(UI.Colors.Sand, 1.5, 0.25) })
 	UI.responsive(refs.roleCard)
 	UI.make("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 28),
-		Text = "YOUR ROLE",
-		Font = UI.FontBold,
-		TextSize = 14,
-		TextColor3 = UI.Colors.Muted,
+		Text = spaced("YOUR ROLE"),
+		Font = UI.FontLabel,
+		TextSize = 15,
+		TextColor3 = UI.Colors.Gold,
 		Parent = refs.roleCard,
 	})
 	refs.roleCardText = UI.make("TextLabel", {

@@ -500,6 +500,7 @@ local function showRoleCard()
 		end
 	end
 	refs.roleCardText.Text = table.concat(lines, "\n\n")
+	refs.roleCard.Size = UDim2.new(0, 500, 0, 64 + #lines * 60)
 	-- wait for the night title card to finish
 	local t = 0
 	while not gui.Enabled and t < 8 do
@@ -900,19 +901,19 @@ function Panels.init(ctx)
 	refs.roleCard = UI.panel({
 		Name = "RoleCard",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.6, 0),
-		Size = UDim2.new(0, 480, 0, 190),
-		BackgroundTransparency = 0.06,
+		Position = UDim2.new(0.5, 0, 0.44, 0),
+		Size = UDim2.new(0, 500, 0, 190),
+		BackgroundTransparency = 0.12,
 		Visible = false,
 		Parent = gui,
 	}, { UI.padding(18), UI.stroke(UI.Colors.Sand, 1.5, 0.25) })
 	UI.responsive(refs.roleCard)
 	UI.make("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 28),
-		Text = "YOUR ROLE",
-		Font = UI.FontBold,
-		TextSize = 14,
-		TextColor3 = UI.Colors.Muted,
+		Text = spaced("YOUR ROLE"),
+		Font = UI.FontLabel,
+		TextSize = 15,
+		TextColor3 = UI.Colors.Gold,
 		Parent = refs.roleCard,
 	})
 	refs.roleCardText = UI.make("TextLabel", {
