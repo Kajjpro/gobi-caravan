@@ -46,9 +46,9 @@ end
 
 -- Moonlit nights: readable at first, darker and foggier each night
 local NIGHT_LOOK = {
-	{ ambient = Color3.fromRGB(72, 80, 110), outdoor = Color3.fromRGB(92, 100, 136), fog = 320, density = 0.3, bright = 1.4 },
-	{ ambient = Color3.fromRGB(56, 60, 88), outdoor = Color3.fromRGB(70, 76, 106), fog = 250, density = 0.36, bright = 1.1 },
-	{ ambient = Color3.fromRGB(44, 40, 64), outdoor = Color3.fromRGB(54, 50, 78), fog = 190, density = 0.42, bright = 0.9 },
+	{ ambient = Color3.fromRGB(105, 112, 145), outdoor = Color3.fromRGB(128, 136, 172), fog = 380, density = 0.26, bright = 2.2, exposure = 0.5 },
+	{ ambient = Color3.fromRGB(86, 90, 122), outdoor = Color3.fromRGB(104, 110, 144), fog = 300, density = 0.31, bright = 1.8, exposure = 0.3 },
+	{ ambient = Color3.fromRGB(70, 66, 96), outdoor = Color3.fromRGB(84, 80, 112), fog = 230, density = 0.36, bright = 1.5, exposure = 0.15 },
 }
 
 local function lightingNight(time, night)
@@ -60,7 +60,8 @@ local function lightingNight(time, night)
 		OutdoorAmbient = look.outdoor,
 		FogEnd = look.fog,
 		FogStart = 0,
-		FogColor = Color3.fromRGB(16, 18, 32),
+		FogColor = Color3.fromRGB(38, 44, 70),
+		ExposureCompensation = look.exposure,
 	}, { Density = look.density, Color = Color3.fromRGB(54, 60, 92), Decay = Color3.fromRGB(26, 28, 46), Glare = 0, Haze = 1.4 }, time)
 end
 
@@ -72,6 +73,7 @@ local function lightingDawn(time)
 		OutdoorAmbient = Color3.fromRGB(150, 120, 100),
 		FogEnd = 700,
 		FogColor = Color3.fromRGB(220, 170, 130),
+		ExposureCompensation = 0,
 	}, { Density = 0.3, Color = Color3.fromRGB(230, 180, 140), Haze = 2 }, time)
 end
 
@@ -83,6 +85,7 @@ local function lightingLobby(time)
 		OutdoorAmbient = Color3.fromRGB(110, 85, 90),
 		FogEnd = 400,
 		FogColor = Color3.fromRGB(150, 100, 90),
+		ExposureCompensation = 0,
 	}, { Density = 0.35, Color = Color3.fromRGB(190, 130, 110), Haze = 2 }, time)
 end
 
@@ -137,25 +140,20 @@ end
 
 local function spawnAll(campIndex)
 	S.DrumService.stash()
-	local slot = 0
-	for _, p in ipairs(Players:GetPlayers()) do
-		slot = slot + 1
-		task.spawn(S.PlayerService.spawn, p, S.MapBuilder.spawnCFrame(campIndex, slot))
+	local list = Players:GetPlayers()
+	local done = 0
+	for slot, p in ipairs(list) do
+		task.spawn(function()
+			S.PlayerService.spawn(p, S.MapBuilder.spawnCFrame(campIndex, slot))
+			done = done + 1
+		end)
 	end
-	-- wait until everyone has spawned
+	-- wait until every LoadCharacter has finished (LoadCharacter replaces the Backpack)
 	local t = 0
-	while t < 6 do
-		local ready = true
-		for _, p in ipairs(Players:GetPlayers()) do
-			if not Util.hrp(p) or p:GetAttribute("Dead") then
-				ready = false
-			end
-		end
-		if ready then
-			break
-		end
-		t = t + task.wait(0.2)
+	while done < #list and t < 10 do
+		t = t + task.wait(0.1)
 	end
+	task.wait(0.2)
 end
 
 local function drumInMonastery()
