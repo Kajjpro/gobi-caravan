@@ -88,7 +88,6 @@ local function build(prompt, inputType)
 		StudsOffset = Vector3.new(0, 1.2, 0),
 		Adornee = adornee,
 		Active = true,
-		ResetOnSpawn = false,
 		Parent = folder,
 	})
 	local root = UI.make("Frame", {
@@ -261,7 +260,13 @@ end
 function Prompts.init(ctx)
 	C = ctx
 	UI = ctx.UI
-	folder = UI.make("Folder", { Name = "GobiPrompts", Parent = player:WaitForChild("PlayerGui") })
+	-- a ScreenGui with ResetOnSpawn off survives respawns (a plain Folder would not)
+	folder = UI.make("ScreenGui", {
+		Name = "GobiPrompts",
+		ResetOnSpawn = false,
+		DisplayOrder = 3,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
 
 	for _, d in ipairs(Workspace:GetDescendants()) do
 		customize(d)

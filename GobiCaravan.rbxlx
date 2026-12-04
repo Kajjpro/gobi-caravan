@@ -7669,7 +7669,6 @@ local function build(prompt, inputType)
 		StudsOffset = Vector3.new(0, 1.2, 0),
 		Adornee = adornee,
 		Active = true,
-		ResetOnSpawn = false,
 		Parent = folder,
 	})
 	local root = UI.make("Frame", {
@@ -7842,7 +7841,13 @@ end
 function Prompts.init(ctx)
 	C = ctx
 	UI = ctx.UI
-	folder = UI.make("Folder", { Name = "GobiPrompts", Parent = player:WaitForChild("PlayerGui") })
+	-- a ScreenGui with ResetOnSpawn off survives respawns (a plain Folder would not)
+	folder = UI.make("ScreenGui", {
+		Name = "GobiPrompts",
+		ResetOnSpawn = false,
+		DisplayOrder = 3,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
 
 	for _, d in ipairs(Workspace:GetDescendants()) do
 		customize(d)
@@ -7953,7 +7958,7 @@ local function check()
 	if phase == "Camp" and night == 3 and tip("monastery", "Keep the drum inside these walls until dawn. Don't let anyone wander off.") then
 		return
 	end
-	if phase == "Travel" and C.Util.hasRole(player, "Navigator") and tip("nav", "You're the Navigator. Only you see the arrow. Lead the way, and press G to mark a spot.") then
+	if phase == "Travel" and C.Util.hasRole(player, "Navigator") and tip("nav", "You're the Navigator. Only you see the compass. Lead the way, and press G to mark a spot.") then
 		return
 	end
 	if phase == "Travel" and not C.Util.hasRole(player, "Navigator") and tip("follow", "Follow the Navigator. Grey rock is safe ground. Sand is where the worm hunts.") then

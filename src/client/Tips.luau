@@ -76,7 +76,7 @@ local function check()
 	if phase == "Camp" and night == 3 and tip("monastery", "Keep the drum inside these walls until dawn. Don't let anyone wander off.") then
 		return
 	end
-	if phase == "Travel" and C.Util.hasRole(player, "Navigator") and tip("nav", "You're the Navigator. Only you see the arrow. Lead the way, and press G to mark a spot.") then
+	if phase == "Travel" and C.Util.hasRole(player, "Navigator") and tip("nav", "You're the Navigator. Only you see the compass. Lead the way, and press G to mark a spot.") then
 		return
 	end
 	if phase == "Travel" and not C.Util.hasRole(player, "Navigator") and tip("follow", "Follow the Navigator. Grey rock is safe ground. Sand is where the worm hunts.") then
