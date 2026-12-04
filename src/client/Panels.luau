@@ -501,7 +501,8 @@ local function updateOverlays()
 	end
 
 	-- frozen
-	local downed = player:GetAttribute("Downed") == true
+	local inNight = phase == "Travel" or phase == "Camp"
+	local downed = player:GetAttribute("Downed") == true and inNight
 	refs.downed.frame.Visible = downed
 	if downed then
 		local left = math.max(0, math.ceil((player:GetAttribute("DownedUntil") or 0) - now))

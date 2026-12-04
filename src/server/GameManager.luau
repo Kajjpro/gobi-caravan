@@ -224,6 +224,11 @@ local function win()
 	token = token + 1
 	local my = token
 	stopMonsters()
+	for _, p in ipairs(S.PlayerService.alivePlayers()) do
+		if p:GetAttribute("Downed") then
+			S.PlayerService.revive(p)
+		end
+	end
 	S.State:SetAttribute("RunEnd", workspace:GetServerTimeNow())
 	S.State:SetAttribute("CamelsLeft", #S.CamelService.list())
 	setPhase("Win")
