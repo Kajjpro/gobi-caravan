@@ -148,20 +148,36 @@ Config.Map = {
 	MonasteryRadius = 34, -- inside the monastery walls
 }
 
--- Sound IDs. Pick sounds from the Creator Store and write "rbxassetid://123...".
--- Empty = no sound, no error.
+-- Sound IDs (Creator Store, licensed library sounds). Empty = no sound.
 Config.Sounds = {
-	Ambience = "",
-	Wind = "",
-	WormRumble = "",
-	WormEmerge = "",
-	Fire = "",
-	Drum = "",
-	Chotgor = "",
-	Almas = "",
-	Jumpscare = "",
-	Shagai = "",
-	Heartbeat = "",
+	Ambience = "rbxassetid://9114244977",
+	Wind = "rbxassetid://9125742262",
+	WormRumble = "rbxassetid://9125615158",
+	WormEmerge = "rbxassetid://9113980319",
+	Fire = "rbxassetid://9112780462",
+	Drum = "rbxassetid://1837830084",
+	Chotgor = "rbxassetid://9126165905",
+	Almas = "rbxassetid://9113957077",
+	Jumpscare = "rbxassetid://9113436052",
+	Shagai = "rbxassetid://9119116960",
+	Heartbeat = "rbxassetid://9043365842",
+	UIClick = "rbxassetid://17582213219",
+	UIHover = "rbxassetid://113085021060403",
+	Whoosh = "rbxassetid://9114156934",
+	NightSting = "rbxassetid://9113435763",
+	Howl = "rbxassetid://9120052193",
+}
+
+-- 3D models (AI-generated meshes). The server uses ServerStorage.Assets.<Name>
+-- if it exists, otherwise loads the mesh by id. If both fail, it falls back
+-- to the simple part-built models, so the game always works.
+Config.Models = {
+	Camel = { Mesh = "rbxassetid://81800773905381", Texture = "rbxassetid://78422439928869", Height = 7.6 },
+	Almas = { Mesh = "rbxassetid://133315316802096", Texture = "rbxassetid://86341995968415", Height = 9.6 },
+	Worm = { Mesh = "rbxassetid://116977598205393", Texture = "rbxassetid://137975057623092", Height = 15 },
+	Saxaul = { Mesh = "rbxassetid://104067931922326", Texture = "rbxassetid://127922002727707", Height = 4.2 },
+	Ovoo = { Mesh = "rbxassetid://121571187952308", Texture = "rbxassetid://73925991460954", Height = 6.5 },
+	DrumMesh = { Mesh = "rbxassetid://103294652001159", Texture = "rbxassetid://77804427131648", Height = 2.6 },
 }
 
 -- Roles

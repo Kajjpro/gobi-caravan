@@ -226,7 +226,7 @@ end
 local function setSaxaulVisible(m, visible)
 	for _, p in ipairs(m:GetDescendants()) do
 		if p:IsA("BasePart") then
-			p.Transparency = visible and 0 or 1
+			p.Transparency = (visible and not p:GetAttribute("AlwaysHidden")) and 0 or 1
 			p.CanCollide = visible and p.Name == "Base"
 		end
 	end

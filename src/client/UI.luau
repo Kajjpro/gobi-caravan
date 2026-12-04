@@ -1,16 +1,24 @@
--- UI theme + small helpers: element factory, panels, buttons with feedback,
--- and responsive scaling so the same layout works on phones and big monitors.
+-- UI theme + helpers.
+-- Look: cinematic and minimal. Thin type and soft dark glass instead of heavy boxes.
+-- Gold accents for the caravan, ember for warmth, frost blue for cold.
+-- Every interactive element gets hover/press motion and a sound.
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local UI = {}
 
--- Fonts: Gotham for readable HUD text, Creepster for horror titles,
--- Special Elite (typewriter) for journal pages.
-UI.Font = Enum.Font.Gotham
-UI.FontSemi = Enum.Font.GothamMedium
-UI.FontBold = Enum.Font.GothamBold
-UI.FontTitle = Enum.Font.Creepster
+-- Typography
+--  Display: Merriweather (serif, for title cards and big moments)
+--  Label:   Oswald (condensed caps, for HUD labels and numbers)
+--  Body:    Builder Sans (clean, readable)
+--  Journal: Special Elite (typewriter)
+UI.FontDisplay = Enum.Font.Merriweather
+UI.FontLabel = Enum.Font.Oswald
+UI.Font = Enum.Font.BuilderSans
+UI.FontSemi = Enum.Font.BuilderSansMedium
+UI.FontBold = Enum.Font.BuilderSansBold
+UI.FontHeavy = Enum.Font.BuilderSansExtraBold
+UI.FontTitle = UI.FontDisplay
 UI.FontJournal = Enum.Font.SpecialElite
 
 UI.TextSize = {
@@ -19,36 +27,41 @@ UI.TextSize = {
 	Subtitle = 20,
 	Body = 16,
 	Small = 14,
+	Tiny = 12,
 }
 
--- Desert-night palette: indigo panels, sand-gold accents, ember warmth, frost blue cold.
 UI.Colors = {
-	Bg = Color3.fromRGB(10, 10, 18),
-	Panel = Color3.fromRGB(18, 17, 28),
-	PanelEdge = Color3.fromRGB(120, 98, 66),
-	Text = Color3.fromRGB(242, 234, 220),
-	Muted = Color3.fromRGB(168, 158, 142),
-	Sand = Color3.fromRGB(222, 184, 124),
-	Warm = Color3.fromRGB(255, 146, 56),
-	Cold = Color3.fromRGB(128, 186, 255),
-	Danger = Color3.fromRGB(232, 72, 60),
-	Warn = Color3.fromRGB(242, 182, 64),
-	Good = Color3.fromRGB(112, 212, 134),
-	Info = Color3.fromRGB(196, 198, 214),
-	Ember = Color3.fromRGB(176, 64, 40),
+	Bg = Color3.fromRGB(7, 7, 12),
+	Panel = Color3.fromRGB(12, 12, 20),
+	PanelEdge = Color3.fromRGB(214, 178, 118),
+	Text = Color3.fromRGB(244, 238, 226),
+	Muted = Color3.fromRGB(160, 152, 140),
+	Faint = Color3.fromRGB(102, 98, 94),
+	Sand = Color3.fromRGB(230, 192, 128),
+	Gold = Color3.fromRGB(246, 208, 140),
+	Warm = Color3.fromRGB(255, 150, 62),
+	Cold = Color3.fromRGB(132, 190, 255),
+	Danger = Color3.fromRGB(236, 74, 60),
+	Warn = Color3.fromRGB(244, 186, 70),
+	Good = Color3.fromRGB(120, 216, 142),
+	Info = Color3.fromRGB(198, 200, 216),
+	Ember = Color3.fromRGB(168, 58, 36),
 	Paper = Color3.fromRGB(226, 212, 178),
 	Ink = Color3.fromRGB(52, 38, 28),
 }
 
+-- Set by Audio.luau. UI.sfx("click") etc. is silent until then.
+UI.sfx = function() end
+
 function UI.make(className, props, children)
 	local inst = Instance.new(className)
-	if className == "TextLabel" or className == "TextButton" then
+	if className == "TextLabel" or className == "TextButton" or className == "TextBox" then
 		inst.Font = UI.FontSemi
 		inst.TextColor3 = UI.Colors.Text
 		inst.BackgroundTransparency = 1
 		inst.TextSize = UI.TextSize.Body
 		inst.BorderSizePixel = 0
-	elseif className == "Frame" or className == "ImageLabel" then
+	elseif className == "Frame" or className == "ImageLabel" or className == "ImageButton" then
 		inst.BorderSizePixel = 0
 	end
 	for k, v in pairs(props or {}) do
@@ -65,16 +78,22 @@ function UI.make(className, props, children)
 	return inst
 end
 
+function UI.tween(inst, time, props, style, dir)
+	local t = TweenService:Create(inst, TweenInfo.new(time, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out), props)
+	t:Play()
+	return t
+end
+
 function UI.corner(r)
 	return UI.make("UICorner", { CornerRadius = UDim.new(0, r or 10) })
 end
 
-function UI.padding(p)
+function UI.padding(p, px)
 	return UI.make("UIPadding", {
 		PaddingTop = UDim.new(0, p),
 		PaddingBottom = UDim.new(0, p),
-		PaddingLeft = UDim.new(0, p),
-		PaddingRight = UDim.new(0, p),
+		PaddingLeft = UDim.new(0, px or p),
+		PaddingRight = UDim.new(0, px or p),
 	})
 end
 
@@ -82,36 +101,98 @@ function UI.stroke(color, thickness, transparency)
 	return UI.make("UIStroke", {
 		Color = color or UI.Colors.PanelEdge,
 		Thickness = thickness or 1,
-		Transparency = transparency or 0.5,
+		Transparency = transparency or 0.72,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	})
 end
 
--- Dark panel with a thin sand-colored edge and a soft vertical gradient
+-- Text stroke for floating HUD text (readable over bright sand without a box)
+function UI.textShadow(label, t)
+	label.TextStrokeColor3 = Color3.new(0, 0, 0)
+	label.TextStrokeTransparency = t or 0.55
+	return label
+end
+
+-- Dark "glass" panel: deep gradient, hairline gold edge, faint top sheen.
 function UI.panel(props, children)
 	local p = UI.make("Frame", props, children)
 	if props.BackgroundColor3 == nil then
 		p.BackgroundColor3 = UI.Colors.Panel
 	end
 	if props.BackgroundTransparency == nil then
-		p.BackgroundTransparency = 0.18
+		p.BackgroundTransparency = 0.22
 	end
-	UI.corner(10).Parent = p
+	UI.corner(12).Parent = p
 	if not p:FindFirstChildOfClass("UIStroke") then
 		UI.stroke().Parent = p
 	end
 	UI.make("UIGradient", {
 		Rotation = 90,
+		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 165)),
 		Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0),
-			NumberSequenceKeypoint.new(1, 0.15),
+			NumberSequenceKeypoint.new(1, 0.12),
 		}),
 		Parent = p,
+	})
+	-- sheen line along the top edge
+	UI.make("Frame", {
+		Name = "Sheen",
+		Size = UDim2.new(1, -24, 0, 1),
+		Position = UDim2.new(0, 12, 0, 0),
+		BackgroundColor3 = UI.Colors.Gold,
+		BackgroundTransparency = 0.6,
+		ZIndex = p.ZIndex + 1,
+		Parent = p,
+	}, {
+		UI.make("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
 	})
 	return p
 end
 
--- Button with hover / press feedback (works for mouse, touch and gamepad via Activated)
+-- Soft vignette-style shade behind floating HUD text (screen-edge gradients)
+function UI.shade(props, rotation)
+	local f = UI.make("Frame", props)
+	f.BackgroundColor3 = Color3.new(0, 0, 0)
+	if props.BackgroundTransparency == nil then
+		f.BackgroundTransparency = 0.35
+	end
+	UI.make("UIGradient", {
+		Rotation = rotation or 90,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = f,
+	})
+	return f
+end
+
+-- Small key cap, e.g. [E]
+function UI.keycap(text, parent, size)
+	size = size or 22
+	local w = math.max(size, 10 + #text * 8)
+	local k = UI.make("TextLabel", {
+		Name = "Key",
+		Size = UDim2.new(0, w, 0, size),
+		BackgroundColor3 = Color3.fromRGB(240, 232, 214),
+		BackgroundTransparency = 0.05,
+		Text = text,
+		Font = UI.FontBold,
+		TextSize = math.floor(size * 0.6),
+		TextColor3 = Color3.fromRGB(20, 18, 24),
+		Parent = parent,
+	}, { UI.corner(5) })
+	return k
+end
+
+-- Primary button: ember gradient, gold hairline, light sweep on hover, sound.
 function UI.button(props, onActivated)
 	local base = props.BackgroundColor3 or UI.Colors.Ember
 	props.BackgroundColor3 = base
@@ -119,16 +200,45 @@ function UI.button(props, onActivated)
 		props.BackgroundTransparency = 0
 	end
 	if props.Font == nil then
-		props.Font = UI.FontBold
+		props.Font = UI.FontLabel
 	end
 	props.AutoButtonColor = false
-	local b = UI.make("TextButton", props, { UI.corner(8), UI.stroke(UI.Colors.Sand, 1.5, 0.35) })
+	props.ClipsDescendants = true
+	local b = UI.make("TextButton", props, { UI.corner(8), UI.stroke(UI.Colors.Gold, 1.2, 0.35) })
+	UI.make("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 150, 140)),
+		Parent = b,
+	})
 	local scale = UI.make("UIScale", { Scale = 1, Parent = b })
-	local hover = base:Lerp(Color3.new(1, 1, 1), 0.15)
-	local info = TweenInfo.new(0.12, Enum.EasingStyle.Quad)
+	-- light sweep
+	local sweep = UI.make("Frame", {
+		Name = "Sweep",
+		Size = UDim2.new(0.35, 0, 2, 0),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(-0.4, 0, 0.5, 0),
+		Rotation = 20,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.82,
+		ZIndex = b.ZIndex + 1,
+		Parent = b,
+	}, {
+		UI.make("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+	local hover = base:Lerp(Color3.fromRGB(255, 170, 110), 0.25)
+	local info = TweenInfo.new(0.14, Enum.EasingStyle.Quad)
 	b.MouseEnter:Connect(function()
+		UI.sfx("hover")
 		TweenService:Create(b, info, { BackgroundColor3 = hover }):Play()
 		TweenService:Create(scale, info, { Scale = 1.03 }):Play()
+		sweep.Position = UDim2.new(-0.4, 0, 0.5, 0)
+		TweenService:Create(sweep, TweenInfo.new(0.55, Enum.EasingStyle.Quad), { Position = UDim2.new(1.4, 0, 0.5, 0) }):Play()
 	end)
 	b.MouseLeave:Connect(function()
 		TweenService:Create(b, info, { BackgroundColor3 = base }):Play()
@@ -140,15 +250,54 @@ function UI.button(props, onActivated)
 	b.MouseButton1Up:Connect(function()
 		TweenService:Create(scale, info, { Scale = 1.03 }):Play()
 	end)
-	if onActivated then
-		b.Activated:Connect(onActivated)
-	end
+	b.Activated:Connect(function()
+		UI.sfx("click")
+		if onActivated then
+			onActivated()
+		end
+	end)
 	return b
 end
 
--- Responsive scaling: panels are authored for a ~1280x760 screen and
--- scaled down on phones / up on big monitors with a UIScale.
--- Call it on individual panels (not on the ScreenGui, or full-screen overlays shrink).
+-- Fade every visible element of a tree to alpha (0 = shown, 1 = hidden).
+-- Remembers each element's own resting transparency.
+function UI.fadeTree(root, alpha, time)
+	local function base(inst, prop)
+		local key = "Base" .. prop
+		local v = inst:GetAttribute(key)
+		if v == nil then
+			v = inst[prop]
+			inst:SetAttribute(key, v)
+		end
+		return v
+	end
+	local function apply(inst)
+		local props = {}
+		if inst:IsA("TextLabel") or inst:IsA("TextButton") then
+			props.TextTransparency = base(inst, "TextTransparency") + (1 - base(inst, "TextTransparency")) * alpha
+			props.TextStrokeTransparency = base(inst, "TextStrokeTransparency") + (1 - base(inst, "TextStrokeTransparency")) * alpha
+		end
+		if inst:IsA("GuiObject") then
+			props.BackgroundTransparency = base(inst, "BackgroundTransparency") + (1 - base(inst, "BackgroundTransparency")) * alpha
+		end
+		if inst:IsA("ImageLabel") or inst:IsA("ImageButton") then
+			props.ImageTransparency = base(inst, "ImageTransparency") + (1 - base(inst, "ImageTransparency")) * alpha
+		end
+		if inst:IsA("UIStroke") then
+			props.Transparency = base(inst, "Transparency") + (1 - base(inst, "Transparency")) * alpha
+		end
+		if next(props) then
+			TweenService:Create(inst, TweenInfo.new(time or 0.4, Enum.EasingStyle.Quad), props):Play()
+		end
+	end
+	apply(root)
+	for _, d in ipairs(root:GetDescendants()) do
+		apply(d)
+	end
+end
+
+-- Responsive scaling: panels are authored for ~1280x760 and scaled per screen.
+-- Call it on individual panels (not on the ScreenGui).
 function UI.responsive(guiObject)
 	local uiScale = UI.make("UIScale", { Parent = guiObject })
 	local function update()

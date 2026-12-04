@@ -38,6 +38,7 @@ local S = {
 }
 
 local ORDER = {
+	"Assets",
 	"MapBuilder",
 	"NoiseService",
 	"WindService",

@@ -26,7 +26,7 @@ gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 ctx.gui = gui
 
-local modules = { "HUD", "Panels", "Effects", "Tips", "Input", "Voice" }
+local modules = { "Audio", "HUD", "Panels", "Cinematic", "Effects", "Tips", "Input", "Prompts", "Voice" }
 for _, name in ipairs(modules) do
 	local mod = require(script:WaitForChild(name))
 	local ok, err = pcall(mod.init, ctx)

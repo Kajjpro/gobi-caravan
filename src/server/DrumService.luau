@@ -45,6 +45,22 @@ local function buildDrum()
 	weld.Part1 = skin
 	weld.Parent = handle
 
+	-- generated drum mesh replaces the simple cylinder look
+	local mesh = S.Assets.mesh("DrumMesh")
+	if mesh then
+		handle.Transparency = 1
+		skin.Transparency = 1
+		mesh.Name = "DrumModel"
+		mesh.Anchored = false
+		mesh.Massless = true
+		mesh.CFrame = handle.CFrame * CFrame.Angles(0, math.rad(90), 0)
+		mesh.Parent = tool
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = handle
+		w.Part1 = mesh
+		w.Parent = handle
+	end
+
 	local glow = Instance.new("PointLight")
 	glow.Range = 6
 	glow.Brightness = 0.3

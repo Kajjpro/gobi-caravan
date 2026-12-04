@@ -25,7 +25,7 @@ local fakeSpawned = false
 
 ---------------------------------------------------------------- model
 
-local function buildModel()
+local function buildPartModel()
 	local m = Instance.new("Model")
 	m.Name = "Almas"
 	local fur = Color3.fromRGB(70, 52, 40)
@@ -54,13 +54,37 @@ local function buildModel()
 		eye.Material = Enum.Material.Neon
 	end
 	m.PrimaryPart = torso
-	return m
+	return m, 5.4
+end
+
+local modelLift = 5.4
+
+-- Generated mesh if available, else parts. Returns model and pivot height.
+local function buildModel()
+	local mesh = S.Assets.mesh("Almas")
+	if not mesh then
+		return buildPartModel()
+	end
+	local m = Instance.new("Model")
+	m.Name = "Almas"
+	mesh.Name = "Torso"
+	mesh.Parent = m
+	-- faint eye glow so it reads in the dark
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(255, 170, 110)
+	glow.Brightness = 0.6
+	glow.Range = 7
+	glow.Parent = mesh
+	m.PrimaryPart = mesh
+	return m, mesh.Size.Y / 2
 end
 
 local function placeModel()
 	if model and model.Parent then
 		local cf = CFrame.lookAt(pos, pos + facing)
-		model:PivotTo(cf * CFrame.new(0, 5.4, 0))
+		-- slow menacing sway
+		local sway = math.sin(os.clock() * 2.2) * 0.04
+		model:PivotTo(cf * CFrame.new(0, modelLift, 0) * CFrame.Angles(0, 0, sway))
 	end
 end
 
@@ -440,7 +464,7 @@ function AlmasAI.init(services)
 	S = services
 	Config = S.Config
 	Util = S.Util
-	model = buildModel()
+	model, modelLift = buildModel()
 end
 
 function AlmasAI.start()

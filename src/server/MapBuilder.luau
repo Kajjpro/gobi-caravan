@@ -270,6 +270,19 @@ local function buildShagaiMat(pos, parent)
 end
 
 local function buildOvoo(pos, parent)
+	local mesh = S.Assets.mesh("Ovoo")
+	if mesh then
+		mesh.CFrame = CFrame.new(pos + Vector3.new(0, mesh.Size.Y / 2 - 0.3, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+		mesh.Parent = parent
+		Util.part({
+			Name = "OvooCollider",
+			Size = Vector3.new(mesh.Size.X * 0.7, mesh.Size.Y * 0.45, mesh.Size.Z * 0.7),
+			Position = pos + Vector3.new(0, mesh.Size.Y * 0.22, 0),
+			Transparency = 1,
+			Parent = parent,
+		})
+		return
+	end
 	local sizes = { 4, 3, 2 }
 	local y = pos.Y
 	for i, s in ipairs(sizes) do
@@ -306,6 +319,25 @@ end
 local function buildSaxaul(pos, parent)
 	local m = Instance.new("Model")
 	m.Name = "Saxaul"
+	local mesh = S.Assets.mesh("Saxaul")
+	if mesh then
+		local scale = rng:NextNumber(0.85, 1.25)
+		mesh.Size = mesh.Size * scale
+		mesh.Name = "Bush"
+		mesh.CFrame = CFrame.new(pos + Vector3.new(0, mesh.Size.Y / 2 - 0.2, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+		mesh.Parent = m
+		local base = Util.part({
+			Name = "Base",
+			Size = Vector3.new(1, 2.2, 1),
+			Position = pos + Vector3.new(0, 1.1, 0),
+			Transparency = 1,
+			Parent = m,
+		})
+		base:SetAttribute("AlwaysHidden", true)
+		m.PrimaryPart = base
+		m.Parent = parent
+		return m
+	end
 	local base = Util.part({
 		Name = "Base",
 		Size = Vector3.new(1, 2.2, 1),

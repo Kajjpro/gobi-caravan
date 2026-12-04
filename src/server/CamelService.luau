@@ -8,7 +8,7 @@ local folder
 local TAN = Color3.fromRGB(176, 140, 96)
 local DARK = Color3.fromRGB(130, 100, 68)
 
-local function buildCamelModel()
+local function buildPartCamel()
 	local m = Instance.new("Model")
 	m.Name = "Camel"
 	local function p(name, size, offset, color, shape)
@@ -38,15 +38,34 @@ local function buildCamelModel()
 	-- firewood bundle
 	p("Pack", Vector3.new(3, 0.8, 1.2), Vector3.new(0, 5.4, 0), Color3.fromRGB(110, 80, 50))
 	m.PrimaryPart = body
-	return m
+	return m, 4.6
+end
+
+-- Returns model and the height of its pivot above the ground
+local function buildCamelModel()
+	local mesh = S.Assets.mesh("Camel")
+	if not mesh then
+		return buildPartCamel()
+	end
+	local m = Instance.new("Model")
+	m.Name = "Camel"
+	mesh.Name = "Body"
+	mesh.Parent = m
+	m.PrimaryPart = mesh
+	return m, mesh.Size.Y / 2
 end
 
 local function setPose(camel)
-	local y = camel.kneeling and -2.2 or 0
+	local kneel = camel.kneeling and -camel.lift * 0.42 or 0
+	local bob, roll = 0, 0
+	if camel.speed > 1 and not camel.kneeling then
+		local t = os.clock() * 7 + camel.index
+		bob = math.abs(math.sin(t)) * 0.18
+		roll = math.sin(t) * 0.03
+	end
 	local look = camel.facing
-	local cf = CFrame.lookAt(camel.position, camel.position + look) * CFrame.new(0, y, 0)
-	-- Body sits 4.6 above the ground
-	camel.model:PivotTo(cf * CFrame.new(0, 4.6, 0))
+	local cf = CFrame.lookAt(camel.position, camel.position + look)
+	camel.model:PivotTo(cf * CFrame.new(0, camel.lift + kneel + bob, 0) * CFrame.Angles(0, 0, roll))
 end
 
 function CamelService.clear()
@@ -64,9 +83,11 @@ function CamelService.spawn(campIndex, loads)
 	local camp = S.MapBuilder.camps[campIndex]
 	for i, load in ipairs(loads) do
 		local pos = Util.ground(camp.center + Vector3.new(10 + i * 6, 0, -8))
+		local model, lift = buildCamelModel()
 		local camel = {
 			index = i,
-			model = buildCamelModel(),
+			model = model,
+			lift = lift,
 			position = pos,
 			facing = Vector3.new(0, 0, 1),
 			load = load,
@@ -233,7 +254,8 @@ local function tick(dt)
 					local dir = diff.Unit
 					local newPos = Util.ground(camel.position + dir * step)
 					camel.position = newPos
-					camel.facing = dir
+					local turned = camel.facing:Lerp(dir, math.min(1, dt * 6))
+					camel.facing = turned.Magnitude > 0.01 and turned.Unit or dir
 					camel.speed = step / dt
 					setPose(camel)
 				end

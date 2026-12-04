@@ -34,40 +34,65 @@ local LOADING_TIPS = {
 
 local function toast(text, kind)
 	local color = KIND_COLORS[kind] or UI.Colors.Info
-	local item = UI.panel({
-		Size = UDim2.new(1, 0, 0, 36),
-		BackgroundTransparency = 0.12,
+	local holder = UI.make("Frame", {
+		Size = UDim2.new(1, 0, 0, 38),
+		BackgroundTransparency = 1,
 		Parent = refs.toasts,
-	}, { UI.padding(8) })
+	})
+	local item = UI.make("Frame", {
+		Size = UDim2.new(1, 0, 1, 0),
+		Position = UDim2.new(0, 0, 0, -10),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.35,
+		Parent = holder,
+	}, {
+		UI.corner(6),
+		UI.make("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.15, 0),
+				NumberSequenceKeypoint.new(0.85, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
 	UI.make("Frame", {
-		Size = UDim2.new(0, 4, 1, 0),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 1, -1),
+		Size = UDim2.new(0.6, 0, 0, 1),
 		BackgroundColor3 = color,
 		Parent = item,
-	}, { UI.corner(2) })
-	UI.make("TextLabel", {
-		Size = UDim2.new(1, -14, 1, 0),
-		Position = UDim2.new(0, 14, 0, 0),
+	}, {
+		UI.make("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+	local label = UI.make("TextLabel", {
+		Size = UDim2.new(1, -40, 1, 0),
+		Position = UDim2.new(0, 20, 0, 0),
 		Text = text,
-		TextSize = UI.TextSize.Body,
+		Font = UI.FontSemi,
+		TextSize = 17,
+		TextColor3 = (kind == "danger") and Color3.fromRGB(255, 190, 180) or UI.Colors.Text,
 		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = item,
 	})
+	UI.textShadow(label, 0.6)
+	UI.fadeTree(item, 1, 0)
+	UI.fadeTree(item, 0, 0.35)
+	UI.tween(item, 0.45, { Position = UDim2.new(0, 0, 0, 0) }, Enum.EasingStyle.Back)
+	if kind == "danger" then
+		UI.sfx("whoosh")
+	end
 	task.delay(4.5, function()
 		if item.Parent then
-			local info = TweenInfo.new(0.4)
-			TweenService:Create(item, info, { BackgroundTransparency = 1 }):Play()
-			for _, d in ipairs(item:GetDescendants()) do
-				if d:IsA("TextLabel") then
-					TweenService:Create(d, info, { TextTransparency = 1 }):Play()
-				elseif d:IsA("Frame") then
-					TweenService:Create(d, info, { BackgroundTransparency = 1 }):Play()
-				elseif d:IsA("UIStroke") then
-					TweenService:Create(d, info, { Transparency = 1 }):Play()
-				end
-			end
-			task.wait(0.45)
-			item:Destroy()
+			UI.fadeTree(item, 1, 0.5)
+			task.wait(0.55)
+			holder:Destroy()
 		end
 	end)
 	local items = {}
@@ -86,12 +111,19 @@ function Panels.hint(text)
 	refs.hintText.Text = text
 	refs.hint.Visible = true
 	refs.hint.Position = UDim2.new(0.5, 0, 1, -130)
-	TweenService:Create(refs.hint, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 1, -150) }):Play()
+	UI.fadeTree(refs.hint, 1, 0)
+	UI.fadeTree(refs.hint, 0, 0.35)
+	UI.sfx("open")
+	TweenService:Create(refs.hint, TweenInfo.new(0.45, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 1, -150) }):Play()
 	local stamp = os.clock()
 	refs.hintStamp = stamp
 	task.delay(7, function()
 		if refs.hintStamp == stamp then
-			refs.hint.Visible = false
+			UI.fadeTree(refs.hint, 1, 0.5)
+			task.wait(0.5)
+			if refs.hintStamp == stamp then
+				refs.hint.Visible = false
+			end
 		end
 	end)
 end
@@ -109,13 +141,21 @@ end
 
 function Panels.notify(text, kind)
 	if kind == "title" then
-		title(text)
+		if C.Cinematic then
+			C.Cinematic.title(text)
+		else
+			title(text)
+		end
 	else
 		toast(text, kind)
 	end
 end
 
 ---------------------------------------------------------------- loading screen
+
+local function spaced(str)
+	return (string.gsub(str, "(.)", "%1 ")):sub(1, -2)
+end
 
 local function buildLoading()
 	local f = UI.make("Frame", {
@@ -125,35 +165,85 @@ local function buildLoading()
 		ZIndex = 40,
 		Parent = refs.fullGui,
 	})
-	UI.make("TextLabel", {
+	-- warm horizon glow at the bottom, like dusk over the dunes
+	UI.make("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 1, 0),
+		Size = UDim2.new(1, 0, 0.55, 0),
+		BackgroundColor3 = Color3.fromRGB(120, 52, 24),
+		BackgroundTransparency = 0.2,
+		ZIndex = 40,
+		Parent = f,
+	}, {
+		UI.make("UIGradient", {
+			Rotation = -90,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.3),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+	local center = UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.42, 0),
-		Size = UDim2.new(0.9, 0, 0, 90),
-		Font = UI.FontTitle,
-		TextSize = 84,
-		TextColor3 = UI.Colors.Sand,
-		Text = "GOBI CARAVAN",
+		Position = UDim2.new(0.5, 0, 0.45, 0),
+		Size = UDim2.new(0, 900, 0, 260),
+		BackgroundTransparency = 1,
 		ZIndex = 41,
 		Parent = f,
 	})
-	refs.loadingTip = UI.make("TextLabel", {
+	UI.responsive(center)
+	UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 20),
+		Font = UI.FontLabel,
+		TextSize = 16,
+		TextColor3 = UI.Colors.Sand,
+		Text = spaced("THREE NIGHTS ACROSS THE GOBI"),
+		ZIndex = 41,
+		Parent = center,
+	})
+	UI.make("TextLabel", {
+		Position = UDim2.new(0, 0, 0, 30),
+		Size = UDim2.new(1, 0, 0, 90),
+		Font = UI.FontDisplay,
+		TextSize = 80,
+		TextColor3 = UI.Colors.Text,
+		Text = "GOBI CARAVAN",
+		ZIndex = 41,
+		Parent = center,
+	})
+	local track = UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.52, 0),
-		Size = UDim2.new(0.8, 0, 0, 30),
-		Font = UI.FontJournal,
+		Position = UDim2.new(0.5, 0, 0, 140),
+		Size = UDim2.new(0, 320, 0, 2),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.85,
+		ZIndex = 41,
+		Parent = center,
+	})
+	local fill = UI.make("Frame", {
+		Size = UDim2.new(0, 0, 1, 0),
+		BackgroundColor3 = UI.Colors.Gold,
+		ZIndex = 42,
+		Parent = track,
+	})
+	refs.loadingTip = UI.make("TextLabel", {
+		Position = UDim2.new(0, 0, 0, 160),
+		Size = UDim2.new(1, 0, 0, 30),
+		Font = UI.FontDisplay,
 		TextSize = 20,
 		TextColor3 = UI.Colors.Muted,
 		Text = LOADING_TIPS[1],
 		ZIndex = 41,
-		Parent = f,
+		Parent = center,
 	})
 	refs.loadingStatus = UI.make("TextLabel", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -40),
 		Size = UDim2.new(0.8, 0, 0, 24),
-		TextSize = UI.TextSize.Small,
-		TextColor3 = UI.Colors.Muted,
-		Text = "Building the desert...",
+		Font = UI.FontLabel,
+		TextSize = 13,
+		TextColor3 = UI.Colors.Faint,
+		Text = spaced("BUILDING THE DESERT"),
 		ZIndex = 41,
 		Parent = f,
 	})
@@ -161,109 +251,238 @@ local function buildLoading()
 	task.spawn(function()
 		local i = 1
 		while f.Parent and f.Visible do
-			task.wait(2.5)
+			task.wait(3.2)
+			if not f.Visible then
+				break
+			end
 			i = i % #LOADING_TIPS + 1
+			UI.tween(refs.loadingTip, 0.4, { TextTransparency = 1 })
+			task.wait(0.4)
 			refs.loadingTip.Text = LOADING_TIPS[i]
+			UI.tween(refs.loadingTip, 0.6, { TextTransparency = 0 })
 		end
 	end)
 	-- hide once the server has built the map and our character exists
 	task.spawn(function()
 		local t = 0
 		while t < 30 do
-			if C.State:GetAttribute("MapReady") and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+			local ready = C.State:GetAttribute("MapReady")
+			local char = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local target = (ready and 0.6 or 0.25) + (char and 0.4 or 0) + math.min(0.15, t / 60)
+			fill.Size = fill.Size:Lerp(UDim2.new(math.min(1, target), 0, 1, 0), 0.25)
+			if ready and char then
 				break
 			end
-			t = t + task.wait(0.2)
+			t = t + task.wait(0.1)
 		end
-		task.wait(0.5)
-		TweenService:Create(f, TweenInfo.new(1), { BackgroundTransparency = 1 }):Play()
-		for _, d in ipairs(f:GetDescendants()) do
-			if d:IsA("TextLabel") then
-				TweenService:Create(d, TweenInfo.new(0.8), { TextTransparency = 1 }):Play()
-			end
-		end
-		task.wait(1)
+		UI.tween(fill, 0.4, { Size = UDim2.new(1, 0, 1, 0) })
+		task.wait(0.6)
+		UI.fadeTree(f, 1, 1.2)
+		task.wait(1.25)
 		f.Visible = false
 	end)
 end
 
 ---------------------------------------------------------------- lobby
 
+local thumbCache = {}
+local function thumbFor(p)
+	if thumbCache[p.UserId] == nil then
+		thumbCache[p.UserId] = ""
+		task.spawn(function()
+			local ok, img = pcall(function()
+				return Players:GetUserThumbnailAsync(p.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
+			end)
+			if ok and img then
+				thumbCache[p.UserId] = img
+			end
+		end)
+	end
+	return thumbCache[p.UserId]
+end
+
 local function buildLobby()
-	local p = UI.panel({
+	local p = UI.make("Frame", {
 		Name = "Lobby",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 36, 0.5, 0),
-		Size = UDim2.new(0, 400, 0, 430),
-		BackgroundTransparency = 0.1,
+		Position = UDim2.new(0, 56, 0.5, 0),
+		Size = UDim2.new(0, 440, 0, 560),
+		BackgroundTransparency = 1,
 		Parent = gui,
-	}, { UI.padding(22) })
+	})
 	UI.responsive(p)
-	UI.make("TextLabel", {
-		Size = UDim2.new(1, 0, 0, 58),
-		Text = "GOBI CARAVAN",
-		Font = UI.FontTitle,
-		TextSize = 56,
-		TextColor3 = UI.Colors.Sand,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = p,
-	})
-	UI.make("TextLabel", {
-		Size = UDim2.new(1, 0, 0, 40),
-		Position = UDim2.new(0, 0, 0, 60),
-		Text = "Carry the shaman drum across the Gobi to the White Monastery. Three nights. Stay warm. Stay quiet.",
-		TextWrapped = true,
-		TextSize = 15,
-		TextColor3 = UI.Colors.Muted,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		Parent = p,
-	})
-	UI.make("TextLabel", {
-		Size = UDim2.new(1, 0, 0, 112),
-		Position = UDim2.new(0, 0, 0, 112),
-		RichText = true,
-		LineHeight = 1.2,
-		Text = '<font color="#DEB87C"><b>DEATH WORM</b></font>  hears noise on sand. Rock is safe.\n'
-			.. '<font color="#DEB87C"><b>CHOTGOR</b></font>  spirits drift toward fire and light.\n'
-			.. '<font color="#DEB87C"><b>ALMAS</b></font>  takes whoever falls behind alone.\n'
-			.. '<font color="#A89E8E">Talking loudly on voice chat makes noise too.</font>',
-		TextWrapped = true,
-		TextSize = 15,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		Parent = p,
-	})
-	refs.lobbyPlayers = UI.make("TextLabel", {
-		Size = UDim2.new(1, 0, 0, 80),
-		Position = UDim2.new(0, 0, 0, 234),
-		RichText = true,
-		Text = "",
-		TextSize = 15,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		Parent = p,
-	})
+	-- left screen shade so text reads over the campfire scene
+	refs.lobbyShade = UI.shade({
+		Size = UDim2.new(0, 760, 1, 0),
+		BackgroundTransparency = 0.15,
+		ZIndex = 0,
+		Parent = gui,
+	}, 0)
+
 	UI.make("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 18),
-		Position = UDim2.new(0, 0, 1, -80),
-		Text = "Shift sprint  ·  C crouch  ·  L lantern  ·  E interact",
-		TextSize = UI.TextSize.Small,
+		Font = UI.FontLabel,
+		TextSize = 15,
+		TextColor3 = UI.Colors.Sand,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = spaced("A CO-OP HORROR JOURNEY"),
+		Parent = p,
+	})
+	UI.textShadow(UI.make("TextLabel", {
+		Position = UDim2.new(0, 0, 0, 22),
+		Size = UDim2.new(1, 0, 0, 130),
+		Text = "GOBI\nCARAVAN",
+		Font = UI.FontDisplay,
+		TextSize = 62,
+		LineHeight = 0.95,
+		TextColor3 = UI.Colors.Text,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Parent = p,
+	}), 0.6)
+	UI.make("Frame", {
+		Position = UDim2.new(0, 0, 0, 162),
+		Size = UDim2.new(0, 120, 0, 1),
+		BackgroundColor3 = UI.Colors.Gold,
+		Parent = p,
+	})
+	UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 44),
+		Position = UDim2.new(0, 0, 0, 176),
+		Text = "Carry the shaman drum to the White Monastery. Three nights. Stay warm. Stay quiet. Stay together.",
+		TextWrapped = true,
+		Font = UI.FontDisplay,
+		TextSize = 16,
+		LineHeight = 1.15,
 		TextColor3 = UI.Colors.Muted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Parent = p,
+	})
+
+	-- threats
+	local threats = {
+		{ "DEATH WORM", "Hears noise on sand. Rock is safe." },
+		{ "CHOTGOR", "Spirits drift toward fire and light." },
+		{ "ALMAS", "Takes whoever falls behind alone." },
+	}
+	for i, th in ipairs(threats) do
+		local y = 236 + (i - 1) * 40
+		UI.make("Frame", {
+			Position = UDim2.new(0, 0, 0, y + 4),
+			Size = UDim2.new(0, 2, 0, 28),
+			BackgroundColor3 = UI.Colors.Ember,
+			Parent = p,
+		})
+		UI.make("TextLabel", {
+			Position = UDim2.new(0, 14, 0, y),
+			Size = UDim2.new(1, -14, 0, 16),
+			Font = UI.FontLabel,
+			TextSize = 14,
+			TextColor3 = UI.Colors.Gold,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = spaced(th[1]),
+			Parent = p,
+		})
+		UI.make("TextLabel", {
+			Position = UDim2.new(0, 14, 0, y + 17),
+			Size = UDim2.new(1, -14, 0, 18),
+			Font = UI.Font,
+			TextSize = 15,
+			TextColor3 = UI.Colors.Text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = th[2],
+			Parent = p,
+		})
+	end
+
+	-- caravan slots
+	refs.lobbyCount = UI.make("TextLabel", {
+		Position = UDim2.new(0, 0, 0, 362),
+		Size = UDim2.new(1, 0, 0, 16),
+		Font = UI.FontLabel,
+		TextSize = 13,
+		TextColor3 = UI.Colors.Muted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "",
+		Parent = p,
+	})
+	refs.slots = {}
+	for i = 1, 4 do
+		local slot = UI.make("Frame", {
+			Position = UDim2.new(0, (i - 1) * 104, 0, 384),
+			Size = UDim2.new(0, 96, 0, 70),
+			BackgroundColor3 = Color3.fromRGB(14, 14, 22),
+			BackgroundTransparency = 0.35,
+			Parent = p,
+		}, { UI.corner(8), UI.stroke(UI.Colors.Gold, 1, 0.8) })
+		local img = UI.make("ImageLabel", {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 6),
+			Size = UDim2.new(0, 38, 0, 38),
+			BackgroundColor3 = Color3.fromRGB(40, 38, 50),
+			Image = "",
+			Parent = slot,
+		}, { UI.make("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+		local name = UI.make("TextLabel", {
+			Position = UDim2.new(0, 4, 0, 48),
+			Size = UDim2.new(1, -8, 0, 16),
+			Font = UI.FontSemi,
+			TextSize = 13,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Text = "",
+			Parent = slot,
+		})
+		refs.slots[i] = { frame = slot, img = img, name = name, user = -1 }
+	end
+
+	UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 18),
+		Position = UDim2.new(0, 0, 1, -86),
+		Text = "Shift sprint   ·   C crouch   ·   L lantern   ·   E interact",
+		Font = UI.FontSemi,
+		TextSize = UI.TextSize.Small,
+		TextColor3 = UI.Colors.Faint,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = p,
 	})
 	refs.lobbyButton = UI.button({
-		Size = UDim2.new(1, 0, 0, 52),
-		Position = UDim2.new(0, 0, 1, -52),
-		Text = "START",
-		TextSize = 24,
+		Size = UDim2.new(0, 280, 0, 54),
+		Position = UDim2.new(0, 0, 1, -56),
+		Text = spaced("BEGIN THE JOURNEY"),
+		TextSize = 20,
 		TextColor3 = UI.Colors.Text,
 		Parent = p,
 	}, function()
 		C.Remotes.get("Action"):FireServer("Start")
 	end)
 	refs.lobby = p
+end
+
+local function updateLobby()
+	local list = Players:GetPlayers()
+	refs.lobbyCount.Text = spaced("CARAVAN  " .. #list .. " / " .. C.Config.MaxPlayers)
+	for i, slot in ipairs(refs.slots) do
+		local p = list[i]
+		if p then
+			slot.name.Text = p.DisplayName
+			slot.name.TextColor3 = UI.Colors.Text
+			slot.img.Image = thumbFor(p)
+			slot.img.ImageTransparency = 0
+			if slot.user ~= p.UserId then
+				slot.user = p.UserId
+				slot.frame.Size = UDim2.new(0, 80, 0, 60)
+				UI.tween(slot.frame, 0.4, { Size = UDim2.new(0, 96, 0, 70) }, Enum.EasingStyle.Back)
+			end
+		else
+			slot.user = -1
+			slot.name.Text = "waiting..."
+			slot.name.TextColor3 = UI.Colors.Faint
+			slot.img.Image = ""
+		end
+	end
+	local cd = C.State:GetAttribute("Countdown") or 0
+	refs.lobbyButton.Text = (cd > 0) and spaced("DEPARTING IN " .. cd) or spaced("BEGIN THE JOURNEY")
 end
 
 ---------------------------------------------------------------- role card
@@ -281,8 +500,18 @@ local function showRoleCard()
 		end
 	end
 	refs.roleCardText.Text = table.concat(lines, "\n\n")
+	-- wait for the night title card to finish
+	local t = 0
+	while not gui.Enabled and t < 8 do
+		t = t + task.wait(0.2)
+	end
 	refs.roleCard.Visible = true
+	UI.sfx("open")
+	UI.fadeTree(refs.roleCard, 1, 0)
+	UI.fadeTree(refs.roleCard, 0, 0.5)
 	task.delay(8, function()
+		UI.fadeTree(refs.roleCard, 1, 0.6)
+		task.wait(0.6)
 		refs.roleCard.Visible = false
 	end)
 end
@@ -455,7 +684,7 @@ local function overlay(name, color, transparency)
 		Position = UDim2.new(0.5, 0, 0.38, 0),
 		Size = UDim2.new(0.9, 0, 0, 80),
 		Font = UI.FontTitle,
-		TextSize = 72,
+		TextSize = 60,
 		Text = "",
 		Parent = o,
 	})
@@ -481,7 +710,60 @@ local function overlay(name, color, transparency)
 		Text = "",
 		Parent = o,
 	})
-	return { frame = o, big = big, small = small, tip = tip }
+	-- darker edges (vignette) and a thin gold rule under the title
+	UI.make("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.5, 0.35),
+			NumberSequenceKeypoint.new(1, 0),
+		}),
+		Parent = o,
+	})
+	UI.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.38, 42),
+		Size = UDim2.new(0, 300, 0, 1),
+		BackgroundColor3 = UI.Colors.Gold,
+		BackgroundTransparency = 0.3,
+		Parent = o,
+	}, {
+		UI.make("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+	UI.textShadow(big, 0.5)
+	small.Position = UDim2.new(0.5, 0, 0.38, 56)
+	tip.Position = UDim2.new(0.5, 0, 0.38, 96)
+	return { frame = o, big = big, small = small, tip = tip, shown = false }
+end
+
+-- Fade overlays in/out instead of popping
+local function setOverlay(ov, visible)
+	if ov.shown == visible then
+		return
+	end
+	ov.shown = visible
+	ov.stamp = os.clock()
+	local stamp = ov.stamp
+	if visible then
+		ov.frame.Visible = true
+		UI.fadeTree(ov.frame, 1, 0)
+		UI.fadeTree(ov.frame, 0, 0.8)
+		ov.big.Position = UDim2.new(0.5, 0, 0.36, 0)
+		UI.tween(ov.big, 1.2, { Position = UDim2.new(0.5, 0, 0.38, 0) })
+	else
+		UI.fadeTree(ov.frame, 1, 0.5)
+		task.delay(0.5, function()
+			if ov.stamp == stamp then
+				ov.frame.Visible = false
+			end
+		end)
+	end
 end
 
 local function updateOverlays()
@@ -490,20 +772,15 @@ local function updateOverlays()
 
 	-- lobby
 	refs.lobby.Visible = (phase == "Lobby")
+	refs.lobbyShade.Visible = (phase == "Lobby")
 	if phase == "Lobby" then
-		local cd = C.State:GetAttribute("Countdown") or 0
-		local names = {}
-		for _, p in ipairs(Players:GetPlayers()) do
-			table.insert(names, p.DisplayName)
-		end
-		refs.lobbyPlayers.Text = '<font color="#A89E8E"><b>CARAVAN  ' .. #names .. "/" .. C.Config.MaxPlayers .. "</b></font>\n" .. table.concat(names, "  ·  ")
-		refs.lobbyButton.Text = (cd > 0) and ("STARTING IN " .. cd) or "START"
+		updateLobby()
 	end
 
 	-- frozen
 	local inNight = phase == "Travel" or phase == "Camp"
 	local downed = player:GetAttribute("Downed") == true and inNight
-	refs.downed.frame.Visible = downed
+	setOverlay(refs.downed, downed)
 	if downed then
 		local left = math.max(0, math.ceil((player:GetAttribute("DownedUntil") or 0) - now))
 		local cause = CAUSE_TEXT[player:GetAttribute("DownCause") or "cold"] or CAUSE_TEXT.cold
@@ -521,7 +798,7 @@ local function updateOverlays()
 
 	-- dead
 	local dead = player:GetAttribute("Dead") == true and (phase == "Travel" or phase == "Camp" or phase == "Intro")
-	refs.dead.frame.Visible = dead
+	setOverlay(refs.dead, dead)
 	if dead then
 		local cause = CAUSE_TEXT[player:GetAttribute("DeathCause") or ""] or CAUSE_TEXT.cold
 		refs.dead.big.Text = "YOU DIED"
@@ -531,7 +808,7 @@ local function updateOverlays()
 	end
 
 	-- win / fail
-	refs.win.frame.Visible = (phase == "Win")
+	setOverlay(refs.win, (phase == "Win"))
 	if phase == "Win" then
 		local st = C.State
 		local runTime = (st:GetAttribute("RunEnd") or now) - (st:GetAttribute("RunStart") or now)
@@ -540,7 +817,7 @@ local function updateOverlays()
 			.. "   ·   Retries " .. (st:GetAttribute("Retries") or 0)
 			.. "   ·   Camels saved " .. (st:GetAttribute("CamelsLeft") or 0)
 	end
-	refs.fail.frame.Visible = (phase == "Fail")
+	setOverlay(refs.fail, (phase == "Fail"))
 	if phase == "Fail" then
 		refs.fail.small.Text = C.State:GetAttribute("FailReason") or ""
 		refs.fail.tip.Text = "Restarting the night..."
@@ -657,11 +934,11 @@ function Panels.init(ctx)
 	refs.dead = overlay("Dead", Color3.fromRGB(0, 0, 0), 0.6)
 	refs.dead.big.TextColor3 = UI.Colors.Danger
 	refs.win = overlay("Win", Color3.fromRGB(56, 36, 18), 0.3)
-	refs.win.big.Text = "THE WORM SLEEPS"
+	refs.win.big.Text = spaced("THE WORM SLEEPS")
 	refs.win.big.TextColor3 = UI.Colors.Sand
 	refs.win.small.Text = "The drum reached the White Monastery. You saved the caravan."
 	refs.fail = overlay("Fail", Color3.fromRGB(40, 0, 0), 0.4)
-	refs.fail.big.Text = "CARAVAN LOST"
+	refs.fail.big.Text = spaced("CARAVAN LOST")
 	refs.fail.big.TextColor3 = UI.Colors.Danger
 	buildLoading()
 
@@ -675,7 +952,9 @@ function Panels.init(ctx)
 		task.spawn(showShagai, faces, key, hint, roller)
 	end)
 
-	player:GetAttributeChangedSignal("Roles"):Connect(showRoleCard)
+	player:GetAttributeChangedSignal("Roles"):Connect(function()
+		task.spawn(showRoleCard)
+	end)
 	ctx.Panels = Panels
 
 	RunService.Heartbeat:Connect(updateOverlays)

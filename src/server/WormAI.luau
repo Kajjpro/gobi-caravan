@@ -153,26 +153,58 @@ local function emergeVisual(at)
 			Shape = Enum.PartType.Ball,
 			Size = Vector3.new(s, s, s),
 			Position = at + Vector3.new(0, -34 + i * 4.5, 0),
-			Color = Color3.fromRGB(125 - i * 4, 78, 66),
-			Material = Enum.Material.SmoothPlastic,
+			Color = Color3.fromRGB(178 - i * 6, 92 - i * 3, 88 - i * 3),
+			Material = Enum.Material.Plastic,
 			CanCollide = false,
 			CanQuery = false,
 			Parent = folder,
 		})
 		table.insert(parts, seg)
 	end
-	local mouth = Util.part({
-		Name = "Mouth",
-		Shape = Enum.PartType.Ball,
-		Size = Vector3.new(3.6, 3.6, 3.6),
-		Position = at + Vector3.new(0, -34 + 6 * 4.5 + 2, 0),
-		Color = Color3.fromRGB(40, 0, 0),
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-		CanQuery = false,
-		Parent = folder,
-	})
-	table.insert(parts, mouth)
+	local topY = -34 + #sizes * 4.5
+	local head = S.Assets.mesh("Worm")
+	if head then
+		-- face the nearest player, mouth tilted up and toward them
+		local look = Vector3.new(0, 0, -1)
+		local nearest, nd
+		for _, p in ipairs(S.PlayerService.alivePlayers()) do
+			local hrp = Util.hrp(p)
+			if hrp then
+				local d = Util.flatDist(hrp.Position, at)
+				if not nd or d < nd then
+					nearest, nd = hrp, d
+				end
+			end
+		end
+		if nearest then
+			local f = Util.flat(nearest.Position - at)
+			if f.Magnitude > 0.1 then
+				look = f.Unit
+			end
+		end
+		local base = CFrame.lookAt(at, at + look)
+		head.CFrame = base * CFrame.new(0, topY + head.Size.Y * 0.45, 0) * CFrame.Angles(math.rad(35), 0, 0)
+		head.Parent = folder
+		table.insert(parts, head)
+		local maw = Instance.new("PointLight")
+		maw.Color = Color3.fromRGB(255, 60, 40)
+		maw.Brightness = 3
+		maw.Range = 16
+		maw.Parent = head
+	else
+		local mouth = Util.part({
+			Name = "Mouth",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(3.6, 3.6, 3.6),
+			Position = at + Vector3.new(0, topY + 2, 0),
+			Color = Color3.fromRGB(40, 0, 0),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = folder,
+		})
+		table.insert(parts, mouth)
+	end
 	folder.Parent = Workspace
 
 	-- sand burst
@@ -196,7 +228,19 @@ local function emergeVisual(at)
 	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
 	pe.Acceleration = Vector3.new(0, -20, 0)
 	pe.Parent = burst
-	pe:Emit(70)
+	pe:Emit(90)
+	local chunks = Instance.new("ParticleEmitter")
+	chunks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	chunks.Color = ColorSequence.new(Color3.fromRGB(150, 120, 80))
+	chunks.Rate = 0
+	chunks.Speed = NumberRange.new(30, 55)
+	chunks.SpreadAngle = Vector2.new(35, 35)
+	chunks.EmissionDirection = Enum.NormalId.Top
+	chunks.Lifetime = NumberRange.new(1.2, 1.8)
+	chunks.Size = NumberSequence.new(0.6)
+	chunks.Acceleration = Vector3.new(0, -60, 0)
+	chunks.Parent = burst
+	chunks:Emit(40)
 	Util.playSound(Config.Sounds.WormEmerge, burst, 1)
 
 	local up = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)

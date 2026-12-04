@@ -256,11 +256,10 @@ local function reveal(list, duration)
 		end
 	end
 	-- short zoom
-	local fov = camera.FieldOfView
 	if C.Util.hasRole(player, "Watchman") then
-		TweenService:Create(camera, TweenInfo.new(0.25), { FieldOfView = 45 }):Play()
+		C.fovPunch = -25
 		task.delay(1.2, function()
-			TweenService:Create(camera, TweenInfo.new(0.4), { FieldOfView = fov }):Play()
+			C.fovPunch = 0
 		end)
 	end
 end
@@ -491,15 +490,6 @@ function Effects.init(ctx)
 		heartbeat.Parent = Workspace.CurrentCamera
 		heartbeat:Play()
 	end
-	if C.Config.Sounds.Ambience ~= "" then
-		local amb = Instance.new("Sound")
-		amb.SoundId = C.Config.Sounds.Ambience
-		amb.Looped = true
-		amb.Volume = 0.4
-		amb.Parent = Workspace.CurrentCamera
-		amb:Play()
-	end
-
 	C.Remotes.get("Reveal").OnClientEvent:Connect(reveal)
 	C.Remotes.get("Ping").OnClientEvent:Connect(function(pos, duration, who)
 		marker(pos, duration or 8, Color3.fromRGB(90, 170, 255), "Navigator: here!")
