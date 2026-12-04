@@ -1,0 +1,109 @@
+-- Говийн Цуваа: серверийг эхлүүлэгч.
+-- Бүх модулийг ачаалж, init(S) дараа нь start() дуудна.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
+
+Players.CharacterAutoLoads = false
+StarterPlayer.EnableMouseLockOption = false -- Shift-ийг гүйхэд ашиглана
+StarterPlayer.CharacterWalkSpeed = 12
+StarterPlayer.CharacterUseJumpPower = false
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+
+-- Тоглоомын төлөв (клиент attribute-аар уншина)
+local state = ReplicatedStorage:FindFirstChild("GameState") or Instance.new("Configuration")
+state.Name = "GameState"
+state:SetAttribute("Phase", "Lobby")
+state:SetAttribute("Night", 0)
+state:SetAttribute("TimeLeft", 0)
+state:SetAttribute("Wind", "Calm")
+state:SetAttribute("Firewood", 0)
+state:SetAttribute("Prophecy", "Calm")
+state:SetAttribute("Objective", Vector3.new(0, 0, 0))
+state:SetAttribute("Countdown", 0)
+state.Parent = ReplicatedStorage
+
+local S = {
+	Config = require(Shared:WaitForChild("Config")),
+	Util = require(Shared:WaitForChild("Util")),
+	Remotes = require(Shared:WaitForChild("Remotes")),
+	Prophecy = require(Shared:WaitForChild("Prophecy")),
+	Lore = require(Shared:WaitForChild("Lore")),
+	State = state,
+}
+
+local ORDER = {
+	"MapBuilder",
+	"NoiseService",
+	"WindService",
+	"PlayerService",
+	"FireService",
+	"CamelService",
+	"WormAI",
+	"ChotgorAI",
+	"AlmasAI",
+	"ShagaiService",
+	"DrumService",
+	"GameManager",
+}
+
+for _, name in ipairs(ORDER) do
+	S[name] = require(script:WaitForChild(name))
+end
+
+for _, name in ipairs(ORDER) do
+	local mod = S[name]
+	if mod.init then
+		mod.init(S)
+	end
+end
+
+for _, name in ipairs(ORDER) do
+	local mod = S[name]
+	if mod.start then
+		task.spawn(mod.start)
+	end
+end
+
+-- Клиентээс ирэх товчлуурын үйлдлүүд
+local lastAction = {}
+S.Remotes.get("Action").OnServerEvent:Connect(function(player, action, arg)
+	if type(action) ~= "string" then
+		return
+	end
+	-- спам хамгаалалт (Voice-оос бусад)
+	local mine = lastAction[player]
+	if not mine then
+		mine = {}
+		lastAction[player] = mine
+	end
+	local now = os.clock()
+	if action ~= "Voice" then
+		if mine[action] and now - mine[action] < 0.25 then
+			return
+		end
+	end
+	mine[action] = now
+
+	if action == "Voice" then
+		S.PlayerService.setVoice(player, arg)
+	elseif action == "Lantern" then
+		S.PlayerService.toggleLantern(player)
+	elseif action == "Watch" then
+		S.DrumService.watch(player)
+	elseif action == "Ping" then
+		S.DrumService.ping(player, arg)
+	elseif action == "Kneel" then
+		S.CamelService.toggleKneel(player)
+	elseif action == "Start" then
+		S.GameManager.requestStart(player)
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	lastAction[player] = nil
+end)
+
+print("[Говийн Цуваа] сервер бэлэн боллоо")

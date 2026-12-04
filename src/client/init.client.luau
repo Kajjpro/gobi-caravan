@@ -1,0 +1,36 @@
+-- Говийн Цуваа: клиент эхлүүлэгч.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+
+local player = Players.LocalPlayer
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+
+local ctx = {
+	Config = require(Shared:WaitForChild("Config")),
+	Util = require(Shared:WaitForChild("Util")),
+	Remotes = require(Shared:WaitForChild("Remotes")),
+	Prophecy = require(Shared:WaitForChild("Prophecy")),
+	State = ReplicatedStorage:WaitForChild("GameState"),
+	UI = require(script:WaitForChild("UI")),
+}
+
+pcall(function()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+end)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "GobiHUD"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = player:WaitForChild("PlayerGui")
+ctx.gui = gui
+
+local modules = { "HUD", "Panels", "Effects", "Input", "Voice" }
+for _, name in ipairs(modules) do
+	local mod = require(script:WaitForChild(name))
+	local ok, err = pcall(mod.init, ctx)
+	if not ok then
+		warn("[Говийн Цуваа] " .. name .. " ачаалж чадсангүй: " .. tostring(err))
+	end
+end

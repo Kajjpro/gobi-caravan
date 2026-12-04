@@ -1,0 +1,379 @@
+-- Олгой хорхой: элсэн доор хөдөлж, чимээгээр ан хийнэ. Чулуун дээр гарч чадахгүй.
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local WormAI = {}
+
+local S, Config, Util
+local rng = Random.new()
+
+local state = "Off" -- Off, Wander, Hunt, Telegraph, Cooldown
+local pos = Vector3.new(0, 0, 0)
+local goal
+local goalSince = 0
+local lastHeard = 0
+local target -- сонссон эх үүсвэр
+local lockPos
+local stateUntil = 0
+local marker
+local mods = {}
+
+local function setState(s)
+	state = s
+	if marker then
+		marker:SetAttribute("State", s)
+	end
+end
+
+local function makeMarker()
+	local m = Util.part({
+		Name = "WormMarker",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.6, 10, 10),
+		Color = Color3.fromRGB(170, 135, 90),
+		Material = Enum.Material.Sand,
+		Transparency = 0.35,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+	})
+	local att = Instance.new("Attachment")
+	att.Parent = m
+	local dust = Instance.new("ParticleEmitter")
+	dust.Name = "Dust"
+	dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	dust.Color = ColorSequence.new(Color3.fromRGB(190, 155, 110))
+	dust.Rate = 12
+	dust.Lifetime = NumberRange.new(0.8, 1.5)
+	dust.Speed = NumberRange.new(2, 5)
+	dust.SpreadAngle = Vector2.new(60, 60)
+	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3) })
+	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1) })
+	dust.Parent = att
+	return m
+end
+
+local function placeMarker()
+	if marker and marker.Parent then
+		marker.CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	end
+end
+
+local function partyCenter()
+	local sum, n = Vector3.new(0, 0, 0), 0
+	for _, p in ipairs(S.PlayerService.activePlayers()) do
+		local hrp = Util.hrp(p)
+		if hrp then
+			sum = sum + hrp.Position
+			n = n + 1
+		end
+	end
+	if n == 0 then
+		return nil
+	end
+	return sum / n
+end
+
+local function clampToMap(p)
+	local h = Config.Map.HalfWidth - 12
+	return Vector3.new(math.clamp(p.X, -h, h), p.Y, math.clamp(p.Z, -130, 1390))
+end
+
+local function canBe(p)
+	return not Util.isSafeAt(p)
+end
+
+local function stepToward(g, speed, dt)
+	local diff = Util.flat(g - pos)
+	local dist = diff.Magnitude
+	if dist < 0.5 then
+		return true
+	end
+	local dir = diff.Unit
+	local step = math.min(speed * dt, dist)
+	for _, ang in ipairs({ 0, 35, -35, 70, -70, 110, -110 }) do
+		local d = CFrame.Angles(0, math.rad(ang), 0) * dir
+		local np = clampToMap(pos + d * step)
+		if canBe(np + d * 3) then
+			pos = Util.ground(np)
+			return false
+		end
+	end
+	return false -- бүх зүг чулуу: хүлээнэ
+end
+
+local function pickWanderGoal()
+	local c = partyCenter() or pos
+	for _ = 1, 8 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = rng:NextNumber(45, 90)
+		local g = clampToMap(c + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r))
+		if canBe(g) then
+			goal = Util.ground(g)
+			goalSince = os.clock()
+			return
+		end
+	end
+	goal = pos
+	goalSince = os.clock()
+end
+
+local function sourceOnRock(src)
+	if src.kind == "player" then
+		return src.player:GetAttribute("OnRock") == true
+	end
+	return Util.isSafeAt(src.pos)
+end
+
+local function listen()
+	local W = Config.Worm
+	local best, bestScore = nil, 0
+	for _, src in ipairs(S.NoiseService.getSources()) do
+		if not sourceOnRock(src) then
+			local d = Util.flatDist(src.pos, pos)
+			if d < W.HearRange then
+				local perceived = src.level * (1 - d / W.HearRange)
+				if perceived >= W.HearThreshold and perceived > bestScore then
+					best, bestScore = src, perceived
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function emergeVisual(at)
+	local folder = Instance.new("Model")
+	folder.Name = "WormBody"
+	local parts = {}
+	local sizes = { 8, 7.4, 6.8, 6.2, 5.6, 5 }
+	for i, s in ipairs(sizes) do
+		local seg = Util.part({
+			Name = "Segment",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(s, s, s),
+			Position = at + Vector3.new(0, -34 + i * 4.5, 0),
+			Color = Color3.fromRGB(125 - i * 4, 78, 66),
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = folder,
+		})
+		table.insert(parts, seg)
+	end
+	local mouth = Util.part({
+		Name = "Mouth",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(3.6, 3.6, 3.6),
+		Position = at + Vector3.new(0, -34 + 6 * 4.5 + 2, 0),
+		Color = Color3.fromRGB(40, 0, 0),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = folder,
+	})
+	table.insert(parts, mouth)
+	folder.Parent = Workspace
+
+	-- элсний дэлбэрэлт
+	local burst = Util.part({
+		Name = "SandBurst",
+		Size = Vector3.new(1, 1, 1),
+		Position = at,
+		Transparency = 1,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = Workspace,
+	})
+	local pe = Instance.new("ParticleEmitter")
+	pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	pe.Color = ColorSequence.new(Color3.fromRGB(195, 160, 110))
+	pe.Rate = 0
+	pe.Speed = NumberRange.new(15, 30)
+	pe.SpreadAngle = Vector2.new(80, 80)
+	pe.Lifetime = NumberRange.new(1, 2)
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 6) })
+	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	pe.Acceleration = Vector3.new(0, -20, 0)
+	pe.Parent = burst
+	pe:Emit(70)
+	Util.playSound(Config.Sounds.WormEmerge, burst, 1)
+
+	local up = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	for _, p in ipairs(parts) do
+		TweenService:Create(p, up, { CFrame = p.CFrame + Vector3.new(0, 30, 0) }):Play()
+	end
+	task.delay(1.4, function()
+		local down = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		for _, p in ipairs(parts) do
+			TweenService:Create(p, down, { CFrame = p.CFrame - Vector3.new(0, 34, 0) }):Play()
+		end
+		task.wait(0.7)
+		folder:Destroy()
+		task.wait(2)
+		burst:Destroy()
+	end)
+end
+
+local function emerge(at)
+	emergeVisual(at)
+	local R = Config.Worm.KillRadius
+	for _, p in ipairs(S.PlayerService.alivePlayers()) do
+		local hrp = Util.hrp(p)
+		if hrp and Util.flatDist(hrp.Position, at) < R and not p:GetAttribute("OnRock") and not Util.isSafeAt(hrp.Position) then
+			S.Remotes.get("Jumpscare"):FireClient(p, "worm")
+			S.PlayerService.kill(p, "worm")
+		end
+	end
+	for _, camel in ipairs(S.CamelService.list()) do
+		if Util.flatDist(camel.position, at) < R + 2 and not Util.isSafeAt(camel.position) then
+			S.CamelService.kill(camel, "worm")
+		end
+	end
+end
+
+local function targetPos(src)
+	if not src then
+		return nil
+	end
+	if src.kind == "player" then
+		local hrp = Util.hrp(src.player)
+		return hrp and hrp.Position
+	elseif src.kind == "camel" then
+		return src.camel.position
+	end
+	return src.pos
+end
+
+local function tick(dt)
+	if state == "Off" then
+		return
+	end
+	local W = Config.Worm
+	local now = os.clock()
+
+	if state == "Telegraph" then
+		-- газар чичирч байна: зугтах боломж
+		pos = pos:Lerp(lockPos, math.min(1, dt * 4))
+		placeMarker()
+		if now >= stateUntil then
+			emerge(lockPos)
+			setState("Cooldown")
+			stateUntil = now + W.Cooldown
+		end
+		return
+	end
+
+	if state == "Cooldown" then
+		if now >= stateUntil then
+			local a = rng:NextNumber(0, math.pi * 2)
+			local np = clampToMap(pos + Vector3.new(math.cos(a) * 25, 0, math.sin(a) * 25))
+			if canBe(np) then
+				pos = Util.ground(np)
+			end
+			target = nil
+			pickWanderGoal()
+			setState("Wander")
+		end
+		placeMarker()
+		return
+	end
+
+	local heard = listen()
+	if heard then
+		if state == "Wander" and mods.WormVision then
+			S.Remotes.get("WormVision"):FireAllClients(pos)
+		end
+		target = heard
+		goal = heard.pos
+		lastHeard = now
+		if state ~= "Hunt" then
+			setState("Hunt")
+		end
+	end
+
+	if state == "Hunt" then
+		local tp = targetPos(target)
+		if tp and now - lastHeard < W.MemoryTime then
+			goal = tp
+		end
+		stepToward(goal, W.Speed, dt)
+		-- дайрах
+		if tp then
+			local onRock = sourceOnRock({ kind = target.kind, player = target.player, pos = tp })
+			local close = Util.flatDist(tp, pos) < W.LungeDistance
+			if target.kind == "event" then
+				close = Util.flatDist(tp, pos) < 4
+			end
+			if close and not onRock then
+				lockPos = Util.ground(tp)
+				setState("Telegraph")
+				stateUntil = now + W.TelegraphTime
+				Util.playSound(Config.Sounds.WormRumble, marker, 1)
+				placeMarker()
+				return
+			end
+		end
+		if now - lastHeard > W.MemoryTime and Util.flatDist(goal, pos) < 3 then
+			target = nil
+			pickWanderGoal()
+			setState("Wander")
+		end
+	elseif state == "Wander" then
+		if not goal or now - goalSince > 10 or stepToward(goal, W.WanderSpeed, dt) then
+			pickWanderGoal()
+		end
+	end
+	placeMarker()
+end
+
+function WormAI.begin(night, modifiers)
+	mods = modifiers or {}
+	local c = partyCenter() or S.MapBuilder.camps[math.max(night - 1, 0)].center
+	-- урд талд, маршрут дээр эхэлнэ
+	local start = clampToMap(c + Vector3.new(rng:NextNumber(-60, 60), 0, Config.Worm.StartDistance))
+	pos = Util.ground(start)
+	target = nil
+	pickWanderGoal()
+	marker.Parent = Workspace
+	setState("Wander")
+	placeMarker()
+end
+
+function WormAI.stop()
+	setState("Off")
+	target = nil
+	if marker then
+		marker.Parent = nil
+	end
+end
+
+function WormAI.revealables()
+	if state ~= "Off" and marker and marker.Parent then
+		return { marker }
+	end
+	return {}
+end
+
+function WormAI.position()
+	return pos, state
+end
+
+function WormAI.init(services)
+	S = services
+	Config = S.Config
+	Util = S.Util
+	marker = makeMarker()
+end
+
+function WormAI.start()
+	while true do
+		local dt = task.wait(0.1)
+		local ok, err = pcall(tick, dt)
+		if not ok then
+			warn("[WormAI] " .. tostring(err))
+		end
+	end
+end
+
+return WormAI

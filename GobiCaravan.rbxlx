@@ -1,0 +1,5746 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX0000001B"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="Lighting" referent="RBX0000001C"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX0000001D"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000006"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Говийн Цуваа: бүх тоо, тохиргоо энд байна.
+-- Тоглоом хэт хэцүү / хэт амархан байвал эндээс л тохируулна.
+
+local Config = {}
+
+Config.MaxPlayers = 4
+Config.Nights = 3
+Config.NightLength = 420 -- секунд (7 минут)
+Config.LobbyCountdown = 5
+Config.DayIntermission = 10 -- шөнө хооронд амрах хугацаа
+Config.FailScreenTime = 7
+Config.WinScreenTime = 25
+Config.MapSeed = 2026
+
+-- Хөдөлгөөн
+Config.WalkSpeed = 12
+Config.SprintSpeed = 20
+Config.CrouchSpeed = 6
+Config.CarrySpeed = 8
+
+-- Дулаан
+Config.Warmth = {
+	Max = 100,
+	BaseDrain = { 1.0, 1.25, 1.5 }, -- шөнө бүрийн секунд тутмын буурах хурд
+	FireRadius = 18,
+	FireGain = 6,
+	StoveRadius = 7.5,
+	StoveGain = 5,
+	CamelRadius = 8,
+	CamelReduce = 1.5,
+	FriendRadius = 6,
+	FriendReduce = 0.8,
+	FriendMax = 2,
+	LanternReduce = 0.6,
+	SprintDrainMult = 0.5, -- гүйхэд бие дулаацдаг
+	GustDrainMult = 1.5,
+	ChotgorDrain = 2.0, -- чөтгөрийн ойр байхад нэмэлт буурна
+	ChotgorDrainRadius = 25,
+	DownedTime = 45,
+	ReviveTime = 3,
+	ReviveWarmth = 30,
+}
+
+-- Чимээ (0-100)
+Config.Noise = {
+	Crouch = 5,
+	Walk = 20,
+	Sprint = 60,
+	Carry = 25,
+	Build = 50,
+	Drum = 100,
+	VoiceMax = 80,
+	Camel = 30,
+	GustMult = 0.25,
+	VoiceThreshold = 0.015, -- микрофоны RmsLevel үүнээс доош бол чимээгүй гэж үзнэ
+	VoiceFull = 0.25, -- энэ түвшинд VoiceMax чимээ гарна
+}
+
+-- Салхи
+Config.Wind = {
+	CalmMin = 20,
+	CalmMax = 35,
+	GustMin = 8,
+	GustMax = 14,
+	Warning = 3,
+}
+
+-- Олгой хорхой
+Config.Worm = {
+	Speed = 18,
+	WanderSpeed = 7,
+	HearRange = 140,
+	HearThreshold = 6,
+	LungeDistance = 10,
+	TelegraphTime = 1.3,
+	KillRadius = 9,
+	Cooldown = 6,
+	MemoryTime = 4,
+	StartDistance = 110,
+}
+
+-- Чөтгөр
+Config.Chotgor = {
+	Speed = 7,
+	MaxPerNight = { 1, 2, 3 },
+	SpawnMin = 40,
+	SpawnMax = 70,
+	SpawnDistance = 70,
+	TouchRadius = 6,
+	FireReach = 4,
+	FadeTime = 5,
+	TravelOnlyWithLantern = true,
+}
+
+-- Алмас
+Config.Almas = {
+	FirstNight = 2,
+	ActivateAfter = 60, -- шөнө эхэлснээс хойш (Ямаа зөнтэй бол 0)
+	StalkDistance = 70,
+	IsolationRadius = 30,
+	IsolationTime = 8,
+	ApproachSpeed = 19,
+	StalkSpeed = 14,
+	GrabRadius = 4,
+	Cooldown = 45,
+	StealTime = 10,
+	StealRadius = 25,
+	StealCooldown = 90,
+	FakeNight = 3, -- Ямаа зөнтэй бол 2-р шөнө ч гарна
+	FakeDelay = 90,
+	FakeAloneRadius = 22,
+	FakeNearRadius = 14,
+	FakeAloneTime = 5,
+}
+
+-- Гал, гэр
+Config.Fire = {
+	BurnTime = 90,
+	KeeperBurnMult = 2,
+	LightTime = 6,
+	KeeperLightTime = 2,
+}
+
+Config.Ger = {
+	BuildTimeDuo = 4,
+	BuildTimeSolo = 10,
+	PairWindow = 6,
+	Radius = 8,
+}
+
+Config.Drum = { Cooldown = 20, Radius = 35, NoiseDuration = 3 }
+Config.Watch = { Cooldown = 15, Duration = 6, Radius = 160 }
+Config.Ping = { Cooldown = 3, Duration = 8 }
+Config.Shagai = { RerollCost = 15, LieChance = 0.25, LieFromNight = 2, WatchHintRadius = 12 }
+
+Config.Camel = {
+	Count = 2,
+	Load = 3,
+	FollowDistance = 7,
+	MaxSpeed = 17,
+}
+
+-- Газрын зураг (Z тэнхлэгийн дагуу урагшилна)
+Config.Map = {
+	NightLength = 420, -- шөнө бүрийн аялах зай (studs)
+	HalfWidth = 240,
+	CampRadius = 36,
+	MonasteryRadius = 34, -- хийдийн хашааны дотор тал
+}
+
+-- Дууны ID. Roblox Creator Store-оос сонгоод "rbxassetid://123..." гэж бичнэ.
+-- Хоосон байвал дуу тоглохгүй, алдаа гарахгүй.
+Config.Sounds = {
+	Ambience = "",
+	Wind = "",
+	WormRumble = "",
+	WormEmerge = "",
+	Fire = "",
+	Drum = "",
+	Chotgor = "",
+	Almas = "",
+	Jumpscare = "",
+	Shagai = "",
+}
+
+-- Үүрэг
+Config.Roles = {
+	Navigator = { Name = "Хөтч", Desc = "Луужин чамд л харагдана. G дарж газар тэмдэглэ." },
+	CamelDriver = { Name = "Тэмээчин", Desc = "Тэмээнүүд чамайг дагана. K дарж сөгдүүл." },
+	FireKeeper = { Name = "Галч", Desc = "Гал хурдан асааж, удаан шатаана." },
+	Watchman = { Name = "Харуул", Desc = "B дарж ойрын мангасуудыг бүгдэд харуул." },
+}
+Config.RoleOrder = { "Navigator", "CamelDriver", "FireKeeper", "Watchman" }
+
+Config.NightNames = {
+	"Хар Элс",
+	"Чулуун Хөндий",
+	"Хийдийн зам",
+}
+
+return Config
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000002"><Properties><string name="Name">Lore</string><ProtectedString name="Source"><![CDATA[-- Замд тархсан тэмдэглэлүүд. Z = газрын зураг дээрх байрлал (урагш).
+return {
+	{
+		Z = 130,
+		Title = "Өмнөх цувааны тэмдэглэл, 1-р хуудас",
+		Text = "Гурав дахь шөнөдөө явж байна. Батаа газар доороос нүргээн сонссон гэнэ. Хорхой чулуун дээр гарч чаддаггүй юм байна. Чулуу харвал түүн дээр зогс.",
+	},
+	{
+		Z = 310,
+		Title = "2-р хуудас",
+		Text = "Салхи шуурах үед бид хурдан явлаа. Элс бүх чимээг дардаг. Гэхдээ салхинд хүйтэн ясанд нэвтэрдэг. Дулаанаа бүү мартаарай.",
+	},
+	{
+		Z = 560,
+		Title = "3-р хуудас",
+		Text = "Өчигдөр шөнө гал руу хар сүнс ирлээ. Галаа унтраамагц алга болсон. Хэнгэрэг цохиход ч зугтдаг юм байна.",
+	},
+	{
+		Z = 730,
+		Title = "4-р хуудас",
+		Text = "Бидний нэг нь өөр болсон. Түүний амнаас уур гарахгүй байна. Хүйтэнд хүн бүхний амнаас уур гардаг шүү дээ. Түүнтэй ганцаараа бүү үлд.",
+	},
+	{
+		Z = 1060,
+		Title = "Сүүлийн хуудас",
+		Text = "Би ганцаараа үлдлээ. Хэнгэрэгийг хийдэд хүргэж чадсангүй. Хэрэв чи үүнийг уншиж байвал хэнгэрэгээ үүр цайхаас өмнө хийдийн хашаанд аваачаарай.",
+	},
+}
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000003"><Properties><string name="Name">Prophecy</string><ProtectedString name="Source"><![CDATA[-- Шагайн тал, зөний текст.
+local Prophecy = {}
+
+Prophecy.Faces = { "Horse", "Camel", "Sheep", "Goat" }
+
+Prophecy.FaceNames = {
+	Horse = "Морь",
+	Camel = "Тэмээ",
+	Sheep = "Хонь",
+	Goat = "Ямаа",
+}
+
+Prophecy.Results = {
+	Horse = { Title = "Морь", Text = "Салхи хурдан морь шиг. Маргааш шөнө шуурга олон байна." },
+	Camel = { Title = "Тэмээ", Text = "Тэмээгээ хамгаал. Хорхой тэмээний алхмыг илүү сонсоно." },
+	Sheep = { Title = "Хонь", Text = "Хүйтэн хүчтэй. Түлээгээ хэмнэ, бие биедээ ойр бай." },
+	Goat = { Title = "Ямаа", Text = "Алмас ойрхон. Хэзээ ч ганцаараа бүү яв." },
+	Vision = { Title = "Ховор зөн", Text = "Дөрвөн шагай нэг өнгөөр буулаа. Хорхой хаана байгааг чи харах болно." },
+	Calm = { Title = "Тайван", Text = "Шагай тэнцүү буулаа. Маргааш шөнө тайван байх болов уу." },
+}
+
+-- Зөн тус бүрийн дараагийн шөнийн нөлөө
+Prophecy.Effects = {
+	Horse = { WindMult = 0.6 }, -- тайван үе богиносно = шуурга олон
+	Camel = { CamelNoiseMult = 2 },
+	Sheep = { ColdMult = 1.3 },
+	Goat = { AlmasEarly = true },
+	Vision = { WormVision = true },
+	Calm = {},
+}
+
+-- 4 шагайн тоогоор үр дүнг тодорхойлно
+function Prophecy.resolve(faces)
+	local counts = {}
+	for _, f in ipairs(faces) do
+		counts[f] = (counts[f] or 0) + 1
+	end
+	local best, bestCount, tie = nil, 0, false
+	for _, f in ipairs(Prophecy.Faces) do
+		local c = counts[f] or 0
+		if c == 4 then
+			return "Vision"
+		end
+		if c > bestCount then
+			best, bestCount, tie = f, c, false
+		elseif c == bestCount and c > 0 then
+			tie = true
+		end
+	end
+	if tie or not best then
+		return "Calm"
+	end
+	return best
+end
+
+return Prophecy
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000004"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- RemoteEvent-үүдийг сервер үүсгэж, клиент хүлээж авна.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local NAMES = {
+	"Action", -- клиент -> сервер: товчлуурын үйлдэл
+	"Notify", -- сервер -> клиент: мэдэгдэл
+	"Shagai", -- сервер -> клиент: шагайн үр дүн
+	"Note", -- сервер -> клиент: тэмдэглэл унших
+	"Reveal", -- сервер -> клиент: мангас тодруулах
+	"Ping", -- сервер -> клиент: хөтчийн тэмдэг
+	"Jumpscare", -- сервер -> нэг клиент
+	"WormVision", -- сервер -> клиент: хорхойн байрлал (4 ижил зөн)
+}
+
+local Remotes = {}
+
+local folder
+if RunService:IsServer() then
+	folder = ReplicatedStorage:FindFirstChild("Remotes")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "Remotes"
+		folder.Parent = ReplicatedStorage
+	end
+	for _, name in ipairs(NAMES) do
+		if not folder:FindFirstChild(name) then
+			local ev = Instance.new("RemoteEvent")
+			ev.Name = name
+			ev.Parent = folder
+		end
+	end
+else
+	folder = ReplicatedStorage:WaitForChild("Remotes")
+end
+
+function Remotes.get(name)
+	return folder:WaitForChild(name)
+end
+
+return Remotes
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000005"><Properties><string name="Name">Util</string><ProtectedString name="Source"><![CDATA[-- Олон газар хэрэглэгддэг жижиг функцууд.
+local Workspace = game:GetService("Workspace")
+
+local Util = {}
+
+-- Хорхой эдгээр материал дээр гарч чадахгүй
+Util.SafeMaterials = {
+	[Enum.Material.Rock] = true,
+	[Enum.Material.Slate] = true,
+	[Enum.Material.Basalt] = true,
+	[Enum.Material.Cobblestone] = true,
+}
+
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Include
+
+local function refreshGroundFilter()
+	local list = { Workspace.Terrain }
+	local solid = Workspace:FindFirstChild("MapSolid")
+	if solid then
+		table.insert(list, solid)
+	end
+	groundParams.FilterDescendantsInstances = list
+end
+
+-- Доош raycast хийж газрын өндөр, материалыг буцаана
+function Util.ground(pos, height)
+	refreshGroundFilter()
+	height = height or 60
+	local origin = Vector3.new(pos.X, pos.Y + height, pos.Z)
+	local result = Workspace:Raycast(origin, Vector3.new(0, -height * 2 - 40, 0), groundParams)
+	if result then
+		return result.Position, result.Material
+	end
+	return Vector3.new(pos.X, 0, pos.Z), Enum.Material.Sand
+end
+
+function Util.isSafeAt(pos)
+	local _, mat = Util.ground(pos, 6)
+	return Util.SafeMaterials[mat] == true
+end
+
+function Util.flat(v)
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+function Util.flatDist(a, b)
+	local dx, dz = a.X - b.X, a.Z - b.Z
+	return math.sqrt(dx * dx + dz * dz)
+end
+
+function Util.part(props)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in pairs(props) do
+		if k ~= "Parent" then
+			p[k] = v
+		end
+	end
+	if props.Parent then
+		p.Parent = props.Parent
+	end
+	return p
+end
+
+function Util.playSound(id, parent, volume, looped)
+	if not id or id == "" then
+		return nil
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = volume or 0.6
+	s.Looped = looped == true
+	s.RollOffMaxDistance = 200
+	s.Parent = parent
+	s:Play()
+	if not s.Looped then
+		s.Ended:Connect(function()
+			s:Destroy()
+		end)
+	end
+	return s
+end
+
+function Util.hrp(player)
+	local char = player and player.Character
+	return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+function Util.humanoid(player)
+	local char = player and player.Character
+	return char and char:FindFirstChildOfClass("Humanoid")
+end
+
+function Util.hasRole(player, role)
+	local roles = player:GetAttribute("Roles") or ""
+	return string.find("," .. roles .. ",", "," .. role .. ",", 1, true) ~= nil
+end
+
+function Util.formatTime(t)
+	t = math.max(0, math.floor(t))
+	return string.format("%d:%02d", math.floor(t / 60), t % 60)
+end
+
+return Util
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000001E"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000013"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[-- Говийн Цуваа: серверийг эхлүүлэгч.
+-- Бүх модулийг ачаалж, init(S) дараа нь start() дуудна.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
+
+Players.CharacterAutoLoads = false
+StarterPlayer.EnableMouseLockOption = false -- Shift-ийг гүйхэд ашиглана
+StarterPlayer.CharacterWalkSpeed = 12
+StarterPlayer.CharacterUseJumpPower = false
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+
+-- Тоглоомын төлөв (клиент attribute-аар уншина)
+local state = ReplicatedStorage:FindFirstChild("GameState") or Instance.new("Configuration")
+state.Name = "GameState"
+state:SetAttribute("Phase", "Lobby")
+state:SetAttribute("Night", 0)
+state:SetAttribute("TimeLeft", 0)
+state:SetAttribute("Wind", "Calm")
+state:SetAttribute("Firewood", 0)
+state:SetAttribute("Prophecy", "Calm")
+state:SetAttribute("Objective", Vector3.new(0, 0, 0))
+state:SetAttribute("Countdown", 0)
+state.Parent = ReplicatedStorage
+
+local S = {
+	Config = require(Shared:WaitForChild("Config")),
+	Util = require(Shared:WaitForChild("Util")),
+	Remotes = require(Shared:WaitForChild("Remotes")),
+	Prophecy = require(Shared:WaitForChild("Prophecy")),
+	Lore = require(Shared:WaitForChild("Lore")),
+	State = state,
+}
+
+local ORDER = {
+	"MapBuilder",
+	"NoiseService",
+	"WindService",
+	"PlayerService",
+	"FireService",
+	"CamelService",
+	"WormAI",
+	"ChotgorAI",
+	"AlmasAI",
+	"ShagaiService",
+	"DrumService",
+	"GameManager",
+}
+
+for _, name in ipairs(ORDER) do
+	S[name] = require(script:WaitForChild(name))
+end
+
+for _, name in ipairs(ORDER) do
+	local mod = S[name]
+	if mod.init then
+		mod.init(S)
+	end
+end
+
+for _, name in ipairs(ORDER) do
+	local mod = S[name]
+	if mod.start then
+		task.spawn(mod.start)
+	end
+end
+
+-- Клиентээс ирэх товчлуурын үйлдлүүд
+local lastAction = {}
+S.Remotes.get("Action").OnServerEvent:Connect(function(player, action, arg)
+	if type(action) ~= "string" then
+		return
+	end
+	-- спам хамгаалалт (Voice-оос бусад)
+	local mine = lastAction[player]
+	if not mine then
+		mine = {}
+		lastAction[player] = mine
+	end
+	local now = os.clock()
+	if action ~= "Voice" then
+		if mine[action] and now - mine[action] < 0.25 then
+			return
+		end
+	end
+	mine[action] = now
+
+	if action == "Voice" then
+		S.PlayerService.setVoice(player, arg)
+	elseif action == "Lantern" then
+		S.PlayerService.toggleLantern(player)
+	elseif action == "Watch" then
+		S.DrumService.watch(player)
+	elseif action == "Ping" then
+		S.DrumService.ping(player, arg)
+	elseif action == "Kneel" then
+		S.CamelService.toggleKneel(player)
+	elseif action == "Start" then
+		S.GameManager.requestStart(player)
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	lastAction[player] = nil
+end)
+
+print("[Говийн Цуваа] сервер бэлэн боллоо")
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">AlmasAI</string><ProtectedString name="Source"><![CDATA[-- Алмас: холоос дагаж, ганцаараа хоцорсон хүн рүү дайрна, тэмээ хулгайлна.
+-- 3-р шөнө (эсвэл Ямаа зөнтэй 2-р шөнө) тоглогчийн дүрд хувилсан хуурамч найз гаргана.
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+
+local AlmasAI = {}
+
+local S, Config, Util
+local rng = Random.new()
+
+local state = "Off" -- Off, Waiting, Stalk, Approach, Away
+local night = 0
+local mods = {}
+local nightStart = 0
+local model
+local pos = Vector3.new(0, 0, 0)
+local facing = Vector3.new(0, 0, 1)
+local target
+local awayUntil = 0
+local nextSteal = 0
+local isoTime = {}
+
+local fake -- { model, humanoid, root, aloneTime = {} }
+local fakeSpawned = false
+
+---------------------------------------------------------------- загвар
+
+local function buildModel()
+	local m = Instance.new("Model")
+	m.Name = "Almas"
+	local fur = Color3.fromRGB(70, 52, 40)
+	local function p(name, size, offset)
+		return Util.part({
+			Name = name,
+			Size = size,
+			CFrame = CFrame.new(offset),
+			Color = fur,
+			Material = Enum.Material.Fabric,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			Parent = m,
+		})
+	end
+	local torso = p("Torso", Vector3.new(2.6, 3.4, 1.6), Vector3.new(0, 5.4, 0))
+	p("Head", Vector3.new(1.6, 1.8, 1.6), Vector3.new(0, 8, -0.2))
+	p("ArmL", Vector3.new(0.8, 4.6, 0.8), Vector3.new(-1.8, 4.6, 0))
+	p("ArmR", Vector3.new(0.8, 4.6, 0.8), Vector3.new(1.8, 4.6, 0))
+	p("LegL", Vector3.new(0.9, 3.7, 0.9), Vector3.new(-0.6, 1.85, 0))
+	p("LegR", Vector3.new(0.9, 3.7, 0.9), Vector3.new(0.6, 1.85, 0))
+	for side = -1, 1, 2 do
+		local eye = p("Eye", Vector3.new(0.25, 0.15, 0.1), Vector3.new(side * 0.4, 8.2, -1.02))
+		eye.Color = Color3.fromRGB(255, 220, 150)
+		eye.Material = Enum.Material.Neon
+	end
+	m.PrimaryPart = torso
+	return m
+end
+
+local function placeModel()
+	if model and model.Parent then
+		local cf = CFrame.lookAt(pos, pos + facing)
+		model:PivotTo(cf * CFrame.new(0, 5.4, 0))
+	end
+end
+
+local function show(visible)
+	if not model then
+		return
+	end
+	model.Parent = visible and Workspace or nil
+	if visible then
+		placeModel()
+	end
+end
+
+---------------------------------------------------------------- туслах
+
+local function partyCenter()
+	local sum, n = Vector3.new(0, 0, 0), 0
+	for _, p in ipairs(S.PlayerService.activePlayers()) do
+		local hrp = Util.hrp(p)
+		if hrp then
+			sum = sum + hrp.Position
+			n = n + 1
+		end
+	end
+	if n == 0 then
+		return nil
+	end
+	return sum / n
+end
+
+local function forwardDir(center)
+	local obj = S.State:GetAttribute("Objective") or Vector3.new(0, 0, 1000)
+	local d = Util.flat(obj - center)
+	if d.Magnitude < 1 then
+		return Vector3.new(0, 0, 1)
+	end
+	return d.Unit
+end
+
+local function moveToward(g, speed, dt)
+	local diff = Util.flat(g - pos)
+	local dist = diff.Magnitude
+	if dist < 0.5 then
+		return dist
+	end
+	local dir = diff.Unit
+	pos = Util.ground(pos + dir * math.min(speed * dt, dist))
+	facing = dir
+	placeModel()
+	return dist
+end
+
+local function isIsolated(p, active)
+	local hrp = Util.hrp(p)
+	if not hrp then
+		return false
+	end
+	local R = Config.Almas.IsolationRadius
+	if #active >= 2 then
+		for _, other in ipairs(active) do
+			if other ~= p then
+				local ohrp = Util.hrp(other)
+				if ohrp and (ohrp.Position - hrp.Position).Magnitude < R then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	-- ганц тоглогч: тэмээ, галаас хол бол ганцаардсан
+	if S.CamelService.nearCamel(hrp.Position, R) then
+		return false
+	end
+	if S.FireService.warmthGainAt(hrp.Position) > 0 then
+		return false
+	end
+	return true
+end
+
+local function goAway(seconds)
+	state = "Away"
+	awayUntil = os.clock() + (seconds or Config.Almas.Cooldown)
+	target = nil
+	isoTime = {}
+	show(false)
+end
+
+local function respawnBehind()
+	local c = partyCenter()
+	if not c then
+		return
+	end
+	local fwd = forwardDir(c)
+	local side = Vector3.new(-fwd.Z, 0, fwd.X) * rng:NextNumber(-30, 30)
+	pos = Util.ground(c - fwd * Config.Almas.StalkDistance + side)
+	facing = fwd
+end
+
+---------------------------------------------------------------- хуурамч найз
+
+local function removeFake(scared)
+	if not fake then
+		return
+	end
+	local f = fake
+	fake = nil
+	if scared and f.humanoid and f.root then
+		S.Remotes.get("Notify"):FireAllClients("Хуурамч найз илэрлээ! Энэ бол алмас байсан.", "danger")
+		Util.playSound(Config.Sounds.Almas, f.root, 1)
+		f.humanoid.WalkSpeed = 30
+		f.humanoid:MoveTo(f.root.Position - f.root.CFrame.LookVector * 80)
+		task.delay(2, function()
+			f.model:Destroy()
+		end)
+	else
+		f.model:Destroy()
+	end
+end
+
+local function spawnFake()
+	local active = S.PlayerService.activePlayers()
+	if #active == 0 then
+		return
+	end
+	local victim = active[rng:NextInteger(1, #active)]
+	local hum = Util.humanoid(victim)
+	local hrp = Util.hrp(victim)
+	if not hum or not hrp then
+		return
+	end
+	local ok, m = pcall(function()
+		local desc = hum:GetAppliedDescription()
+		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	end)
+	if not ok or not m then
+		warn("[AlmasAI] хуурамч найз үүсгэж чадсангүй: " .. tostring(m))
+		return
+	end
+	m.Name = victim.Name
+	local fh = m:FindFirstChildOfClass("Humanoid")
+	local root = m:FindFirstChild("HumanoidRootPart")
+	if not fh or not root then
+		m:Destroy()
+		return
+	end
+	fh.DisplayName = victim.DisplayName
+	fh.WalkSpeed = 13
+	local c = partyCenter() or hrp.Position
+	local fwd = forwardDir(c)
+	local spawnAt = Util.ground(c - fwd * 18 + Vector3.new(-fwd.Z, 0, fwd.X) * 10)
+	m:PivotTo(CFrame.new(spawnAt + Vector3.new(0, 3, 0)) * CFrame.Angles(0, math.atan2(-fwd.X, -fwd.Z), 0))
+	m.Parent = Workspace
+	pcall(function()
+		root:SetNetworkOwner(nil)
+	end)
+	fake = { model = m, humanoid = fh, root = root, aloneTime = {}, nextMove = 0, side = (rng:NextNumber() < 0.5) and -1 or 1 }
+	fakeSpawned = true
+end
+
+local function tickFake(dt)
+	if not fake then
+		return
+	end
+	if not fake.model.Parent or fake.humanoid.Health <= 0 then
+		fake = nil
+		return
+	end
+	local now = os.clock()
+	local c = partyCenter()
+	if c and now >= fake.nextMove then
+		fake.nextMove = now + 0.5
+		-- цувааны хажуугаар 16 studs зайд алхана
+		local fwd = forwardDir(c)
+		local side = Vector3.new(-fwd.Z, 0, fwd.X) * 16 * fake.side
+		local goal = c + side - fwd * 4
+		if (Util.flat(goal - fake.root.Position)).Magnitude > 4 then
+			fake.humanoid:MoveTo(goal)
+		end
+	end
+	-- ганцаараа ойртсон хүн рүү дайрна
+	local A = Config.Almas
+	local active = S.PlayerService.activePlayers()
+	for _, p in ipairs(active) do
+		local hrp = Util.hrp(p)
+		if hrp then
+			local near = (hrp.Position - fake.root.Position).Magnitude < A.FakeNearRadius
+			local alone = true
+			for _, other in ipairs(active) do
+				if other ~= p then
+					local ohrp = Util.hrp(other)
+					if ohrp and (ohrp.Position - hrp.Position).Magnitude < A.FakeAloneRadius then
+						alone = false
+						break
+					end
+				end
+			end
+			if near and alone then
+				fake.aloneTime[p] = (fake.aloneTime[p] or 0) + dt
+				if fake.aloneTime[p] > A.FakeAloneTime then
+					S.Remotes.get("Jumpscare"):FireClient(p, "fake")
+					S.PlayerService.down(p, "almas")
+					removeFake(false)
+					return
+				end
+			else
+				fake.aloneTime[p] = 0
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------- үндсэн
+
+local function tick(dt)
+	if state == "Off" then
+		return
+	end
+	local A = Config.Almas
+	local now = os.clock()
+	local phase = S.State:GetAttribute("Phase")
+	if phase ~= "Travel" and phase ~= "Camp" then
+		return
+	end
+
+	-- хуурамч найз
+	local canFake = night >= A.FakeNight or (mods.AlmasEarly and night >= 2)
+	if canFake and not fakeSpawned and now - nightStart > A.FakeDelay then
+		spawnFake()
+		fakeSpawned = true
+	end
+	tickFake(dt)
+
+	if state == "Waiting" then
+		local delay = mods.AlmasEarly and 5 or A.ActivateAfter
+		if now - nightStart > delay then
+			respawnBehind()
+			state = "Stalk"
+			show(true)
+		end
+		return
+	end
+
+	if state == "Away" then
+		if now >= awayUntil then
+			respawnBehind()
+			state = "Stalk"
+			show(true)
+		end
+		return
+	end
+
+	local active = S.PlayerService.activePlayers()
+	local c = partyCenter()
+	if not c then
+		return
+	end
+
+	-- ганцаардал хэмжих
+	local worst, worstT = nil, 0
+	for _, p in ipairs(active) do
+		if isIsolated(p, active) then
+			isoTime[p] = (isoTime[p] or 0) + dt
+		else
+			isoTime[p] = 0
+		end
+		if isoTime[p] > worstT then
+			worst, worstT = p, isoTime[p]
+		end
+	end
+
+	if state == "Stalk" then
+		local fwd = forwardDir(c)
+		local goal = c - fwd * A.StalkDistance
+		local d = Util.flatDist(pos, c)
+		if d > A.StalkDistance * 2 then
+			respawnBehind()
+			placeModel()
+		else
+			moveToward(goal, A.StalkSpeed, dt)
+		end
+		if worst and worstT > A.IsolationTime then
+			target = worst
+			state = "Approach"
+			S.Remotes.get("Notify"):FireClient(worst, "Ард чинь хөлийн чимээ... Найзууд руугаа буц!", "danger")
+		end
+		-- тэмээ хулгайлах
+		if now >= nextSteal then
+			for _, camel in ipairs(S.CamelService.list()) do
+				if S.CamelService.unattendedFor(camel) > A.StealTime then
+					S.CamelService.kill(camel, "almas")
+					nextSteal = now + A.StealCooldown
+					break
+				end
+			end
+		end
+	elseif state == "Approach" then
+		if not target or not S.PlayerService.isActive(target) or (isoTime[target] or 0) == 0 then
+			target = nil
+			state = "Stalk"
+			return
+		end
+		local hrp = Util.hrp(target)
+		local dist = moveToward(hrp.Position, A.ApproachSpeed, dt)
+		if dist < A.GrabRadius then
+			S.Remotes.get("Jumpscare"):FireClient(target, "almas")
+			S.PlayerService.down(target, "almas")
+			Util.playSound(Config.Sounds.Almas, model.PrimaryPart, 1)
+			goAway()
+		end
+	end
+end
+
+-- Хэнгэрэг: ойрхон байвал зугтана
+function AlmasAI.repelNear(at, radius)
+	local hit = false
+	if fake and (fake.root.Position - at).Magnitude < radius then
+		removeFake(true)
+		hit = true
+	end
+	if (state == "Stalk" or state == "Approach") and Util.flatDist(pos, at) < radius * 1.5 then
+		goAway()
+		S.Remotes.get("Notify"):FireAllClients("Алмас хэнгэрэгээс айж зугтлаа.", "good")
+		hit = true
+	end
+	return hit
+end
+
+-- Харуул ажиглахад: хуурамч найз илэрнэ, алмас ухарна
+function AlmasAI.onWatched(at, radius)
+	if fake and (fake.root.Position - at).Magnitude < radius then
+		task.delay(1.5, function()
+			removeFake(true)
+		end)
+	end
+	if state == "Approach" then
+		state = "Stalk"
+		isoTime = {}
+	end
+end
+
+function AlmasAI.revealables()
+	local list = {}
+	if model and model.Parent and (state == "Stalk" or state == "Approach") then
+		table.insert(list, model)
+	end
+	if fake and fake.model.Parent then
+		table.insert(list, fake.model)
+	end
+	return list
+end
+
+function AlmasAI.begin(n, modifiers)
+	night = n
+	mods = modifiers or {}
+	nightStart = os.clock()
+	nextSteal = os.clock() + 30
+	isoTime = {}
+	target = nil
+	fakeSpawned = false
+	removeFake(false)
+	show(false)
+	if n >= Config.Almas.FirstNight or mods.AlmasEarly then
+		state = "Waiting"
+	else
+		state = "Off"
+	end
+end
+
+function AlmasAI.stop()
+	state = "Off"
+	target = nil
+	show(false)
+	removeFake(false)
+end
+
+function AlmasAI.init(services)
+	S = services
+	Config = S.Config
+	Util = S.Util
+	model = buildModel()
+end
+
+function AlmasAI.start()
+	while true do
+		local dt = task.wait(0.05)
+		local ok, err = pcall(tick, dt)
+		if not ok then
+			warn("[AlmasAI] " .. tostring(err))
+		end
+	end
+end
+
+return AlmasAI
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">CamelService</string><ProtectedString name="Source"><![CDATA[-- Тэмээ: тэмээчнийг дагана, түлээ ачна, дулаан өгнө, чимээ гаргана.
+local CamelService = {}
+
+local S, Config, Util
+local camels = {}
+local folder
+
+local TAN = Color3.fromRGB(176, 140, 96)
+local DARK = Color3.fromRGB(130, 100, 68)
+
+local function buildCamelModel()
+	local m = Instance.new("Model")
+	m.Name = "Camel"
+	local function p(name, size, offset, color, shape)
+		local part = Util.part({
+			Name = name,
+			Size = size,
+			CFrame = CFrame.new(offset),
+			Color = color or TAN,
+			Material = Enum.Material.Fabric,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = m,
+		})
+		if shape then
+			part.Shape = shape
+		end
+		return part
+	end
+	local body = p("Body", Vector3.new(2.4, 2.6, 5.5), Vector3.new(0, 4.6, 0))
+	p("Hump1", Vector3.new(1.8, 1.8, 1.8), Vector3.new(0, 6.1, -1.1), TAN, Enum.PartType.Ball)
+	p("Hump2", Vector3.new(1.8, 1.8, 1.8), Vector3.new(0, 6.1, 1.1), TAN, Enum.PartType.Ball)
+	p("Neck", Vector3.new(0.9, 3, 0.9), Vector3.new(0, 6.2, -3.1))
+	p("Head", Vector3.new(1, 1, 2), Vector3.new(0, 7.6, -3.7))
+	for _, xz in ipairs({ { -0.8, -2 }, { 0.8, -2 }, { -0.8, 2 }, { 0.8, 2 } }) do
+		p("Leg", Vector3.new(0.5, 3.4, 0.5), Vector3.new(xz[1], 1.7, xz[2]), DARK)
+	end
+	-- ачаа (түлээний боодол)
+	p("Pack", Vector3.new(3, 0.8, 1.2), Vector3.new(0, 5.4, 0), Color3.fromRGB(110, 80, 50))
+	m.PrimaryPart = body
+	return m
+end
+
+local function setPose(camel)
+	local y = camel.kneeling and -2.2 or 0
+	local look = camel.facing
+	local cf = CFrame.lookAt(camel.position, camel.position + look) * CFrame.new(0, y, 0)
+	-- Body-ийн offset 4.6 байгаа тул pivot-ыг газар дээр тавина
+	camel.model:PivotTo(cf * CFrame.new(0, 4.6, 0))
+end
+
+function CamelService.clear()
+	for _, c in ipairs(camels) do
+		if c.model then
+			c.model:Destroy()
+		end
+	end
+	camels = {}
+end
+
+-- loads: тэмээ бүрийн ачаа {3, 3}
+function CamelService.spawn(campIndex, loads)
+	CamelService.clear()
+	local camp = S.MapBuilder.camps[campIndex]
+	for i, load in ipairs(loads) do
+		local pos = Util.ground(camp.center + Vector3.new(-6 + i * 5, 0, -14))
+		local camel = {
+			index = i,
+			model = buildCamelModel(),
+			position = pos,
+			facing = Vector3.new(0, 0, 1),
+			load = load,
+			kneeling = false,
+			lastAttended = os.clock(),
+			speed = 0,
+		}
+		camel.model.Parent = folder
+		setPose(camel)
+		table.insert(camels, camel)
+	end
+	S.FireService.updateFirewood()
+end
+
+-- Хуулбар буцаана (давталтын үед устгахад аюулгүй)
+function CamelService.list()
+	local copy = {}
+	for i, c in ipairs(camels) do
+		copy[i] = c
+	end
+	return copy
+end
+
+function CamelService.loads()
+	local l = {}
+	for _, c in ipairs(camels) do
+		table.insert(l, c.load)
+	end
+	return l
+end
+
+function CamelService.totalLoad()
+	local t = 0
+	for _, c in ipairs(camels) do
+		t = t + c.load
+	end
+	return t
+end
+
+function CamelService.takeLoad()
+	local best
+	for _, c in ipairs(camels) do
+		if c.load > 0 and (not best or c.load > best.load) then
+			best = c
+		end
+	end
+	if best then
+		best.load = best.load - 1
+		return true
+	end
+	return false
+end
+
+function CamelService.kill(camel, reason)
+	for i, c in ipairs(camels) do
+		if c == camel then
+			table.remove(camels, i)
+			break
+		end
+	end
+	if camel.model then
+		camel.model:Destroy()
+	end
+	S.FireService.updateFirewood()
+	local text = "Тэмээ алга боллоо! Ачаа нь хамт алдагдлаа."
+	if reason == "worm" then
+		text = "Олгой хорхой тэмээг залгилаа! " .. camel.load .. " түлээ алдлаа."
+	elseif reason == "almas" then
+		text = "Алмас тэмээ хулгайлав! " .. camel.load .. " түлээ алдлаа."
+	end
+	S.Remotes.get("Notify"):FireAllClients(text, "danger")
+end
+
+function CamelService.noiseOf(camel)
+	if camel.kneeling or camel.speed < 1 then
+		return 0
+	end
+	if Util.isSafeAt(camel.position) then
+		return 0
+	end
+	local mult = S.GameManager.modifiers().CamelNoiseMult or 1
+	return Config.Noise.Camel * mult
+end
+
+function CamelService.nearCamel(pos, radius)
+	for _, c in ipairs(camels) do
+		if (c.position - pos).Magnitude < radius + 2 then
+			return true
+		end
+	end
+	return false
+end
+
+function CamelService.unattendedFor(camel)
+	return os.clock() - camel.lastAttended
+end
+
+function CamelService.toggleKneel(player)
+	if not Util.hasRole(player, "CamelDriver") or not S.PlayerService.isActive(player) then
+		return
+	end
+	local kneel = true
+	if camels[1] then
+		kneel = not camels[1].kneeling
+	end
+	for _, c in ipairs(camels) do
+		c.kneeling = kneel
+		setPose(c)
+	end
+	S.Remotes.get("Notify"):FireClient(player, kneel and "Тэмээнүүд сөгдлөө (чимээгүй)." or "Тэмээнүүд бослоо.", "info")
+end
+
+local function leaderFor(camel)
+	local active = S.PlayerService.activePlayers()
+	for _, p in ipairs(active) do
+		if Util.hasRole(p, "CamelDriver") then
+			return p
+		end
+	end
+	local best, bestD
+	for _, p in ipairs(active) do
+		local hrp = Util.hrp(p)
+		if hrp then
+			local d = (hrp.Position - camel.position).Magnitude
+			if not bestD or d < bestD then
+				best, bestD = p, d
+			end
+		end
+	end
+	return best
+end
+
+local function tick(dt)
+	local active = S.PlayerService.activePlayers()
+	for _, camel in ipairs(camels) do
+		-- хүн ойр байгаа эсэх
+		for _, p in ipairs(active) do
+			local hrp = Util.hrp(p)
+			if hrp and (hrp.Position - camel.position).Magnitude < Config.Almas.StealRadius then
+				camel.lastAttended = os.clock()
+				break
+			end
+		end
+
+		camel.speed = 0
+		if not camel.kneeling then
+			local leader = leaderFor(camel)
+			local hrp = Util.hrp(leader)
+			if hrp then
+				local back = Util.flat(hrp.CFrame.LookVector)
+				if back.Magnitude < 0.01 then
+					back = Vector3.new(0, 0, 1)
+				end
+				back = back.Unit
+				local target = hrp.Position - back * (Config.Camel.FollowDistance * camel.index)
+				local diff = Util.flat(target - camel.position)
+				local dist = diff.Magnitude
+				if dist > 3 then
+					local step = math.min(Config.Camel.MaxSpeed * dt, dist - 3)
+					-- хэт хол хоцорвол хурдан гүйцнэ
+					if dist > 40 then
+						step = math.min(Config.Camel.MaxSpeed * 1.6 * dt, dist - 3)
+					end
+					local dir = diff.Unit
+					local newPos = Util.ground(camel.position + dir * step)
+					camel.position = newPos
+					camel.facing = dir
+					camel.speed = step / dt
+					setPose(camel)
+				end
+			end
+		end
+	end
+end
+
+function CamelService.init(services)
+	S = services
+	Config = S.Config
+	Util = S.Util
+	folder = Instance.new("Folder")
+	folder.Name = "Camels"
+	folder.Parent = workspace
+end
+
+function CamelService.start()
+	while true do
+		local dt = task.wait(0.05)
+		local ok, err = pcall(tick, dt)
+		if not ok then
+			warn("[CamelService] " .. tostring(err))
+		end
+	end
+end
+
+return CamelService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">ChotgorAI</string><ProtectedString name="Source"><![CDATA[-- Чөтгөр: гал, зуух, дэнлүүний гэрэлд татагдана. Хүрвэл хөлдөөнө, гал унтраана.
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+
+local ChotgorAI = {}
+
+local S, Config, Util
+local rng = Random.new()
+local spirits = {}
+local active = false
+local night = 1
+local nextSpawn = 0
+local folder
+
+local function buildSpirit(at)
+	local m = Instance.new("Model")
+	m.Name = "Chotgor"
+	local core = Util.part({
+		Name = "Core",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(3.2, 3.2, 3.2),
+		Color = Color3.fromRGB(10, 10, 14),
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 0.25,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		CFrame = CFrame.new(at),
+		Parent = m,
+	})
+	for side = -1, 1, 2 do
+		local eye = Util.part({
+			Name = "Eye",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(0.4, 0.4, 0.4),
+			Color = Color3.fromRGB(255, 40, 30),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CFrame = core.CFrame * CFrame.new(side * 0.6, 0.4, -1.45),
+			Parent = m,
+		})
+		eye:SetAttribute("Offset", CFrame.new(side * 0.6, 0.4, -1.45))
+	end
+	local att = Instance.new("Attachment")
+	att.Parent = core
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	smoke.Color = ColorSequence.new(Color3.fromRGB(5, 5, 10))
+	smoke.Rate = 25
+	smoke.Lifetime = NumberRange.new(1, 2)
+	smoke.Speed = NumberRange.new(0.5, 1.5)
+	smoke.SpreadAngle = Vector2.new(180, 180)
+	smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 6) })
+	smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	smoke.LightInfluence = 0
+	smoke.Parent = att
+	m.PrimaryPart = core
+	m.Parent = folder
+	Util.playSound(Config.Sounds.Chotgor, core, 0.7, true)
+	return m
+end
+
+local function moveModel(sp)
+	local core = sp.model.PrimaryPart
+	local look = sp.facing
+	local cf = CFrame.lookAt(sp.pos, sp.pos + look)
+	core.CFrame = cf
+	for _, child in ipairs(sp.model:GetChildren()) do
+		if child.Name == "Eye" then
+			child.CFrame = cf * child:GetAttribute("Offset")
+		end
+	end
+end
+
+local function removeSpirit(sp, flash)
+	for i, s in ipairs(spirits) do
+		if s == sp then
+			table.remove(spirits, i)
+			break
+		end
+	end
+	if sp.model then
+		local model = sp.model
+		if flash then
+			for _, p in ipairs(model:GetDescendants()) do
+				if p:IsA("BasePart") then
+					TweenService:Create(p, TweenInfo.new(0.5), { Transparency = 1 }):Play()
+				elseif p:IsA("ParticleEmitter") then
+					p.Enabled = false
+				end
+			end
+			task.delay(0.6, function()
+				model:Destroy()
+			end)
+		else
+			model:Destroy()
+		end
+	end
+end
+
+-- Гэрлийн эх үүсвэрүүд: { pos, fire?, player? }
+local function lightSources()
+	local list = {}
+	for _, e in ipairs(S.FireService.litFires()) do
+		table.insert(list, { pos = e.center + Vector3.new(0, 2, 0), fire = e })
+	end
+	for _, p in ipairs(S.PlayerService.activePlayers()) do
+		if p:GetAttribute("LanternOn") then
+			local hrp = Util.hrp(p)
+			if hrp then
+				table.insert(list, { pos = hrp.Position, player = p })
+			end
+		end
+	end
+	return list
+end
+
+local function maxSpirits()
+	local phase = S.State:GetAttribute("Phase")
+	if night == 1 and phase ~= "Camp" then
+		return 0 -- 1-р шөнө зөвхөн буудалд
+	end
+	return Config.Chotgor.MaxPerNight[night] or 1
+end
+
+local function trySpawn(sources)
+	if #spirits >= maxSpirits() or #sources == 0 then
+		return
+	end
+	local phase = S.State:GetAttribute("Phase")
+	-- аялалд зөвхөн дэнлүүтэй хүнд ирнэ
+	local candidates = {}
+	for _, src in ipairs(sources) do
+		if phase == "Camp" or src.player then
+			table.insert(candidates, src)
+		end
+	end
+	if #candidates == 0 then
+		return
+	end
+	local src = candidates[rng:NextInteger(1, #candidates)]
+	local a = rng:NextNumber(0, math.pi * 2)
+	local d = Config.Chotgor.SpawnDistance
+	local at = Util.ground(src.pos + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)) + Vector3.new(0, 3.5, 0)
+	local sp = {
+		pos = at,
+		facing = Vector3.new(0, 0, 1),
+		model = buildSpirit(at),
+		noLightSince = nil,
+		atFireSince = nil,
+	}
+	table.insert(spirits, sp)
+end
+
+local function tick(dt)
+	if not active then
+		return
+	end
+	local C = Config.Chotgor
+	local now = os.clock()
+	local sources = lightSources()
+
+	if now >= nextSpawn then
+		trySpawn(sources)
+		nextSpawn = now + rng:NextNumber(C.SpawnMin, C.SpawnMax) * (night == 3 and 0.7 or 1)
+	end
+
+	for i = #spirits, 1, -1 do
+		local sp = spirits[i]
+		-- хамгийн ойр гэрэл
+		local best, bestD
+		for _, src in ipairs(sources) do
+			local d = (src.pos - sp.pos).Magnitude
+			if not bestD or d < bestD then
+				best, bestD = src, d
+			end
+		end
+		if not best then
+			sp.noLightSince = sp.noLightSince or now
+			if now - sp.noLightSince > C.FadeTime then
+				removeSpirit(sp, true)
+			end
+		else
+			sp.noLightSince = nil
+			local diff = best.pos - sp.pos
+			if diff.Magnitude > 0.5 then
+				local dir = diff.Unit
+				sp.pos = sp.pos + dir * math.min(C.Speed * dt, diff.Magnitude)
+				local flatDir = Util.flat(dir)
+				if flatDir.Magnitude > 0.01 then
+					sp.facing = flatDir.Unit
+				end
+			end
+			-- газраас дээш хөвнө
+			local g = Util.ground(sp.pos)
+			if sp.pos.Y < g.Y + 2.5 then
+				sp.pos = Vector3.new(sp.pos.X, g.Y + 2.5, sp.pos.Z)
+			end
+			moveModel(sp)
+
+			-- хүнд хүрэх
+			local struck = false
+			for _, p in ipairs(S.PlayerService.activePlayers()) do
+				local hrp = Util.hrp(p)
+				if hrp and (hrp.Position - sp.pos).Magnitude < C.TouchRadius then
+					S.Remotes.get("Jumpscare"):FireClient(p, "chotgor")
+					S.PlayerService.down(p, "chotgor")
+					struck = true
+					break
+				end
+			end
+			if struck then
+				removeSpirit(sp, true)
+			elseif best.fire and (best.pos - sp.pos).Magnitude < C.FireReach + 2 then
+				sp.atFireSince = sp.atFireSince or now
+				if now - sp.atFireSince > 2 then
+					S.FireService.extinguish(best.fire)
+					S.Remotes.get("Notify"):FireAllClients("Чөтгөр галыг унтраалаа!", "danger")
+					removeSpirit(sp, true)
+				end
+			else
+				sp.atFireSince = nil
+			end
+		end
+	end
+end
+
+-- Чөтгөрийн ойр байхад дулаан нэмж буурна
+function ChotgorAI.drainAt(pos)
+	local C = Config.Warmth
+	for _, sp in ipairs(spirits) do
+		if (sp.pos - pos).Magnitude < C.ChotgorDrainRadius then
+			return C.ChotgorDrain
+		end
+	end
+	return 0
+end
+
+function ChotgorAI.banishNear(pos, radius)
+	local count = 0
+	for i = #spirits, 1, -1 do
+		local sp = spirits[i]
+		if (sp.pos - pos).Magnitude < radius then
+			removeSpirit(sp, true)
+			count = count + 1
+		end
+	end
+	return count
+end
+
+function ChotgorAI.revealables()
+	local list = {}
+	for _, sp in ipairs(spirits) do
+		table.insert(list, sp.model)
+	end
+	return list
+end
+
+function ChotgorAI.begin(n)
+	night = n
+	active = true
+	nextSpawn = os.clock() + rng:NextNumber(Config.Chotgor.SpawnMin * 0.5, Config.Chotgor.SpawnMax * 0.5)
+end
+
+function ChotgorAI.stop()
+	active = false
+	for i = #spirits, 1, -1 do
+		removeSpirit(spirits[i], false)
+	end
+end
+
+function ChotgorAI.init(services)
+	S = services
+	Config = S.Config
+	Util = S.Util
+	folder = Instance.new("Folder")
+	folder.Name = "Spirits"
+	folder.Parent = Workspace
+end
+
+function ChotgorAI.start()
+	while true do
+		local dt = task.wait(0.05)
+		local ok, err = pcall(tick, dt)
+		if not ok then
+			warn("[ChotgorAI] " .. tostring(err))
+		end
+	end
+end
+
+return ChotgorAI
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">DrumService</string><ProtectedString name="Source"><![CDATA[-- Хэнгэрэг (Tool), Харуулын ажиглалт, Хөтчийн газрын тэмдэг.
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local ServerStorage = game:GetService("ServerStorage")
+
+local DrumService = {}
+
+local S, Config, Util
+local drum -- Tool
+local readyAt = 0
+local watchReady = {}
+local pingReady = {}
+local lastHolder
+
+local function buildDrum()
+	local tool = Instance.new("Tool")
+	tool.Name = "Хэнгэрэг"
+	tool.ToolTip = "Цохиход сүнс, алмас зугтана. Гэхдээ хорхой сонсоно!"
+	tool.CanBeDropped = true
+	tool.RequiresHandle = true
+	tool.GripPos = Vector3.new(0, 0, -0.6)
+
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Shape = Enum.PartType.Cylinder
+	handle.Size = Vector3.new(0.5, 2.6, 2.6)
+	handle.Color = Color3.fromRGB(150, 35, 30)
+	handle.Material = Enum.Material.Fabric
+	handle.CanCollide = true
+	handle.Massless = true
+	handle.Parent = tool
+
+	local skin = Instance.new("Part")
+	skin.Name = "Skin"
+	skin.Shape = Enum.PartType.Cylinder
+	skin.Size = Vector3.new(0.52, 2.3, 2.3)
+	skin.Color = Color3.fromRGB(225, 205, 160)
+	skin.Material = Enum.Material.SmoothPlastic
+	skin.CanCollide = false
+	skin.Massless = true
+	skin.CFrame = handle.CFrame
+	skin.Parent = tool
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = handle
+	weld.Part1 = skin
+	weld.Parent = handle
+
+	local glow = Instance.new("PointLight")
+	glow.Range = 6
+	glow.Brightness = 0.3
+	glow.Color = Color3.fromRGB(255, 200, 140)
+	glow.Parent = handle
+
+	tool:SetAttribute("ReadyAt", 0)
+
+	tool.Activated:Connect(function()
+		local char = tool.Parent
+		local player = char and Players:GetPlayerFromCharacter(char)
+		if not player or not S.PlayerService.isActive(player) then
+			return
+		end
+		local now = os.clock()
+		if now < readyAt then
+			return
+		end
+		readyAt = now + Config.Drum.Cooldown
+		tool:SetAttribute("ReadyAt", workspace:GetServerTimeNow() + Config.Drum.Cooldown)
+		local at = handle.Position
+		Util.playSound(Config.Sounds.Drum, handle, 1)
+		S.NoiseService.addEvent(at, Config.Noise.Drum, Config.Drum.NoiseDuration)
+		local banished = S.ChotgorAI.banishNear(at, Config.Drum.Radius)
+		S.AlmasAI.repelNear(at, Config.Drum.Radius)
+		local text = player.DisplayName .. " хэнгэрэг цохилоо!"
+		if banished > 0 then
+			text = text .. " Чөтгөр зугтлаа."
+		end
+		S.Remotes.get("Notify"):FireAllClients(text .. " Хорхой сонссон байх...", "warn")
+	end)
+	return tool
+end
+
+-- Хэнгэрэгийн одоогийн байрлал
+function DrumService.position()
+	if not drum or not drum.Parent then
+		return nil
+	end
+	local handle = drum:FindFirstChild("Handle")
+	if drum.Parent:IsA("Backpack") then
+		local player = drum.Parent.Parent
+		local hrp = Util.hrp(player)
+		return hrp and hrp.Position
+	end
+	return handle and handle.Position
+end
+
+function DrumService.holder()
+	if not drum or not drum.Parent then
+		return nil
+	end
+	if drum.Parent:IsA("Backpack") then
+		return drum.Parent.Parent
+	end
+	return Players:GetPlayerFromCharacter(drum.Parent)
+end
+
+-- Үхсэн / гарсан тоглогчийн хэнгэрэгийг газар унагаана
+function DrumService.dropFrom(player)
+	if not drum or not drum.Parent then
+		return
+	end
+	if DrumService.holder() ~= player then
+		return
+	end
+	local hrp = Util.hrp(player)
+	local at = hrp and hrp.Position or Vector3.new(0, 5, 0)
+	drum.Parent = Workspace
+	local handle = drum:FindFirstChild("Handle")
+	if handle then
+		handle.CFrame = CFrame.new(Util.ground(at) + Vector3.new(0, 2, 0))
+	end
+	S.Remotes.get("Notify"):FireAllClients("Хэнгэрэг газар унав! Хэн нэг нь авах ёстой.", "warn")
+end
+
+-- Тоглогчдыг дахин гаргахаас өмнө хэнгэрэгийг нууж хадгална
+-- (LoadCharacter нь Backpack-ийг цэвэрлэдэг тул)
+function DrumService.stash()
+	local h = DrumService.holder()
+	if h then
+		lastHolder = h
+	end
+	if drum and drum.Parent then
+		drum.Parent = ServerStorage
+	end
+end
+
+-- Шөнө бүрийн эхэнд хэнгэрэг заавал хэн нэгэнд байна
+function DrumService.ensure(preferred)
+	preferred = preferred or lastHolder
+	if drum and drum.Parent == nil then
+		drum = nil -- устсан байвал шинээр хийнэ
+	end
+	local holder = DrumService.holder()
+	if holder and holder.Parent and S.PlayerService.isActive(holder) then
+		return
+	end
+	if not drum then
+		drum = buildDrum()
+	end
+	local target = preferred
+	if not target or not S.PlayerService.isActive(target) then
+		for _, p in ipairs(S.PlayerService.activePlayers()) do
+			if Util.hasRole(p, "Watchman") then
+				target = p
+				break
+			end
+		end
+	end
+	if not target or not S.PlayerService.isActive(target) then
+		target = S.PlayerService.activePlayers()[1]
+	end
+	if target then
+		drum.Parent = target:WaitForChild("Backpack")
+	end
+end
+
+function DrumService.remove()
+	if drum then
+		drum:Destroy()
+		drum = nil
+	end
+	lastHolder = nil
+	readyAt = 0
+end
+
+function DrumService.watch(player)
+	if not Util.hasRole(player, "Watchman") or not S.PlayerService.isActive(player) then
+		return
+	end
+	if not S.GameManager.isNight() then
+		return
+	end
+	local now = os.clock()
+	if watchReady[player] and now < watchReady[player] then
+		return
+	end
+	watchReady[player] = now + Config.Watch.Cooldown
+	player:SetAttribute("WatchReadyAt", workspace:GetServerTimeNow() + Config.Watch.Cooldown)
+	local hrp = Util.hrp(player)
+	local at = hrp.Position
+	local R = Config.Watch.Radius
+	local list = {}
+	local function addAll(items)
+		for _, inst in ipairs(items) do
+			local p = inst:IsA("Model") and inst:GetPivot().Position or inst.Position
+			if (p - at).Magnitude < R then
+				table.insert(list, inst)
+			end
+		end
+	end
+	addAll(S.WormAI.revealables())
+	addAll(S.ChotgorAI.revealables())
+	addAll(S.AlmasAI.revealables())
+	S.AlmasAI.onWatched(at, R)
+	S.Remotes.get("Reveal"):FireAllClients(list, Config.Watch.Duration)
+	if #list == 0 then
+		S.Remotes.get("Notify"):FireAllClients(player.DisplayName .. ": ойр орчимд юу ч алга.", "info")
+	else
+		S.Remotes.get("Notify"):FireAllClients(player.DisplayName .. " " .. #list .. " аюул илрүүллээ!", "warn")
+	end
+end
+
+function DrumService.ping(player, position)
+	if typeof(position) ~= "Vector3" then
+		return
+	end
+	if not Util.hasRole(player, "Navigator") or not S.PlayerService.isActive(player) then
+		return
+	end
+	local now = os.clock()
+	if pingReady[player] and now < pingReady[player] then
+		return
+	end
+	pingReady[player] = now + Config.Ping.Cooldown
+	local hrp = Util.hrp(player)
+	if hrp and (position - hrp.Position).Magnitude > 400 then
+		return
+	end
+	S.Remotes.get("Ping"):FireAllClients(position, Config.Ping.Duration, player.DisplayName)
+end
+
+function DrumService.init(services)
+	S = services
+	Config = S.Config
+	Util = S.Util
+	Players.PlayerRemoving:Connect(function(p)
+		watchReady[p] = nil
+		pingReady[p] = nil
+	end)
+end
+
+return DrumService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">FireService</string><ProtectedString name="Source"><![CDATA[-- Гал, гэр, зуух, түлээ, заг, тэмдэглэл.
+local CollectionService = game:GetService("CollectionService")
+
+local FireService = {}
+
+local S, Config, Util
+local fires = {} -- гал болон зуух
+local gerTriggers = {} -- [campIndex] = { player, time }
+FireService.pack = 0 -- тэмээнээс гадуур үүрсэн түлээ
+
+function FireService.updateFirewood()
+	local total = FireService.pack + S.CamelService.totalLoad()
+	S.State:SetAttribute("Firewood", total)
+	return total
+end
+
+local function takeFirewood()
+	if FireService.pack > 0 then
+		FireService.pack = FireService.pack - 1
+		FireService.updateFirewood()
+		return true
+	end
+	if S.CamelService.takeLoad() then
+		FireService.updateFirewood()
+		return true
+	end
+	return false
+end
+
+local function setLit(entry, lit, byKeeper)
+	entry.lit = lit
+	entry.fire.Enabled = lit
+	entry.light.Enabled = lit
+	entry.lightPrompt.Enabled = (not lit) and entry.available
+	entry.outPrompt.Enabled = lit and entry.available
+	if lit then
+		local burn = Config.Fire.BurnTime
+		if byKeeper then
+			burn = burn * Config.Fire.KeeperBurnMult
+		end
+		entry.burnUntil = os.clock() + burn
+		if entry.sound == nil then
+			entry.sound = Util.playSound(Config.Sounds.Fire, entry.part, 0.5, true)
+		end
+	else
+		if entry.sound then
+			entry.sound:Destroy()
+			entry.sound = nil
+		end
+	end
+end
+
+function FireService.extinguish(entry)
+	if entry.lit then
+		setLit(entry, false)
+	end
+end
+
+function FireService.extinguishAll()
+	for _, e in ipairs(fires) do
+		setLit(e, false)
+	end
+end
+
+local function makeFire(part, kind, campIndex, center, available)
+	local fire = Instance.new("Fire")
+	fire.Size = (kind == "pit") and 7 or 3
+	fire.Heat = (kind == "pit") and 12 or 6
+	fire.Enabled = false
+	fire.Parent = part
+
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 150, 70)
+	light.Range = (kind == "pit") and 28 or 14
+	light.Brightness = 2
+	light.Shadows = true
+	light.Enabled = false
+	light.Parent = part
+
+	local lightPrompt = Instance.new("ProximityPrompt")
+	lightPrompt.Name = "LightPrompt"
+	lightPrompt.ActionText = (kind == "pit") and "Гал асаах" or "Зуух асаах"
+	lightPrompt.ObjectText = "1 түлээ"
+	lightPrompt.HoldDuration = Config.Fire.LightTime
+	lightPrompt.MaxActivationDistance = 9
+	lightPrompt.RequiresLineOfSight = false
+	lightPrompt.Parent = part
+	CollectionService:AddTag(lightPrompt, "FirePrompt")
+
+	local outPrompt = Instance.new("ProximityPrompt")
+	outPrompt.Name = "OutPrompt"
+	outPrompt.ActionText = "Унтраах"
+	outPrompt.HoldDuration = 0.6
+	outPrompt.MaxActivationDistance = 9
+	outPrompt.RequiresLineOfSight = false
+	outPrompt.Enabled = false
+	outPrompt.Parent = part
+
+	local entry = {
+		part = part,
+		kind = kind,
+		campIndex = campIndex,
+		center = center,
+		fire = fire,
+		light = light,
+		lightPrompt = lightPrompt,
+		outPrompt = outPrompt,
+		lit = false,
+		burnUntil = 0,
+		available = available,
+	}
+	lightPrompt.Enabled = available
+
+	lightPrompt.Triggered:Connect(function(player)
+		if entry.lit or not S.PlayerService.isActive(player) then
+			return
+		end
+		if not S.GameManager.isNight() then
+			setLit(entry, true, false) -- лоббид түлээ зарцуулахгүй
+			return
+		end
+		if not takeFirewood() then
+			S.Remotes.get("Notify"):FireClient(player, "Түлээ алга! Заг түүх эсвэл тэмээгээ хамгаал.", "warn")
+			return
+		end
+		setLit(entry, true, Util.hasRole(player, "FireKeeper"))
+	end)
+	outPrompt.Triggered:Connect(function(player)
+		if S.PlayerService.isActive(player) then
+			setLit(entry, false)
+		end
+	end)
+
+	table.insert(fires, entry)
+	return entry
+end
+
+---------------------------------------------------------------- гэр
+
+local function buildGer(camp)
+	local ger = camp.ger
+	if ger.built then
+		return
+	end
+	ger.built = true
+	S.MapBuilder.setGerVisible(ger.model, true)
+	ger.site.Transparency = 1
+	ger.prompt.Enabled = false
+	ger.stoveEntry.available = true
+	setLit(ger.stoveEntry, false)
+	S.Remotes.get("Notify"):FireAllClients("Гэр бариглаа! Зуухаа асаавал дотор нь дулаахан.", "good")
+end
+
+function FireService.resetGers()
+	for i = 1, 3 do
+		local camp = S.MapBuilder.camps[i]
+		local ger = camp.ger
+		if ger then
+			ger.built = false
+			S.MapBuilder.setGerVisible(ger.model, false)
+			ger.site.Transparency = 0.5
+			ger.prompt.Enabled = true
+			ger.stoveEntry.available = false
+			setLit(ger.stoveEntry, false)
+		end
+	end
+	gerTriggers = {}
+end
+
+local function onGerPrompt(camp, player)
+	if camp.ger.built or not S.PlayerService.isActive(player) then
+		return
+	end
+	S.NoiseService.addEvent(camp.ger.center, Config.Noise.Build, 3)
+	local active = #S.PlayerService.activePlayers()
+	if active <= 1 then
+		buildGer(camp)
+		return
+	end
+	local last = gerTriggers[camp.index]
+	if last and last.player ~= player and os.clock() - last.time < Config.Ger.PairWindow then
+		buildGer(camp)
+	else
+		gerTriggers[camp.index] = { player = player, time = os.clock() }
+		S.Remotes.get("Notify"):FireClient(player, "Гэрийг 2 хүн зэрэг барина. Найзаа дууд!", "info")
+	end
+end
+
+---------------------------------------------------------------- дулаан тооцоо
+
+function FireService.warmthGainAt(pos)
+	local W = Config.Warmth
+	local best = 0
+	for _, e in ipairs(fires) do
+		if e.lit then
+			if e.kind == "pit" then
+				if (e.center - pos).Magnitude < W.FireRadius then
+					best = math.max(best, W.FireGain)
+				end
+			else
+				if Util.flatDist(e.center, pos) < W.StoveRadius then
+					best = math.max(best, W.StoveGain)
+				end
+			end
+		end
+	end
+	return best
+end
+
+function FireService.isReviveZone(pos)
+	return FireService.warmthGainAt(pos) > 0
+end
+
+function FireService.litFires()
+	local list = {}
+	for _, e in ipairs(fires) do
+		if e.lit then
+			table.insert(list, e)
+		end
+	end
+	return list
+end
+
+---------------------------------------------------------------- заг, тэмдэглэл
+
+local function setSaxaulVisible(m, visible)
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.Transparency = visible and 0 or 1
+			p.CanCollide = visible and p.Name == "Base"
+		end
+	end
+	local prompt = m.PrimaryPart and m.PrimaryPart:FindFirstChild("PickPrompt")
+	if prompt then
+		prompt.Enabled = visible
+	end
+end
+
+function FireService.resetSaxauls()
+	for _, m in ipairs(S.MapBuilder.saxauls) do
+		setSaxaulVisible(m, true)
+	end
+end
+
+function FireService.init(services)
+	S = services
+	Config = S.Config
+	Util = S.Util
+end
+
+function FireService.start()
+	for i = 0, 3 do
+		local camp = S.MapBuilder.camps[i]
+		makeFire(camp.firePit, "pit", i, camp.firePit.Position, true)
+		if camp.ger then
+			local ger = camp.ger
+			ger.stoveEntry = makeFire(ger.stove, "stove", i, ger.center, false)
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.Name = "GerPrompt"
+			prompt.ActionText = "Гэр барих"
+			prompt.ObjectText = "2 хүн зэрэг"
+			prompt.HoldDuration = Config.Ger.BuildTimeDuo
+			prompt.MaxActivationDistance = 12
+			prompt.RequiresLineOfSight = false
+			prompt.Parent = ger.site
+			CollectionService:AddTag(prompt, "GerPrompt")
+			ger.prompt = prompt
+			prompt.Triggered:Connect(function(player)
+				onGerPrompt(camp, player)
+			end)
+		end
+	end
+
+	for _, m in ipairs(S.MapBuilder.saxauls) do
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "PickPrompt"
+		prompt.ActionText = "Заг түүх"
+		prompt.ObjectText = "+1 түлээ"
+		prompt.HoldDuration = 1.2
+		prompt.MaxActivationDistance = 8
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = m.PrimaryPart
+		prompt.Triggered:Connect(function(player)
+			if not S.PlayerService.isActive(player) or not prompt.Enabled then
+				return
+			end
+			setSaxaulVisible(m, false)
+			FireService.pack = FireService.pack + 1
+			FireService.updateFirewood()
+			S.Remotes.get("Notify"):FireClient(player, "+1 түлээ", "good")
+		end)
+	end
+
+	for _, note in ipairs(S.MapBuilder.notes) do
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "NotePrompt"
+		prompt.ActionText = "Тэмдэглэл унших"
+		prompt.HoldDuration = 0.3
+		prompt.MaxActivationDistance = 9
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = note.part
+		prompt.Triggered:Connect(function(player)
+			S.Remotes.get("Note"):FireClient(player, note.lore.Title, note.lore.Text)
+		end)
+	end
+
+	-- гал унтрах хугацааг шалгана
+	while true do
+		task.wait(0.5)
+		local now = os.clock()
+		for _, e in ipairs(fires) do
+			if e.lit and S.GameManager.isNight() and now > e.burnUntil then
+				setLit(e, false)
+				S.Remotes.get("Notify"):FireAllClients("Гал унтарлаа.", "warn")
+			end
+		end
+	end
+end
+
+-- Лоббид эхлэлийн гал асаалттай байна
+function FireService.lightLobbyFire()
+	for _, e in ipairs(fires) do
+		if e.campIndex == 0 and e.kind == "pit" then
+			setLit(e, true, false)
+		end
+	end
+end
+
+return FireService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">GameManager</string><ProtectedString name="Source"><![CDATA[-- Тоглоомын явц: Лобби -> Аялал -> Буудал -> Үүр цайх -> дараагийн шөнө / Ялалт / Дахин эхлэх
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+
+local GameManager = {}
+
+local S, Config, Util
+local rng = Random.new()
+local currentMods = {}
+local snapshot = { loads = { 3, 3 }, pack = 0 }
+local starting = false
+local token = 0 -- шөнө солигдоход хуучин давталтыг зогсооно
+local atmosphere
+
+local function phase()
+	return S.State:GetAttribute("Phase")
+end
+
+local function setPhase(p)
+	S.State:SetAttribute("Phase", p)
+end
+
+function GameManager.isNight()
+	local p = phase()
+	return p == "Travel" or p == "Camp"
+end
+
+function GameManager.modifiers()
+	return currentMods
+end
+
+local function notifyAll(text, kind)
+	S.Remotes.get("Notify"):FireAllClients(text, kind or "info")
+end
+
+---------------------------------------------------------------- гэрэлтүүлэг
+
+local function tweenLighting(props, atmoProps, time)
+	local info = TweenInfo.new(time or 3, Enum.EasingStyle.Sine)
+	TweenService:Create(Lighting, info, props):Play()
+	if atmoProps then
+		TweenService:Create(atmosphere, info, atmoProps):Play()
+	end
+end
+
+local function lightingNight(time)
+	tweenLighting({
+		ClockTime = 0.5,
+		Brightness = 0.6,
+		Ambient = Color3.fromRGB(18, 22, 38),
+		OutdoorAmbient = Color3.fromRGB(32, 36, 58),
+		FogEnd = 170,
+		FogColor = Color3.fromRGB(10, 12, 22),
+	}, { Density = 0.45, Color = Color3.fromRGB(40, 45, 70), Haze = 1.5 }, time)
+end
+
+local function lightingDawn(time)
+	tweenLighting({
+		ClockTime = 6.4,
+		Brightness = 2,
+		Ambient = Color3.fromRGB(90, 70, 60),
+		OutdoorAmbient = Color3.fromRGB(150, 120, 100),
+		FogEnd = 700,
+		FogColor = Color3.fromRGB(220, 170, 130),
+	}, { Density = 0.3, Color = Color3.fromRGB(230, 180, 140), Haze = 2 }, time)
+end
+
+local function lightingLobby(time)
+	tweenLighting({
+		ClockTime = 18.6,
+		Brightness = 1.2,
+		Ambient = Color3.fromRGB(70, 55, 60),
+		OutdoorAmbient = Color3.fromRGB(110, 85, 90),
+		FogEnd = 400,
+		FogColor = Color3.fromRGB(150, 100, 90),
+	}, { Density = 0.35, Color = Color3.fromRGB(190, 130, 110), Haze = 2 }, time)
+end
+
+---------------------------------------------------------------- туслах
+
+local function stopMonsters()
+	S.WormAI.stop()
+	S.ChotgorAI.stop()
+	S.AlmasAI.stop()
+	S.WindService.setActive(false)
+	S.NoiseService.clear()
+end
+
+local function assignRoles()
+	local list = Players:GetPlayers()
+	for i = #list, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		list[i], list[j] = list[j], list[i]
+	end
+	local n = #list
+	local groups
+	if n <= 1 then
+		groups = { { "Navigator", "CamelDriver", "FireKeeper", "Watchman" } }
+	elseif n == 2 then
+		groups = { { "Navigator", "Watchman" }, { "CamelDriver", "FireKeeper" } }
+	elseif n == 3 then
+		groups = { { "Navigator", "Watchman" }, { "CamelDriver" }, { "FireKeeper" } }
+	else
+		groups = { { "Navigator" }, { "CamelDriver" }, { "FireKeeper" }, { "Watchman" } }
+	end
+	for i, p in ipairs(list) do
+		local g = groups[i] or {}
+		p:SetAttribute("Roles", table.concat(g, ","))
+	end
+end
+
+local function rolesStillCovered()
+	for _, role in ipairs(Config.RoleOrder) do
+		local found = false
+		for _, p in ipairs(Players:GetPlayers()) do
+			if Util.hasRole(p, role) then
+				found = true
+				break
+			end
+		end
+		if not found then
+			return false
+		end
+	end
+	return true
+end
+
+local function spawnAll(campIndex)
+	S.DrumService.stash()
+	local slot = 0
+	for _, p in ipairs(Players:GetPlayers()) do
+		slot = slot + 1
+		task.spawn(S.PlayerService.spawn, p, S.MapBuilder.spawnCFrame(campIndex, slot))
+	end
+	-- бүгдийг гарч ирэхийг хүлээнэ
+	local t = 0
+	while t < 6 do
+		local ready = true
+		for _, p in ipairs(Players:GetPlayers()) do
+			if not Util.hrp(p) or p:GetAttribute("Dead") then
+				ready = false
+			end
+		end
+		if ready then
+			break
+		end
+		t = t + task.wait(0.2)
+	end
+end
+
+local function drumInMonastery()
+	local pos = S.DrumService.position()
+	if not pos then
+		return false
+	end
+	local m = S.MapBuilder.camps[3]
+	return Util.flatDist(pos, m.center) < m.radius
+end
+
+local function partyInCamp(camp)
+	for _, p in ipairs(S.PlayerService.alivePlayers()) do
+		local hrp = Util.hrp(p)
+		if hrp and Util.flatDist(hrp.Position, camp.center) < camp.radius then
+			return true
+		end
+	end
+	return false
+end
+
+---------------------------------------------------------------- шөнө
+
+local runNight -- урьдчилан зарлах
+
+local function toLobby()
+	token = token + 1
+	stopMonsters()
+	S.CamelService.clear()
+	S.DrumService.remove()
+	S.FireService.extinguishAll()
+	S.FireService.resetGers()
+	S.FireService.resetSaxauls()
+	S.FireService.pack = 0
+	S.ShagaiService.reset()
+	currentMods = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		p:SetAttribute("Roles", "")
+	end
+	S.State:SetAttribute("Night", 0)
+	S.State:SetAttribute("TimeLeft", 0)
+	S.State:SetAttribute("Objective", S.MapBuilder.camps[0].center)
+	setPhase("Lobby")
+	lightingLobby(2)
+	spawnAll(0)
+	S.FireService.lightLobbyFire()
+	S.FireService.updateFirewood()
+end
+
+local function fail(night, reason)
+	token = token + 1
+	local my = token
+	stopMonsters()
+	setPhase("Fail")
+	S.State:SetAttribute("FailReason", reason or "")
+	notifyAll("Цуваа сүйрлээ. " .. (reason or ""), "danger")
+	task.wait(Config.FailScreenTime)
+	if my ~= token then
+		return
+	end
+	-- шөнийн эхэн үеийн байдлыг сэргээнэ
+	S.FireService.pack = snapshot.pack
+	task.spawn(runNight, night, true)
+end
+
+local function win()
+	token = token + 1
+	local my = token
+	stopMonsters()
+	setPhase("Win")
+	lightingDawn(6)
+	notifyAll("Хэнгэрэг Цагаан хийдэд хүрлээ. Хорхой дахин унтлаа!", "good")
+	task.wait(Config.WinScreenTime)
+	if my == token then
+		toLobby()
+	end
+end
+
+local function dayBreak(night)
+	token = token + 1
+	local my = token
+	stopMonsters()
+	S.FireService.extinguishAll()
+	setPhase("Day")
+	lightingDawn(5)
+	notifyAll("Үүр цайлаа. " .. night .. "-р шөнийг даван туулав!", "good")
+	-- хөлдсөн хүмүүс сэргэнэ
+	for _, p in ipairs(S.PlayerService.alivePlayers()) do
+		if p:GetAttribute("Downed") then
+			S.PlayerService.revive(p)
+		end
+		p:SetAttribute("Warmth", Config.Warmth.Max)
+	end
+	task.wait(Config.DayIntermission)
+	if my ~= token then
+		return
+	end
+	task.spawn(runNight, night + 1, false)
+end
+
+runNight = function(night, isRetry)
+	token = token + 1
+	local my = token
+	local fromCamp = night - 1
+	local toCamp = night
+
+	stopMonsters()
+	S.FireService.extinguishAll()
+	if isRetry then
+		S.CamelService.spawn(fromCamp, snapshot.loads)
+	else
+		-- шинэ шөнийн эхэнд одоогийн ачааг хадгална
+		local loads = S.CamelService.loads()
+		if night == 1 then
+			loads = {}
+			for i = 1, Config.Camel.Count do
+				loads[i] = Config.Camel.Load
+			end
+			S.FireService.pack = 0
+		end
+		snapshot = { loads = loads, pack = S.FireService.pack }
+		S.CamelService.spawn(fromCamp, loads)
+	end
+	-- шөнө бүр гэрүүдийг шинээр барина
+	local target = S.MapBuilder.camps[toCamp]
+	S.FireService.resetGers()
+
+	-- зөн
+	if not isRetry or not currentMods.key then
+		local key = S.ShagaiService.consume()
+		currentMods = {}
+		for k, v in pairs(S.Prophecy.Effects[key] or {}) do
+			currentMods[k] = v
+		end
+		currentMods.key = key
+	end
+	S.WindService.setCalmMult(currentMods.WindMult or 1)
+
+	S.State:SetAttribute("Night", night)
+	S.State:SetAttribute("Objective", target.center)
+	S.State:SetAttribute("TimeLeft", Config.NightLength)
+	setPhase("Intro")
+	lightingNight(isRetry and 1 or 4)
+
+	spawnAll(fromCamp)
+	if not rolesStillCovered() then
+		assignRoles()
+	end
+	S.DrumService.ensure(nil)
+	S.FireService.updateFirewood()
+
+	local title = night .. "-р шөнө: " .. Config.NightNames[night]
+	if isRetry then
+		title = title .. " (дахин)"
+	end
+	notifyAll(title, "title")
+	task.wait(4)
+	if my ~= token then
+		return
+	end
+
+	setPhase("Travel")
+	S.WindService.setActive(true)
+	S.WormAI.begin(night, currentMods)
+	S.ChotgorAI.begin(night)
+	S.AlmasAI.begin(night, currentMods)
+
+	local timeLeft = Config.NightLength
+	local reached = false
+	while my == token do
+		local dt = task.wait(0.25)
+		if my ~= token then
+			return
+		end
+		timeLeft = timeLeft - dt
+		S.State:SetAttribute("TimeLeft", timeLeft)
+
+		if #S.PlayerService.alivePlayers() == 0 and #Players:GetPlayers() > 0 then
+			fail(night, "Бүгд нас барлаа.")
+			return
+		end
+		if #Players:GetPlayers() == 0 then
+			toLobby()
+			return
+		end
+
+		if not reached and partyInCamp(target) then
+			reached = true
+			setPhase("Camp")
+			if target.isMonastery then
+				notifyAll("Цагаан хийдэд хүрлээ! Хэнгэрэгийг хашаанд байлгаж үүр цайлга.", "good")
+			else
+				notifyAll("Буудалд хүрлээ! Гал асааж, гэр барь, шагай шид. Үүр цайтал тэс.", "good")
+			end
+		end
+
+		if timeLeft <= 0 then
+			if not partyInCamp(target) then
+				fail(night, "Үүр цайхад буудалд хүрсэнгүй.")
+				return
+			end
+			if target.isMonastery then
+				if drumInMonastery() then
+					win()
+				else
+					fail(night, "Хэнгэрэг хийдэд хүрсэнгүй.")
+				end
+				return
+			end
+			dayBreak(night)
+			return
+		end
+	end
+end
+
+---------------------------------------------------------------- эхлүүлэх
+
+function GameManager.requestStart(player)
+	if phase() ~= "Lobby" or starting then
+		return
+	end
+	starting = true
+	for i = Config.LobbyCountdown, 1, -1 do
+		S.State:SetAttribute("Countdown", i)
+		task.wait(1)
+		if phase() ~= "Lobby" then
+			starting = false
+			S.State:SetAttribute("Countdown", 0)
+			return
+		end
+	end
+	S.State:SetAttribute("Countdown", 0)
+	starting = false
+	assignRoles()
+	S.ShagaiService.reset()
+	currentMods = {}
+	task.spawn(runNight, 1, false)
+end
+
+function GameManager.init(services)
+	S = services
+	Config = S.Config
+	Util = S.Util
+	atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	if not atmosphere then
+		atmosphere = Instance.new("Atmosphere")
+		atmosphere.Parent = Lighting
+	end
+	Lighting.GlobalShadows = true
+	Lighting.EnvironmentDiffuseScale = 0.3
+	Lighting.EnvironmentSpecularScale = 0.3
+end
+
+function GameManager.start()
+	S.State:SetAttribute("Objective", S.MapBuilder.camps[0].center)
+	lightingLobby(0.1)
+	S.FireService.lightLobbyFire()
+
+	-- тоглоом дундуур тоглогч гарвал үүрэг дахин хуваана
+	Players.PlayerRemoving:Connect(function()
+		task.wait(0.5)
+		if GameManager.isNight() and #Players:GetPlayers() > 0 and not rolesStillCovered() then
+			assignRoles()
+			notifyAll("Нэг хүн гарсан тул үүргийг дахин хуваалаа.", "info")
+		end
+	end)
+end
+
+return GameManager
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Газрын зургийг бүхэлд нь кодоор бүтээнэ: элсэн цөл, чулуу, буудлууд, хийд.
+local Workspace = game:GetService("Workspace")
+
+local MapBuilder = {}
+
+local S, Config, Util
+local terrain = Workspace.Terrain
+local rng
+
+local SAND = Color3.fromRGB(196, 160, 112)
+local FELT = Color3.fromRGB(236, 230, 216)
+local ORANGE = Color3.fromRGB(200, 90, 40)
+local STONE = Color3.fromRGB(110, 106, 100)
+
+-- Буудлын төвүүд (Y-ийг дараа нь газраас авна)
+local CAMP_XZ = {
+	[0] = Vector2.new(0, 0),
+	[1] = Vector2.new(-20, 420),
+	[2] = Vector2.new(30, 840),
+	[3] = Vector2.new(0, 1260), -- Цагаан хийд
+}
+
+MapBuilder.camps = {}
+MapBuilder.saxauls = {}
+MapBuilder.notes = {}
+MapBuilder.folder = nil
+
+local function v3(xz, y)
+	return Vector3.new(xz.X, y or 0, xz.Y)
+end
+
+-- Хоёр буудлын хоорондох маршрутын цэг (t = 0..1)
+function MapBuilder.routePoint(fromIndex, t)
+	local a = CAMP_XZ[fromIndex]
+	local b = CAMP_XZ[fromIndex + 1]
+	local p = a:Lerp(b, t)
+	-- бага зэрэг муруй зам
+	local bend = math.sin(t * math.pi) * (fromIndex % 2 == 0 and 25 or -25)
+	return Vector2.new(p.X + bend, p.Y)
+end
+
+local function nearCamp(x, z, extra)
+	for _, c in pairs(CAMP_XZ) do
+		local r = (c == CAMP_XZ[3]) and 55 or Config.Map.CampRadius
+		if (Vector2.new(x, z) - c).Magnitude < r + extra then
+			return true
+		end
+	end
+	return false
+end
+
+local function buildTerrain()
+	local half = Config.Map.HalfWidth + 40
+	-- үндсэн элсэн давхарга: дээд гадаргуу Y = 0
+	terrain:FillBlock(CFrame.new(0, -12, 630), Vector3.new(half * 2, 24, 1620), Enum.Material.Sand)
+
+	-- манхнууд
+	for _ = 1, 110 do
+		local r = rng:NextNumber(14, 38)
+		local x = rng:NextNumber(-half, half)
+		local z = rng:NextNumber(-140, 1400)
+		-- маршрутын коридорт манхан байхгүй (чулуу булагдахгүй)
+		local seg = math.clamp(math.floor(z / 420), 0, 2)
+		local route = MapBuilder.routePoint(seg, (z - seg * 420) / 420)
+		local nearRoute = math.abs(x - route.X) < 60 + r
+		if not nearCamp(x, z, r + 10) and not nearRoute then
+			terrain:FillBall(Vector3.new(x, -r * 0.6, z), r, Enum.Material.Sand)
+		end
+	end
+
+	-- чулуун арлууд (хорхойгоос аюулгүй газар)
+	for seg = 0, 2 do
+		local stepMin, stepMax, rMin, rMax = 30, 55, 5, 11
+		if seg == 1 then
+			stepMin, stepMax, rMin, rMax = 22, 38, 7, 16 -- Чулуун Хөндий
+		elseif seg == 2 then
+			stepMin, stepMax, rMin, rMax = 45, 70, 5, 9 -- хамгийн хэцүү
+		end
+		local t = 45
+		while t < 380 do
+			local p = MapBuilder.routePoint(seg, t / 420)
+			local off = rng:NextNumber(-38, 38)
+			local r = rng:NextNumber(rMin, rMax)
+			terrain:FillCylinder(CFrame.new(p.X + off, -0.5, p.Y), 5, r, Enum.Material.Rock)
+			t = t + rng:NextNumber(stepMin, stepMax)
+		end
+		-- маршрутаас хол санамсаргүй чулуу
+		for _ = 1, 10 do
+			local p = MapBuilder.routePoint(seg, rng:NextNumber(0.1, 0.9))
+			local off = rng:NextNumber(60, 180) * (rng:NextNumber() < 0.5 and -1 or 1)
+			terrain:FillCylinder(CFrame.new(p.X + off, -0.5, p.Y), 5, rng:NextNumber(6, 14), Enum.Material.Rock)
+		end
+	end
+
+	-- буудлын тавцан (шифер чулуу)
+	for i = 0, 2 do
+		terrain:FillCylinder(CFrame.new(CAMP_XZ[i].X, -2.5, CAMP_XZ[i].Y), 8, Config.Map.CampRadius, Enum.Material.Slate)
+	end
+	-- хийдийн тавцан
+	terrain:FillCylinder(CFrame.new(CAMP_XZ[3].X, -2.5, CAMP_XZ[3].Y), 8, 55, Enum.Material.Basalt)
+end
+
+local function buildBounds(parent)
+	local h = Config.Map.HalfWidth
+	local defs = {
+		{ Vector3.new(-h, 30, 630), Vector3.new(4, 80, 1700) },
+		{ Vector3.new(h, 30, 630), Vector3.new(4, 80, 1700) },
+		{ Vector3.new(0, 30, -150), Vector3.new(h * 2, 80, 4) },
+		{ Vector3.new(0, 30, 1410), Vector3.new(h * 2, 80, 4) },
+	}
+	for _, d in ipairs(defs) do
+		Util.part({
+			Name = "Boundary",
+			Position = d[1],
+			Size = d[2],
+			Transparency = 1,
+			CanQuery = false,
+			Parent = parent,
+		})
+	end
+end
+
+-- Гэр: хананы хавтангууд, хаалганы зай, дээвэр, зуух
+local function buildGer(center, parent, visible)
+	local model = Instance.new("Model")
+	model.Name = "Ger"
+	local R = 7.5
+	local panels = 14
+	local doorIndex = 0 -- хаалга -Z тал руу
+	for i = 0, panels - 1 do
+		if i ~= doorIndex then
+			local a = (i / panels) * math.pi * 2 - math.pi / 2
+			local pos = center + Vector3.new(math.cos(a) * R, 2.6, math.sin(a) * R)
+			local w = 2 * R * math.tan(math.pi / panels) + 0.2
+			Util.part({
+				Name = "Wall",
+				Size = Vector3.new(w, 5.2, 0.6),
+				CFrame = CFrame.lookAt(pos, Vector3.new(center.X, pos.Y, center.Z)),
+				Color = FELT,
+				Material = Enum.Material.Fabric,
+				Parent = model,
+			})
+		end
+	end
+	-- хаалганы хүрээ
+	local da = -math.pi / 2
+	local doorPos = center + Vector3.new(math.cos(da) * R, 2.2, math.sin(da) * R)
+	Util.part({
+		Name = "Door",
+		Size = Vector3.new(3.2, 4.4, 0.3),
+		CFrame = CFrame.lookAt(doorPos, Vector3.new(center.X, doorPos.Y, center.Z)) * CFrame.new(0, 0, -0.4),
+		Color = ORANGE,
+		Material = Enum.Material.Wood,
+		Transparency = 0.0,
+		CanCollide = false,
+		Parent = model,
+	})
+	-- дээвэр
+	Util.part({
+		Name = "Roof",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.8, R * 2 + 1.5, R * 2 + 1.5),
+		CFrame = CFrame.new(center + Vector3.new(0, 5.5, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = FELT,
+		Material = Enum.Material.Fabric,
+		Parent = model,
+	})
+	Util.part({
+		Name = "RoofTop",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(1.2, R + 2, R + 2),
+		CFrame = CFrame.new(center + Vector3.new(0, 6.3, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = FELT,
+		Material = Enum.Material.Fabric,
+		Parent = model,
+	})
+	Util.part({
+		Name = "Toono",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.6, 3, 3),
+		CFrame = CFrame.new(center + Vector3.new(0, 7.1, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = ORANGE,
+		Material = Enum.Material.Wood,
+		Parent = model,
+	})
+	-- зуух
+	local stove = Util.part({
+		Name = "Stove",
+		Size = Vector3.new(2, 1.6, 2),
+		Position = center + Vector3.new(0, 0.8, 0),
+		Color = Color3.fromRGB(40, 38, 36),
+		Material = Enum.Material.Metal,
+		Parent = model,
+	})
+	Util.part({
+		Name = "Chimney",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(6, 0.5, 0.5),
+		CFrame = CFrame.new(center + Vector3.new(0, 4.6, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = Color3.fromRGB(60, 58, 56),
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = model,
+	})
+	model.Parent = parent
+	MapBuilder.setGerVisible(model, visible)
+	return model, stove
+end
+
+function MapBuilder.setGerVisible(model, visible)
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") then
+			if p:GetAttribute("BaseTransparency") == nil then
+				p:SetAttribute("BaseTransparency", p.Transparency)
+				p:SetAttribute("BaseCollide", p.CanCollide)
+			end
+			p.Transparency = visible and p:GetAttribute("BaseTransparency") or 1
+			p.CanCollide = visible and p:GetAttribute("BaseCollide") or false
+		end
+	end
+end
+
+local function buildFirePit(pos, parent)
+	local pit = Util.part({
+		Name = "FirePit",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.6, 4, 4),
+		CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = Color3.fromRGB(50, 46, 44),
+		Material = Enum.Material.Slate,
+		Parent = parent,
+	})
+	for i = 1, 3 do
+		local a = i * 2.1
+		Util.part({
+			Name = "Log",
+			Size = Vector3.new(0.5, 0.5, 3),
+			CFrame = CFrame.new(pos + Vector3.new(0, 0.8, 0)) * CFrame.Angles(0, a, 0.35),
+			Color = Color3.fromRGB(80, 55, 35),
+			Material = Enum.Material.Wood,
+			CanCollide = false,
+			Parent = parent,
+		})
+	end
+	return pit
+end
+
+local function buildShagaiMat(pos, parent)
+	local mat = Util.part({
+		Name = "ShagaiMat",
+		Size = Vector3.new(4, 0.2, 3),
+		Position = pos + Vector3.new(0, 0.1, 0),
+		Color = Color3.fromRGB(150, 30, 40),
+		Material = Enum.Material.Fabric,
+		CanCollide = false,
+		Parent = parent,
+	})
+	for i = 1, 4 do
+		Util.part({
+			Name = "Bone",
+			Size = Vector3.new(0.5, 0.35, 0.4),
+			Position = pos + Vector3.new(-1.2 + i * 0.5, 0.35, (i % 2) * 0.4),
+			Color = Color3.fromRGB(235, 225, 200),
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			Parent = parent,
+		})
+	end
+	return mat
+end
+
+local function buildOvoo(pos, parent)
+	local sizes = { 4, 3, 2 }
+	local y = pos.Y
+	for i, s in ipairs(sizes) do
+		Util.part({
+			Name = "Ovoo",
+			Size = Vector3.new(s, 1.4, s),
+			Position = Vector3.new(pos.X, y + 0.7, pos.Z),
+			Orientation = Vector3.new(0, i * 25, 0),
+			Color = STONE,
+			Material = Enum.Material.Slate,
+			Parent = parent,
+		})
+		y = y + 1.4
+	end
+	Util.part({
+		Name = "OvooPole",
+		Size = Vector3.new(0.3, 3, 0.3),
+		Position = Vector3.new(pos.X, y + 1.5, pos.Z),
+		Color = Color3.fromRGB(90, 70, 50),
+		Material = Enum.Material.Wood,
+		Parent = parent,
+	})
+	Util.part({
+		Name = "Khadag",
+		Size = Vector3.new(0.1, 0.4, 2),
+		Position = Vector3.new(pos.X, y + 2.6, pos.Z + 1),
+		Color = Color3.fromRGB(40, 110, 200),
+		Material = Enum.Material.Fabric,
+		CanCollide = false,
+		Parent = parent,
+	})
+end
+
+local function buildSaxaul(pos, parent)
+	local m = Instance.new("Model")
+	m.Name = "Saxaul"
+	local base = Util.part({
+		Name = "Base",
+		Size = Vector3.new(1, 2.2, 1),
+		Position = pos + Vector3.new(0, 1.1, 0),
+		Color = Color3.fromRGB(95, 75, 50),
+		Material = Enum.Material.Wood,
+		Parent = m,
+	})
+	for i = 1, 4 do
+		Util.part({
+			Name = "Branch",
+			Size = Vector3.new(0.35, 2.4, 0.35),
+			CFrame = CFrame.new(pos + Vector3.new(0, 2.2, 0)) * CFrame.Angles(0, i * 1.6, 0.6),
+			Color = Color3.fromRGB(110, 90, 60),
+			Material = Enum.Material.Wood,
+			CanCollide = false,
+			Parent = m,
+		})
+	end
+	m.PrimaryPart = base
+	m.Parent = parent
+	return m
+end
+
+local function buildNoteStone(pos, parent)
+	local stone = Util.part({
+		Name = "NoteStone",
+		Size = Vector3.new(2.4, 1.2, 1.8),
+		Position = pos + Vector3.new(0, 0.6, 0),
+		Color = STONE,
+		Material = Enum.Material.Slate,
+		Parent = parent,
+	})
+	Util.part({
+		Name = "Paper",
+		Size = Vector3.new(1.2, 0.05, 1.5),
+		Position = pos + Vector3.new(0, 1.25, 0),
+		Orientation = Vector3.new(0, 15, 0),
+		Color = Color3.fromRGB(230, 220, 190),
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		Parent = parent,
+	})
+	local light = Instance.new("PointLight")
+	light.Range = 6
+	light.Brightness = 0.4
+	light.Color = Color3.fromRGB(255, 230, 180)
+	light.Parent = stone
+	return stone
+end
+
+local function buildMonastery(center, parent)
+	local m = Instance.new("Model")
+	m.Name = "WhiteMonastery"
+	local white = Color3.fromRGB(240, 238, 232)
+	local half, h, t = 36, 10, 2
+	local walls = {
+		{ Vector3.new(0, h / 2, half), Vector3.new(half * 2, h, t) }, -- ар тал
+		{ Vector3.new(-half, h / 2, 0), Vector3.new(t, h, half * 2) },
+		{ Vector3.new(half, h / 2, 0), Vector3.new(t, h, half * 2) },
+		-- урд талын хана, хаалганы зай 12
+		{ Vector3.new(-(half + 6) / 2 - 3, h / 2, -half), Vector3.new(half - 6, h, t) },
+		{ Vector3.new((half + 6) / 2 + 3, h / 2, -half), Vector3.new(half - 6, h, t) },
+	}
+	for _, w in ipairs(walls) do
+		Util.part({
+			Name = "Wall",
+			Position = center + w[1],
+			Size = w[2],
+			Color = white,
+			Material = Enum.Material.Plaster,
+			Parent = m,
+		})
+	end
+	-- хаалганы дээд хэсэг
+	Util.part({
+		Name = "GateTop",
+		Position = center + Vector3.new(0, h + 1, -half),
+		Size = Vector3.new(16, 2, 3),
+		Color = Color3.fromRGB(170, 40, 35),
+		Material = Enum.Material.Wood,
+		Parent = m,
+	})
+	-- сүм
+	Util.part({
+		Name = "Temple",
+		Position = center + Vector3.new(0, 6, 18),
+		Size = Vector3.new(22, 12, 14),
+		Color = white,
+		Material = Enum.Material.Plaster,
+		Parent = m,
+	})
+	for side = -1, 1, 2 do
+		local roof = Instance.new("WedgePart")
+		roof.Anchored = true
+		roof.Size = Vector3.new(26, 4, 9)
+		roof.CFrame = CFrame.new(center + Vector3.new(0, 14, 18 + side * 4.5)) * CFrame.Angles(0, side == 1 and math.pi or 0, 0)
+		roof.Color = Color3.fromRGB(170, 40, 35)
+		roof.Material = Enum.Material.Wood
+		roof.Parent = m
+	end
+	-- хэнгэрэг тавих тавиур
+	local altar = Util.part({
+		Name = "DrumAltar",
+		Position = center + Vector3.new(0, 1.5, 6),
+		Size = Vector3.new(4, 3, 4),
+		Color = Color3.fromRGB(170, 40, 35),
+		Material = Enum.Material.Wood,
+		Parent = m,
+	})
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(255, 200, 120)
+	glow.Range = 16
+	glow.Brightness = 1
+	glow.Parent = altar
+	m.Parent = parent
+	return m
+end
+
+local function buildCamp(i, parent)
+	local center = Util.ground(v3(CAMP_XZ[i], 0))
+	local folder = Instance.new("Folder")
+	folder.Name = (i == 3) and "Monastery" or ("Camp" .. i)
+	folder.Parent = parent
+
+	local camp = {
+		index = i,
+		center = center,
+		radius = (i == 3) and Config.Map.MonasteryRadius or Config.Map.CampRadius,
+		isMonastery = (i == 3),
+		folder = folder,
+	}
+
+	local pitPos = center + Vector3.new(0, 0, 0)
+	local gerPos = center + Vector3.new(14, 0, 8)
+	if i == 3 then
+		buildMonastery(center, folder)
+		pitPos = center + Vector3.new(-12, 0, -6)
+		gerPos = center + Vector3.new(14, 0, -8)
+	end
+	pitPos = Util.ground(pitPos)
+	gerPos = Util.ground(gerPos)
+
+	camp.firePit = buildFirePit(pitPos, folder)
+
+	if i == 0 then
+		-- эхлэлийн тосгон: 2 гэр барьсан
+		buildGer(Util.ground(center + Vector3.new(16, 0, 10)), folder, true)
+		buildGer(Util.ground(center + Vector3.new(-16, 0, 12)), folder, true)
+	else
+		local gerModel, stove = buildGer(gerPos, folder, false)
+		local site = Util.part({
+			Name = "GerSite",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.2, 16, 16),
+			CFrame = CFrame.new(gerPos + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+			Color = Color3.fromRGB(150, 130, 100),
+			Material = Enum.Material.Fabric,
+			Transparency = 0.5,
+			CanCollide = false,
+			Parent = folder,
+		})
+		camp.ger = { model = gerModel, stove = stove, site = site, center = gerPos, built = false }
+	end
+
+	if i == 1 or i == 2 then
+		camp.shagaiMat = buildShagaiMat(Util.ground(center + Vector3.new(-9, 0, 5)), folder)
+	end
+
+	return camp
+end
+
+function MapBuilder.spawnCFrame(campIndex, slot)
+	local camp = MapBuilder.camps[campIndex]
+	local a = (slot or 1) * 1.7
+	local p = camp.center + Vector3.new(math.cos(a) * 6, 0, -10 + math.sin(a) * 4)
+	if campIndex == 3 then
+		p = camp.center + Vector3.new(math.cos(a) * 6, 0, -20)
+	end
+	local g = Util.ground(p)
+	return CFrame.new(g + Vector3.new(0, 4, 0)) * CFrame.Angles(0, math.pi, 0)
+end
+
+function MapBuilder.init(services)
+	S = services
+	Config = S.Config
+	Util = S.Util
+	rng = Random.new(Config.MapSeed)
+
+	local old = Workspace:FindFirstChild("GobiMap")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "GobiMap"
+	folder.Parent = Workspace
+	MapBuilder.folder = folder
+
+	buildTerrain()
+	buildBounds(folder)
+
+	for i = 0, 3 do
+		MapBuilder.camps[i] = buildCamp(i, folder)
+	end
+
+	-- овоо, заг
+	local deco = Instance.new("Folder")
+	deco.Name = "Route"
+	deco.Parent = folder
+	for seg = 0, 2 do
+		for t = 70, 360, 75 do
+			local p = MapBuilder.routePoint(seg, t / 420)
+			buildOvoo(Util.ground(Vector3.new(p.X + 6, 0, p.Y)), deco)
+		end
+		for _ = 1, 7 do
+			local p = MapBuilder.routePoint(seg, rng:NextNumber(0.1, 0.9))
+			local off = rng:NextNumber(12, 50) * (rng:NextNumber() < 0.5 and -1 or 1)
+			local pos = Util.ground(Vector3.new(p.X + off, 0, p.Y))
+			local m = buildSaxaul(pos, deco)
+			table.insert(MapBuilder.saxauls, m)
+		end
+	end
+
+	-- тэмдэглэлүүд
+	for _, lore in ipairs(S.Lore) do
+		local seg = math.clamp(math.floor(lore.Z / 420), 0, 2)
+		local t = (lore.Z - seg * 420) / 420
+		local p = MapBuilder.routePoint(seg, t)
+		local pos = Util.ground(Vector3.new(p.X - 10, 0, p.Y))
+		local stone = buildNoteStone(pos, deco)
+		table.insert(MapBuilder.notes, { part = stone, lore = lore })
+	end
+end
+
+return MapBuilder
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000E"><Properties><string name="Name">NoiseService</string><ProtectedString name="Source"><![CDATA[-- Чимээний эх үүсвэрүүдийг цуглуулна. Хорхой эндээс "сонсдог".
+local NoiseService = {}
+
+local S
+local events = {} -- { pos, level, untilTime }
+
+function NoiseService.init(services)
+	S = services
+end
+
+-- Түр зуурын чимээ (хэнгэрэг, гэр барих)
+function NoiseService.addEvent(pos, level, duration)
+	table.insert(events, { pos = pos, level = level, untilTime = os.clock() + (duration or 2) })
+end
+
+function NoiseService.clear()
+	events = {}
+end
+
+local function gustMult()
+	if S.WindService.isGust() then
+		return S.Config.Noise.GustMult
+	end
+	return 1
+end
+
+-- Бүх чимээний жагсаалт: { pos, level, kind, player?, camel? }
+function NoiseService.getSources()
+	local list = {}
+	local mult = gustMult()
+
+	for _, player in ipairs(S.PlayerService.activePlayers()) do
+		local hrp = S.Util.hrp(player)
+		local level = player:GetAttribute("Noise") or 0
+		if hrp and level > 0 then
+			table.insert(list, { pos = hrp.Position, level = level, kind = "player", player = player })
+		end
+	end
+
+	for _, camel in ipairs(S.CamelService.list()) do
+		local level = S.CamelService.noiseOf(camel) * mult
+		if level > 0 then
+			table.insert(list, { pos = camel.position, level = level, kind = "camel", camel = camel })
+		end
+	end
+
+	local now = os.clock()
+	for i = #events, 1, -1 do
+		local e = events[i]
+		if now > e.untilTime then
+			table.remove(events, i)
+		else
+			table.insert(list, { pos = e.pos, level = e.level * mult, kind = "event" })
+		end
+	end
+
+	return list
+end
+
+return NoiseService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">PlayerService</string><ProtectedString name="Source"><![CDATA[-- Тоглогч: дулаан, чимээ, хөлдөх, үхэх, үүрэх, дэнлүү, амьсгалын уур.
+local Players = game:GetService("Players")
+
+local PlayerService = {}
+
+local S, Config, Util
+local voice = {} -- [player] = { level, time }
+local reviveProgress = {} -- [player] = seconds
+
+local function setAttr(player, k, v)
+	player:SetAttribute(k, v)
+end
+
+local function defaults(player)
+	setAttr(player, "Warmth", Config.Warmth.Max)
+	setAttr(player, "Noise", 0)
+	setAttr(player, "Downed", false)
+	setAttr(player, "DownedUntil", 0)
+	setAttr(player, "Dead", false)
+	setAttr(player, "LanternOn", false)
+	setAttr(player, "Carrying", 0)
+	setAttr(player, "CarriedBy", 0)
+	setAttr(player, "OnRock", false)
+	setAttr(player, "ReviveProgress", 0)
+	if player:GetAttribute("Roles") == nil then
+		setAttr(player, "Roles", "")
+	end
+end
+
+---------------------------------------------------------------- жагсаалтууд
+
+-- Амьд, хөлдөөгүй, дүртэй тоглогчид
+function PlayerService.activePlayers()
+	local list = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		local hum = Util.humanoid(p)
+		if hum and hum.Health > 0 and not p:GetAttribute("Dead") and not p:GetAttribute("Downed") and Util.hrp(p) then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+-- Амьд (хөлдсөн ч гэсэн) тоглогчид
+function PlayerService.alivePlayers()
+	local list = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		local hum = Util.humanoid(p)
+		if hum and hum.Health > 0 and not p:GetAttribute("Dead") and Util.hrp(p) then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+function PlayerService.isActive(p)
+	local hum = Util.humanoid(p)
+	return hum ~= nil and hum.Health > 0 and not p:GetAttribute("Dead") and not p:GetAttribute("Downed") and Util.hrp(p) ~= nil
+end
+
+local function byUserId(id)
+	if not id or id == 0 then
+		return nil
+	end
+	return Players:GetPlayerByUserId(id)
+end
+
+---------------------------------------------------------------- үүрэх
+
+local function setCarriedPhysics(char, carried)
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") then
+			if carried then
+				if part:GetAttribute("OrigCollide") == nil then
+					part:SetAttribute("OrigCollide", part.CanCollide)
+				end
+				part.Massless = true
+				part.CanCollide = false
+			else
+				part.Massless = false
+				local orig = part:GetAttribute("OrigCollide")
+				if orig ~= nil then
+					part.CanCollide = orig
+				end
+			end
+		end
+	end
+end
+
+function PlayerService.drop(downed)
+	local carrier = byUserId(downed:GetAttribute("CarriedBy"))
+	setAttr(downed, "CarriedBy", 0)
+	if carrier then
+		setAttr(carrier, "Carrying", 0)
+	end
+	local hrp = Util.hrp(downed)
+	if hrp then
+		local weld = hrp:FindFirstChild("CarryWeld")
+		if weld then
+			weld:Destroy()
+		end
+		local char = downed.Character
+		if char then
+			setCarriedPhysics(char, false)
+		end
+		local carrierHrp = Util.hrp(carrier)
+		if carrierHrp then
+			local g = Util.ground(carrierHrp.Position - carrierHrp.CFrame.LookVector * 3)
+			hrp.CFrame = CFrame.new(g + Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		end
+		pcall(function()
+			hrp:SetNetworkOwner(downed)
+		end)
+		local prompt = hrp:FindFirstChild("CarryPrompt")
+		if prompt then
+			prompt.ActionText = "Үүрэх"
+		end
+	end
+end
+
+local function pickUp(carrier, downed)
+	local cHrp, dHrp = Util.hrp(carrier), Util.hrp(downed)
+	if not cHrp or not dHrp or not downed.Character then
+		return
+	end
+	setCarriedPhysics(downed.Character, true)
+	dHrp.CFrame = cHrp.CFrame * CFrame.new(0, 0.6, 1.4) * CFrame.Angles(0, 0, math.pi / 2)
+	local weld = Instance.new("WeldConstraint")
+	weld.Name = "CarryWeld"
+	weld.Part0 = cHrp
+	weld.Part1 = dHrp
+	weld.Parent = dHrp
+	pcall(function()
+		dHrp:SetNetworkOwner(carrier)
+	end)
+	setAttr(carrier, "Carrying", downed.UserId)
+	setAttr(downed, "CarriedBy", carrier.UserId)
+	local prompt = dHrp:FindFirstChild("CarryPrompt")
+	if prompt then
+		prompt.ActionText = "Тавих"
+	end
+end
+
+local function onCarryPrompt(owner, who)
+	if who == owner or not owner:GetAttribute("Downed") then
+		return
+	end
+	local carriedBy = owner:GetAttribute("CarriedBy")
+	if carriedBy == who.UserId then
+		PlayerService.drop(owner)
+	elseif carriedBy == 0 and PlayerService.isActive(who) and (who:GetAttribute("Carrying") or 0) == 0 then
+		pickUp(who, owner)
+	end
+end
+
+local function releaseRelations(player)
+	if (player:GetAttribute("CarriedBy") or 0) ~= 0 then
+		PlayerService.drop(player)
+	end
+	local carried = byUserId(player:GetAttribute("Carrying"))
+	if carried then
+		PlayerService.drop(carried)
+	end
+	setAttr(player, "Carrying", 0)
+end
+
+---------------------------------------------------------------- хөлдөх / үхэх
+
+function PlayerService.down(player, cause)
+	if not PlayerService.isActive(player) or not S.GameManager.isNight() then
+		return
+	end
+	releaseRelations(player)
+	setAttr(player, "Downed", true)
+	setAttr(player, "DownedUntil", workspace:GetServerTimeNow() + Config.Warmth.DownedTime)
+	setAttr(player, "Warmth", 0)
+	reviveProgress[player] = 0
+	local hum = Util.humanoid(player)
+	if hum then
+		hum.WalkSpeed = 0
+		hum.PlatformStand = true
+	end
+	local hrp = Util.hrp(player)
+	local prompt = hrp and hrp:FindFirstChild("CarryPrompt")
+	if prompt then
+		prompt.Enabled = true
+		prompt.ActionText = "Үүрэх"
+	end
+	local why = "хөлдлөө"
+	if cause == "chotgor" then
+		why = "чөтгөрт хүрэгдэж хөлдлөө"
+	elseif cause == "almas" then
+		why = "алмаст унагаагдлаа"
+	end
+	S.Remotes.get("Notify"):FireAllClients(player.DisplayName .. " " .. why .. "! Гал руу үүрч оч.", "danger")
+end
+
+function PlayerService.revive(player)
+	if not player:GetAttribute("Downed") then
+		return
+	end
+	releaseRelations(player)
+	setAttr(player, "Downed", false)
+	setAttr(player, "Warmth", Config.Warmth.ReviveWarmth)
+	setAttr(player, "ReviveProgress", 0)
+	reviveProgress[player] = 0
+	local hum = Util.humanoid(player)
+	if hum then
+		hum.PlatformStand = false
+		hum.WalkSpeed = Config.WalkSpeed
+		hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+	end
+	local hrp = Util.hrp(player)
+	local prompt = hrp and hrp:FindFirstChild("CarryPrompt")
+	if prompt then
+		prompt.Enabled = false
+	end
+	S.Remotes.get("Notify"):FireAllClients(player.DisplayName .. " сэргэлээ.", "good")
+end
+
+function PlayerService.kill(player, cause)
+	local hum = Util.humanoid(player)
+	player:SetAttribute("DeathCause", cause or "")
+	if hum and hum.Health > 0 then
+		hum.Health = 0
+	end
+end
+
+local function onDied(player)
+	releaseRelations(player)
+	S.DrumService.dropFrom(player)
+	setAttr(player, "Dead", true)
+	setAttr(player, "Downed", false)
+	setAttr(player, "LanternOn", false)
+	setAttr(player, "Noise", 0)
+	local cause = player:GetAttribute("DeathCause") or ""
+	local text = player.DisplayName .. " нас барлаа."
+	if cause == "worm" then
+		text = player.DisplayName .. "-г олгой хорхой залгилаа."
+	elseif cause == "cold" then
+		text = player.DisplayName .. " хөлдөж нас барлаа."
+	end
+	S.Remotes.get("Notify"):FireAllClients(text, "danger")
+end
+
+---------------------------------------------------------------- дүр бэлдэх
+
+local function addBreath(char)
+	local head = char:WaitForChild("Head", 5)
+	if not head then
+		return
+	end
+	local att = Instance.new("Attachment")
+	att.Name = "BreathAttachment"
+	att.Position = Vector3.new(0, -0.2, -0.6)
+	att.Parent = head
+	local pe = Instance.new("ParticleEmitter")
+	pe.Name = "Breath"
+	pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	pe.Rate = 2
+	pe.Lifetime = NumberRange.new(0.8, 1.3)
+	pe.Speed = NumberRange.new(1.2, 2.2)
+	pe.SpreadAngle = Vector2.new(15, 15)
+	pe.EmissionDirection = Enum.NormalId.Front
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+	pe.Color = ColorSequence.new(Color3.fromRGB(235, 240, 245))
+	pe.LightInfluence = 1
+	pe.Parent = att
+end
+
+local function onCharacterAdded(player, char)
+	local hum = char:WaitForChild("Humanoid", 10)
+	local hrp = char:WaitForChild("HumanoidRootPart", 10)
+	if not hum or not hrp then
+		return
+	end
+	hum.WalkSpeed = Config.WalkSpeed
+	hum.BreakJointsOnDeath = false
+
+	local light = Instance.new("PointLight")
+	light.Name = "Lantern"
+	light.Range = 20
+	light.Brightness = 1.4
+	light.Color = Color3.fromRGB(255, 190, 120)
+	light.Shadows = true
+	light.Enabled = player:GetAttribute("LanternOn") == true
+	light.Parent = hrp
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "CarryPrompt"
+	prompt.ActionText = "Үүрэх"
+	prompt.ObjectText = player.DisplayName
+	prompt.HoldDuration = 0.6
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false
+	prompt.Parent = hrp
+	prompt.Triggered:Connect(function(who)
+		onCarryPrompt(player, who)
+	end)
+
+	hum.Died:Connect(function()
+		onDied(player)
+	end)
+
+	task.spawn(addBreath, char)
+end
+
+-- Тоглогчийг тодорхой байрлалд шинээр гаргана
+function PlayerService.spawn(player, cframe)
+	if not player.Parent then
+		return
+	end
+	releaseRelations(player)
+	defaults(player)
+	player:SetAttribute("DeathCause", "")
+	reviveProgress[player] = 0
+	local ok, err = pcall(function()
+		player:LoadCharacter()
+	end)
+	if not ok then
+		warn("[PlayerService] LoadCharacter: " .. tostring(err))
+		return
+	end
+	local char = player.Character
+	if char then
+		local hrp = char:WaitForChild("HumanoidRootPart", 10)
+		if hrp then
+			char:PivotTo(cframe)
+		end
+	end
+end
+
+function PlayerService.toggleLantern(player)
+	if not PlayerService.isActive(player) then
+		return
+	end
+	local on = not player:GetAttribute("LanternOn")
+	setAttr(player, "LanternOn", on)
+	local hrp = Util.hrp(player)
+	local light = hrp and hrp:FindFirstChild("Lantern")
+	if light then
+		light.Enabled = on
+	end
+end
+
+function PlayerService.setVoice(player, level)
+	if type(level) ~= "number" or level ~= level then
+		return
+	end
+	voice[player] = { level = math.clamp(level, 0, 1), time = os.clock() }
+end
+
+function PlayerService.addWarmth(player, amount)
+	local w = (player:GetAttribute("Warmth") or 0) + amount
+	setAttr(player, "Warmth", math.clamp(w, 0, Config.Warmth.Max))
+end
+
+---------------------------------------------------------------- тооцоо
+
+local function voiceNoise(player)
+	local v = voice[player]
+	if not v or os.clock() - v.time > 0.6 then
+		return 0
+	end
+	local N = Config.Noise
+	local t = (v.level - N.VoiceThreshold) / (N.VoiceFull - N.VoiceThreshold)
+	return math.clamp(t, 0, 1) * N.VoiceMax
+end
+
+local function tickPlayer(player, dt, night, mods)
+	local hrp = Util.hrp(player)
+	if not hrp then
+		return
+	end
+	local W, N = Config.Warmth, Config.Noise
+
+	if player:GetAttribute("Downed") then
+		setAttr(player, "Noise", 0)
+		-- гал/зуухны дэргэд сэргэнэ
+		if S.FireService.isReviveZone(hrp.Position) then
+			reviveProgress[player] = (reviveProgress[player] or 0) + dt
+			setAttr(player, "ReviveProgress", reviveProgress[player] / W.ReviveTime)
+			if reviveProgress[player] >= W.ReviveTime then
+				PlayerService.revive(player)
+			end
+		else
+			reviveProgress[player] = 0
+			setAttr(player, "ReviveProgress", 0)
+			if workspace:GetServerTimeNow() > (player:GetAttribute("DownedUntil") or 0) then
+				PlayerService.kill(player, "cold")
+			end
+		end
+		return
+	end
+
+	-- чимээ
+	local vel = hrp.AssemblyLinearVelocity
+	local speed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+	local onRock = Util.isSafeAt(hrp.Position)
+	setAttr(player, "OnRock", onRock)
+	local steps = 0
+	if speed > 16 then
+		steps = N.Sprint
+	elseif speed > 8 then
+		steps = N.Walk
+	elseif speed > 1 then
+		steps = N.Crouch
+	end
+	if onRock then
+		steps = 0
+	end
+	local noise = math.max(steps, voiceNoise(player))
+	if (player:GetAttribute("Carrying") or 0) ~= 0 and not onRock then
+		noise = noise + N.Carry
+	end
+	if S.WindService.isGust() then
+		noise = noise * N.GustMult
+	end
+	setAttr(player, "Noise", math.floor(noise + 0.5))
+
+	-- дулаан
+	if not night then
+		setAttr(player, "Warmth", W.Max)
+		return
+	end
+	local pos = hrp.Position
+	local gain = S.FireService.warmthGainAt(pos)
+	local drain = W.BaseDrain[math.clamp(S.State:GetAttribute("Night"), 1, 3)] * (mods.ColdMult or 1)
+	if S.WindService.isGust() then
+		drain = drain * W.GustDrainMult
+	end
+	if speed > 16 then
+		drain = drain * W.SprintDrainMult
+	end
+	local reduce = 0
+	if S.CamelService.nearCamel(pos, W.CamelRadius) then
+		reduce = reduce + W.CamelReduce
+	end
+	local friends = 0
+	for _, other in ipairs(PlayerService.activePlayers()) do
+		if other ~= player then
+			local ohrp = Util.hrp(other)
+			if ohrp and (ohrp.Position - pos).Magnitude < W.FriendRadius then
+				friends = friends + 1
+			end
+		end
+	end
+	reduce = reduce + math.min(friends, W.FriendMax) * W.FriendReduce
+	if player:GetAttribute("LanternOn") then
+		reduce = reduce + W.LanternReduce
+	end
+	local delta
+	if gain > 0 then
+		delta = gain
+	else
+		delta = -math.max(drain - reduce, 0.2)
+	end
+	delta = delta - S.ChotgorAI.drainAt(pos)
+	PlayerService.addWarmth(player, delta * dt)
+	if (player:GetAttribute("Warmth") or 0) <= 0 then
+		PlayerService.down(player, "cold")
+	end
+end
+
+function PlayerService.init(services)
+	S = services
+	Config = S.Config
+	Util = S.Util
+end
+
+function PlayerService.start()
+	local function onPlayerAdded(player)
+		defaults(player)
+		player.CharacterAdded:Connect(function(char)
+			onCharacterAdded(player, char)
+		end)
+		if S.State:GetAttribute("Phase") == "Lobby" then
+			PlayerService.spawn(player, S.MapBuilder.spawnCFrame(0, #Players:GetPlayers()))
+		else
+			-- тоглоом явагдаж байхад орсон бол дараагийн шөнийг хүлээнэ
+			setAttr(player, "Dead", true)
+			S.Remotes.get("Notify"):FireClient(player, "Тоглоом явагдаж байна. Дараагийн шөнө нэгдэнэ.", "info")
+		end
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, p in ipairs(Players:GetPlayers()) do
+		task.spawn(onPlayerAdded, p)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		releaseRelations(player)
+		S.DrumService.dropFrom(player)
+		voice[player] = nil
+		reviveProgress[player] = nil
+	end)
+
+	local acc = 0
+	while true do
+		local dt = task.wait(0.2)
+		acc = acc + dt
+		local night = S.GameManager.isNight()
+		local mods = S.GameManager.modifiers()
+		for _, player in ipairs(Players:GetPlayers()) do
+			local hum = Util.humanoid(player)
+			if hum and hum.Health > 0 and not player:GetAttribute("Dead") then
+				local ok, err = pcall(tickPlayer, player, dt, night, mods)
+				if not ok then
+					warn("[PlayerService] " .. tostring(err))
+				end
+			end
+		end
+	end
+end
+
+return PlayerService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000010"><Properties><string name="Name">ShagaiService</string><ProtectedString name="Source"><![CDATA[-- Шагай мэрэг: буудал дээр 4 шагай шидэж дараагийн шөнийг өөрчилнө.
+local ShagaiService = {}
+
+local S, Config, Util, Prophecy
+local rng = Random.new()
+local rolls = {} -- [campIndex] = тоо
+local actual = "Calm" -- дараагийн шөнө үнэхээр хэрэгжих зөн
+
+local function roll(player, campIndex)
+	local phase = S.State:GetAttribute("Phase")
+	if phase ~= "Camp" or not S.PlayerService.isActive(player) then
+		S.Remotes.get("Notify"):FireClient(player, "Шагайг зөвхөн буудалд хүрсний дараа шидэнэ.", "info")
+		return
+	end
+	-- зөвхөн одоогийн шөнийн буудал
+	if campIndex ~= S.State:GetAttribute("Night") then
+		return
+	end
+	local count = rolls[campIndex] or 0
+	if count >= 1 then
+		local cost = Config.Shagai.RerollCost
+		if (player:GetAttribute("Warmth") or 0) <= cost then
+			S.Remotes.get("Notify"):FireClient(player, "Дахин шидэхэд " .. cost .. " дулаан хэрэгтэй.", "warn")
+			return
+		end
+		S.PlayerService.addWarmth(player, -cost)
+	end
+	rolls[campIndex] = count + 1
+
+	local faces = {}
+	for i = 1, 4 do
+		faces[i] = Prophecy.Faces[rng:NextInteger(1, 4)]
+	end
+	local result = Prophecy.resolve(faces)
+	actual = result
+
+	-- алмас ойрхон бол худал зөн харуулж магадгүй
+	local shown = result
+	local lie = false
+	local night = S.State:GetAttribute("Night")
+	if night >= Config.Shagai.LieFromNight and rng:NextNumber() < Config.Shagai.LieChance then
+		local options = { "Horse", "Camel", "Sheep", "Goat", "Calm" }
+		repeat
+			shown = options[rng:NextInteger(1, #options)]
+		until shown ~= result
+		lie = true
+		-- худал зөнд харагдах шагайнууд гарчигтайгаа таарна
+		if shown == "Calm" then
+			faces = { "Horse", "Horse", "Sheep", "Sheep" }
+		else
+			local other
+			repeat
+				other = Prophecy.Faces[rng:NextInteger(1, 4)]
+			until other ~= shown
+			faces = { shown, other, shown, shown }
+		end
+	end
+	S.State:SetAttribute("Prophecy", shown)
+
+	local mat = S.MapBuilder.camps[campIndex].shagaiMat
+	Util.playSound(Config.Sounds.Shagai, mat, 0.8)
+	for _, p in ipairs(S.PlayerService.alivePlayers()) do
+		local hint = false
+		if lie and Util.hasRole(p, "Watchman") then
+			local hrp = Util.hrp(p)
+			if hrp and (hrp.Position - mat.Position).Magnitude < Config.Shagai.WatchHintRadius then
+				hint = true
+			end
+		end
+		S.Remotes.get("Shagai"):FireClient(p, faces, shown, hint, player.DisplayName)
+	end
+end
+
+-- Дараагийн шөнө эхлэхэд дуудна: жинхэнэ зөнг буцааж, шинэчилнэ
+function ShagaiService.consume()
+	local r = actual
+	actual = "Calm"
+	return r
+end
+
+function ShagaiService.reset()
+	rolls = {}
+	actual = "Calm"
+	S.State:SetAttribute("Prophecy", "Calm")
+end
+
+function ShagaiService.init(services)
+	S = services
+	Config = S.Config
+	Util = S.Util
+	Prophecy = S.Prophecy
+end
+
+function ShagaiService.start()
+	for i = 1, 2 do
+		local mat = S.MapBuilder.camps[i].shagaiMat
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "ShagaiPrompt"
+		prompt.ActionText = "Шагай шидэх"
+		prompt.ObjectText = "Маргаашийн зөн"
+		prompt.HoldDuration = 1
+		prompt.MaxActivationDistance = 8
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = mat
+		prompt.Triggered:Connect(function(player)
+			roll(player, i)
+		end)
+	end
+end
+
+return ShagaiService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000011"><Properties><string name="Name">WindService</string><ProtectedString name="Source"><![CDATA[-- Салхины мөчлөг: Тайван -> Ирж байна -> Шуурч байна -> Тайван
+local WindService = {}
+
+local S
+local state = "Calm"
+local calmMult = 1
+local running = false
+local rng = Random.new()
+
+function WindService.init(services)
+	S = services
+end
+
+function WindService.isGust()
+	return state == "Gust"
+end
+
+function WindService.getState()
+	return state
+end
+
+local function setState(s)
+	state = s
+	S.State:SetAttribute("Wind", s)
+end
+
+-- Морь зөн гарвал тайван үе богиносно
+function WindService.setCalmMult(m)
+	calmMult = m or 1
+end
+
+function WindService.setActive(active)
+	running = active
+	if not active then
+		setState("Calm")
+	end
+end
+
+function WindService.start()
+	local W = S.Config.Wind
+	while true do
+		if running then
+			setState("Calm")
+			local calm = rng:NextNumber(W.CalmMin, W.CalmMax) * calmMult
+			local t = 0
+			while t < calm and running do
+				t = t + task.wait(0.25)
+			end
+			if running then
+				setState("Warning")
+				task.wait(W.Warning)
+			end
+			if running then
+				setState("Gust")
+				local gust = rng:NextNumber(W.GustMin, W.GustMax)
+				t = 0
+				while t < gust and running do
+					t = t + task.wait(0.25)
+				end
+			end
+		else
+			task.wait(0.5)
+		end
+	end
+end
+
+return WindService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000012"><Properties><string name="Name">WormAI</string><ProtectedString name="Source"><![CDATA[-- Олгой хорхой: элсэн доор хөдөлж, чимээгээр ан хийнэ. Чулуун дээр гарч чадахгүй.
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local WormAI = {}
+
+local S, Config, Util
+local rng = Random.new()
+
+local state = "Off" -- Off, Wander, Hunt, Telegraph, Cooldown
+local pos = Vector3.new(0, 0, 0)
+local goal
+local goalSince = 0
+local lastHeard = 0
+local target -- сонссон эх үүсвэр
+local lockPos
+local stateUntil = 0
+local marker
+local mods = {}
+
+local function setState(s)
+	state = s
+	if marker then
+		marker:SetAttribute("State", s)
+	end
+end
+
+local function makeMarker()
+	local m = Util.part({
+		Name = "WormMarker",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.6, 10, 10),
+		Color = Color3.fromRGB(170, 135, 90),
+		Material = Enum.Material.Sand,
+		Transparency = 0.35,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+	})
+	local att = Instance.new("Attachment")
+	att.Parent = m
+	local dust = Instance.new("ParticleEmitter")
+	dust.Name = "Dust"
+	dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	dust.Color = ColorSequence.new(Color3.fromRGB(190, 155, 110))
+	dust.Rate = 12
+	dust.Lifetime = NumberRange.new(0.8, 1.5)
+	dust.Speed = NumberRange.new(2, 5)
+	dust.SpreadAngle = Vector2.new(60, 60)
+	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3) })
+	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1) })
+	dust.Parent = att
+	return m
+end
+
+local function placeMarker()
+	if marker and marker.Parent then
+		marker.CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	end
+end
+
+local function partyCenter()
+	local sum, n = Vector3.new(0, 0, 0), 0
+	for _, p in ipairs(S.PlayerService.activePlayers()) do
+		local hrp = Util.hrp(p)
+		if hrp then
+			sum = sum + hrp.Position
+			n = n + 1
+		end
+	end
+	if n == 0 then
+		return nil
+	end
+	return sum / n
+end
+
+local function clampToMap(p)
+	local h = Config.Map.HalfWidth - 12
+	return Vector3.new(math.clamp(p.X, -h, h), p.Y, math.clamp(p.Z, -130, 1390))
+end
+
+local function canBe(p)
+	return not Util.isSafeAt(p)
+end
+
+local function stepToward(g, speed, dt)
+	local diff = Util.flat(g - pos)
+	local dist = diff.Magnitude
+	if dist < 0.5 then
+		return true
+	end
+	local dir = diff.Unit
+	local step = math.min(speed * dt, dist)
+	for _, ang in ipairs({ 0, 35, -35, 70, -70, 110, -110 }) do
+		local d = CFrame.Angles(0, math.rad(ang), 0) * dir
+		local np = clampToMap(pos + d * step)
+		if canBe(np + d * 3) then
+			pos = Util.ground(np)
+			return false
+		end
+	end
+	return false -- бүх зүг чулуу: хүлээнэ
+end
+
+local function pickWanderGoal()
+	local c = partyCenter() or pos
+	for _ = 1, 8 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = rng:NextNumber(45, 90)
+		local g = clampToMap(c + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r))
+		if canBe(g) then
+			goal = Util.ground(g)
+			goalSince = os.clock()
+			return
+		end
+	end
+	goal = pos
+	goalSince = os.clock()
+end
+
+local function sourceOnRock(src)
+	if src.kind == "player" then
+		return src.player:GetAttribute("OnRock") == true
+	end
+	return Util.isSafeAt(src.pos)
+end
+
+local function listen()
+	local W = Config.Worm
+	local best, bestScore = nil, 0
+	for _, src in ipairs(S.NoiseService.getSources()) do
+		if not sourceOnRock(src) then
+			local d = Util.flatDist(src.pos, pos)
+			if d < W.HearRange then
+				local perceived = src.level * (1 - d / W.HearRange)
+				if perceived >= W.HearThreshold and perceived > bestScore then
+					best, bestScore = src, perceived
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function emergeVisual(at)
+	local folder = Instance.new("Model")
+	folder.Name = "WormBody"
+	local parts = {}
+	local sizes = { 8, 7.4, 6.8, 6.2, 5.6, 5 }
+	for i, s in ipairs(sizes) do
+		local seg = Util.part({
+			Name = "Segment",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(s, s, s),
+			Position = at + Vector3.new(0, -34 + i * 4.5, 0),
+			Color = Color3.fromRGB(125 - i * 4, 78, 66),
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = folder,
+		})
+		table.insert(parts, seg)
+	end
+	local mouth = Util.part({
+		Name = "Mouth",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(3.6, 3.6, 3.6),
+		Position = at + Vector3.new(0, -34 + 6 * 4.5 + 2, 0),
+		Color = Color3.fromRGB(40, 0, 0),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = folder,
+	})
+	table.insert(parts, mouth)
+	folder.Parent = Workspace
+
+	-- элсний дэлбэрэлт
+	local burst = Util.part({
+		Name = "SandBurst",
+		Size = Vector3.new(1, 1, 1),
+		Position = at,
+		Transparency = 1,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = Workspace,
+	})
+	local pe = Instance.new("ParticleEmitter")
+	pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	pe.Color = ColorSequence.new(Color3.fromRGB(195, 160, 110))
+	pe.Rate = 0
+	pe.Speed = NumberRange.new(15, 30)
+	pe.SpreadAngle = Vector2.new(80, 80)
+	pe.Lifetime = NumberRange.new(1, 2)
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 6) })
+	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	pe.Acceleration = Vector3.new(0, -20, 0)
+	pe.Parent = burst
+	pe:Emit(70)
+	Util.playSound(Config.Sounds.WormEmerge, burst, 1)
+
+	local up = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	for _, p in ipairs(parts) do
+		TweenService:Create(p, up, { CFrame = p.CFrame + Vector3.new(0, 30, 0) }):Play()
+	end
+	task.delay(1.4, function()
+		local down = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		for _, p in ipairs(parts) do
+			TweenService:Create(p, down, { CFrame = p.CFrame - Vector3.new(0, 34, 0) }):Play()
+		end
+		task.wait(0.7)
+		folder:Destroy()
+		task.wait(2)
+		burst:Destroy()
+	end)
+end
+
+local function emerge(at)
+	emergeVisual(at)
+	local R = Config.Worm.KillRadius
+	for _, p in ipairs(S.PlayerService.alivePlayers()) do
+		local hrp = Util.hrp(p)
+		if hrp and Util.flatDist(hrp.Position, at) < R and not p:GetAttribute("OnRock") and not Util.isSafeAt(hrp.Position) then
+			S.Remotes.get("Jumpscare"):FireClient(p, "worm")
+			S.PlayerService.kill(p, "worm")
+		end
+	end
+	for _, camel in ipairs(S.CamelService.list()) do
+		if Util.flatDist(camel.position, at) < R + 2 and not Util.isSafeAt(camel.position) then
+			S.CamelService.kill(camel, "worm")
+		end
+	end
+end
+
+local function targetPos(src)
+	if not src then
+		return nil
+	end
+	if src.kind == "player" then
+		local hrp = Util.hrp(src.player)
+		return hrp and hrp.Position
+	elseif src.kind == "camel" then
+		return src.camel.position
+	end
+	return src.pos
+end
+
+local function tick(dt)
+	if state == "Off" then
+		return
+	end
+	local W = Config.Worm
+	local now = os.clock()
+
+	if state == "Telegraph" then
+		-- газар чичирч байна: зугтах боломж
+		pos = pos:Lerp(lockPos, math.min(1, dt * 4))
+		placeMarker()
+		if now >= stateUntil then
+			emerge(lockPos)
+			setState("Cooldown")
+			stateUntil = now + W.Cooldown
+		end
+		return
+	end
+
+	if state == "Cooldown" then
+		if now >= stateUntil then
+			local a = rng:NextNumber(0, math.pi * 2)
+			local np = clampToMap(pos + Vector3.new(math.cos(a) * 25, 0, math.sin(a) * 25))
+			if canBe(np) then
+				pos = Util.ground(np)
+			end
+			target = nil
+			pickWanderGoal()
+			setState("Wander")
+		end
+		placeMarker()
+		return
+	end
+
+	local heard = listen()
+	if heard then
+		if state == "Wander" and mods.WormVision then
+			S.Remotes.get("WormVision"):FireAllClients(pos)
+		end
+		target = heard
+		goal = heard.pos
+		lastHeard = now
+		if state ~= "Hunt" then
+			setState("Hunt")
+		end
+	end
+
+	if state == "Hunt" then
+		local tp = targetPos(target)
+		if tp and now - lastHeard < W.MemoryTime then
+			goal = tp
+		end
+		stepToward(goal, W.Speed, dt)
+		-- дайрах
+		if tp then
+			local onRock = sourceOnRock({ kind = target.kind, player = target.player, pos = tp })
+			local close = Util.flatDist(tp, pos) < W.LungeDistance
+			if target.kind == "event" then
+				close = Util.flatDist(tp, pos) < 4
+			end
+			if close and not onRock then
+				lockPos = Util.ground(tp)
+				setState("Telegraph")
+				stateUntil = now + W.TelegraphTime
+				Util.playSound(Config.Sounds.WormRumble, marker, 1)
+				placeMarker()
+				return
+			end
+		end
+		if now - lastHeard > W.MemoryTime and Util.flatDist(goal, pos) < 3 then
+			target = nil
+			pickWanderGoal()
+			setState("Wander")
+		end
+	elseif state == "Wander" then
+		if not goal or now - goalSince > 10 or stepToward(goal, W.WanderSpeed, dt) then
+			pickWanderGoal()
+		end
+	end
+	placeMarker()
+end
+
+function WormAI.begin(night, modifiers)
+	mods = modifiers or {}
+	local c = partyCenter() or S.MapBuilder.camps[math.max(night - 1, 0)].center
+	-- урд талд, маршрут дээр эхэлнэ
+	local start = clampToMap(c + Vector3.new(rng:NextNumber(-60, 60), 0, Config.Worm.StartDistance))
+	pos = Util.ground(start)
+	target = nil
+	pickWanderGoal()
+	marker.Parent = Workspace
+	setState("Wander")
+	placeMarker()
+end
+
+function WormAI.stop()
+	setState("Off")
+	target = nil
+	if marker then
+		marker.Parent = nil
+	end
+end
+
+function WormAI.revealables()
+	if state ~= "Off" and marker and marker.Parent then
+		return { marker }
+	end
+	return {}
+end
+
+function WormAI.position()
+	return pos, state
+end
+
+function WormAI.init(services)
+	S = services
+	Config = S.Config
+	Util = S.Util
+	marker = makeMarker()
+end
+
+function WormAI.start()
+	while true do
+		local dt = task.wait(0.1)
+		local ok, err = pcall(tick, dt)
+		if not ok then
+			warn("[WormAI] " .. tostring(err))
+		end
+	end
+end
+
+return WormAI
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000020"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000001F"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000001A"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Говийн Цуваа: клиент эхлүүлэгч.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+
+local player = Players.LocalPlayer
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+
+local ctx = {
+	Config = require(Shared:WaitForChild("Config")),
+	Util = require(Shared:WaitForChild("Util")),
+	Remotes = require(Shared:WaitForChild("Remotes")),
+	Prophecy = require(Shared:WaitForChild("Prophecy")),
+	State = ReplicatedStorage:WaitForChild("GameState"),
+	UI = require(script:WaitForChild("UI")),
+}
+
+pcall(function()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+end)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "GobiHUD"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = player:WaitForChild("PlayerGui")
+ctx.gui = gui
+
+local modules = { "HUD", "Panels", "Effects", "Input", "Voice" }
+for _, name in ipairs(modules) do
+	local mod = require(script:WaitForChild(name))
+	local ok, err = pcall(mod.init, ctx)
+	if not ok then
+		warn("[Говийн Цуваа] " .. name .. " ачаалж чадсангүй: " .. tostring(err))
+	end
+end
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX00000014"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[-- Дэлгэцийн эффект: хүйтний хүрээ, өнгө, хорхойн чичрэл, элсэн шуурга,
+-- тодруулалт, хөтчийн тэмдэг, хорхойн зөн, айлгах дэлгэц, үхсэн үед ажиглах камер.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Effects = {}
+
+local C, UI
+local player = Players.LocalPlayer
+local camera = Workspace.CurrentCamera
+local frost = {}
+local cc
+local sandPart, sandEmitter
+local rumble
+local shake = 0
+local jumpscareGui
+
+---------------------------------------------------------------- хүйтэн
+
+local function buildFrost(gui)
+	local holder = UI.make("Frame", {
+		Name = "Frost",
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundTransparency = 1,
+		ZIndex = 0,
+		Parent = gui,
+	})
+	local dirs = {
+		{ UDim2.new(1, 0, 0.35, 0), UDim2.new(0, 0, 0, 0), 90 },
+		{ UDim2.new(1, 0, 0.35, 0), UDim2.new(0, 0, 0.65, 0), -90 },
+		{ UDim2.new(0.3, 0, 1, 0), UDim2.new(0, 0, 0, 0), 0 },
+		{ UDim2.new(0.3, 0, 1, 0), UDim2.new(0.7, 0, 0, 0), 180 },
+	}
+	for _, d in ipairs(dirs) do
+		local f = UI.make("Frame", {
+			Size = d[1],
+			Position = d[2],
+			BackgroundColor3 = Color3.fromRGB(200, 225, 255),
+			BackgroundTransparency = 0,
+			Parent = holder,
+		})
+		UI.make("UIGradient", {
+			Rotation = d[3],
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.1),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Parent = f,
+		})
+		table.insert(frost, f)
+	end
+	return holder
+end
+
+---------------------------------------------------------------- айлгах дэлгэц
+
+local function playLocal(id)
+	if id and id ~= "" then
+		local snd = Instance.new("Sound")
+		snd.SoundId = id
+		snd.Volume = 1
+		snd.Parent = Workspace.CurrentCamera
+		snd:Play()
+		snd.Ended:Connect(function()
+			snd:Destroy()
+		end)
+	end
+end
+
+local function jumpscare(kind)
+	local f = jumpscareGui
+	f.Visible = true
+	f.BackgroundTransparency = 0
+	local eyes = f:FindFirstChild("Eyes")
+	local color = Color3.fromRGB(255, 40, 30)
+	if kind == "almas" or kind == "fake" then
+		color = Color3.fromRGB(255, 220, 150)
+	elseif kind == "worm" then
+		color = Color3.fromRGB(120, 0, 0)
+	end
+	for _, e in ipairs(eyes:GetChildren()) do
+		if e:IsA("Frame") then
+			e.BackgroundColor3 = color
+		end
+	end
+	local word = f:FindFirstChild("Word")
+	word.Text = (kind == "fake") and "ЭНЭ ЧИНИЙ НАЙЗ БИШ" or ""
+	playLocal(C.Config.Sounds.Jumpscare)
+	shake = 3
+	task.delay(0.9, function()
+		TweenService:Create(f, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
+		task.wait(0.6)
+		f.Visible = false
+	end)
+end
+
+local function buildJumpscare(fullGui)
+	local f = UI.make("Frame", {
+		Name = "Jumpscare",
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+		Visible = false,
+		ZIndex = 50,
+		Parent = fullGui,
+	})
+	local eyes = UI.make("Frame", {
+		Name = "Eyes",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.42, 0),
+		Size = UDim2.new(0, 360, 0, 90),
+		BackgroundTransparency = 1,
+		ZIndex = 51,
+		Parent = f,
+	})
+	for i = 0, 1 do
+		UI.make("Frame", {
+			Position = UDim2.new(i * 0.62, 0, 0, 0),
+			Size = UDim2.new(0.38, 0, 1, 0),
+			BackgroundColor3 = Color3.fromRGB(255, 40, 30),
+			ZIndex = 52,
+			Parent = eyes,
+		}, { UI.corner(60) })
+	end
+	UI.make("TextLabel", {
+		Name = "Word",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.62, 0),
+		Size = UDim2.new(0.9, 0, 0, 60),
+		Font = UI.FontBold,
+		TextSize = 46,
+		TextColor3 = Color3.fromRGB(230, 220, 200),
+		Text = "",
+		ZIndex = 52,
+		Parent = f,
+	})
+	jumpscareGui = f
+end
+
+---------------------------------------------------------------- тодруулалт, тэмдэг
+
+local function reveal(list, duration)
+	for _, inst in ipairs(list or {}) do
+		if typeof(inst) == "Instance" and inst.Parent then
+			local h = Instance.new("Highlight")
+			h.FillColor = Color3.fromRGB(255, 60, 40)
+			h.FillTransparency = 0.5
+			h.OutlineColor = Color3.fromRGB(255, 220, 200)
+			h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			h.Adornee = inst
+			h.Parent = inst
+			task.delay(duration or 6, function()
+				h:Destroy()
+			end)
+		end
+	end
+	-- богино zoom
+	local fov = camera.FieldOfView
+	if C.Util.hasRole(player, "Watchman") then
+		TweenService:Create(camera, TweenInfo.new(0.25), { FieldOfView = 45 }):Play()
+		task.delay(1.2, function()
+			TweenService:Create(camera, TweenInfo.new(0.4), { FieldOfView = fov }):Play()
+		end)
+	end
+end
+
+local function marker(pos, duration, color, text)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Shape = Enum.PartType.Cylinder
+	p.Size = Vector3.new(60, 1.2, 1.2)
+	p.CFrame = CFrame.new(pos + Vector3.new(0, 30, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	p.Material = Enum.Material.Neon
+	p.Color = color
+	p.Transparency = 0.35
+	p.Parent = Workspace
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.new(0, 200, 0, 40)
+	bb.StudsOffset = Vector3.new(0, 4, 0)
+	bb.AlwaysOnTop = true
+	bb.Adornee = p
+	bb.Parent = p
+	UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 1, 0),
+		Font = UI.FontBold,
+		TextSize = 22,
+		TextColor3 = color,
+		TextStrokeTransparency = 0.3,
+		Text = text,
+		Parent = bb,
+	})
+	task.delay(duration, function()
+		p:Destroy()
+	end)
+end
+
+---------------------------------------------------------------- ажиглах камер
+
+Effects.spectating = nil
+local function aliveOthers()
+	local list = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= player and not p:GetAttribute("Dead") then
+			local hum = C.Util.humanoid(p)
+			if hum and hum.Health > 0 then
+				table.insert(list, p)
+			end
+		end
+	end
+	return list
+end
+
+local function nextSpectate()
+	local list = aliveOthers()
+	if #list == 0 then
+		Effects.spectating = nil
+		return
+	end
+	local idx = 1
+	for i, p in ipairs(list) do
+		if p == Effects.spectating then
+			idx = i % #list + 1
+		end
+	end
+	Effects.spectating = list[idx]
+end
+
+---------------------------------------------------------------- шинэчлэл
+
+local function update(dt)
+	local phase = C.State:GetAttribute("Phase")
+	local inNight = phase == "Travel" or phase == "Camp"
+
+	-- хүйтэн
+	local warmth = player:GetAttribute("Warmth") or 100
+	local cold = 0
+	if inNight then
+		cold = math.clamp(1 - warmth / 60, 0, 1)
+	end
+	if player:GetAttribute("Downed") then
+		cold = 1
+	end
+	for _, f in ipairs(frost) do
+		f.BackgroundTransparency = 1 - cold * 0.75
+	end
+	cc.Saturation = -0.6 * cold
+	cc.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(190, 215, 255), cold)
+
+	-- хорхойн чичрэл
+	local wormShake = 0
+	local wm = Workspace:FindFirstChild("WormMarker")
+	local hrp = C.Util.hrp(player)
+	if wm and hrp then
+		local d = C.Util.flatDist(wm.Position, hrp.Position)
+		local st = wm:GetAttribute("State")
+		local range = (st == "Hunt") and 70 or 45
+		wormShake = math.clamp(1 - d / range, 0, 1) * 0.5
+		if st == "Telegraph" and d < 30 then
+			wormShake = 2
+		end
+	end
+	shake = math.max(shake - dt * 3, wormShake)
+	if rumble then
+		rumble.Volume = math.clamp(wormShake, 0, 1)
+	end
+
+	-- элсэн шуурга
+	local gust = C.State:GetAttribute("Wind") == "Gust" and inNight
+	if sandEmitter then
+		sandEmitter.Enabled = gust
+		sandPart.CFrame = camera.CFrame * CFrame.new(0, 0, -10)
+	end
+
+	-- үхсэн үед ажиглах
+	local dead = player:GetAttribute("Dead") == true and inNight
+	C.spectating = Effects.spectating
+	if dead then
+		if not Effects.spectating or Effects.spectating:GetAttribute("Dead") or not Effects.spectating.Parent then
+			nextSpectate()
+		end
+		local hum = C.Util.humanoid(Effects.spectating)
+		if hum then
+			camera.CameraSubject = hum
+		end
+	elseif Effects.spectating then
+		Effects.spectating = nil
+		local myHum = C.Util.humanoid(player)
+		if myHum then
+			camera.CameraSubject = myHum
+		end
+	end
+end
+
+function Effects.init(ctx)
+	C = ctx
+	UI = ctx.UI
+
+	cc = Instance.new("ColorCorrectionEffect")
+	cc.Name = "GobiCold"
+	cc.Parent = Lighting
+
+	buildFrost(ctx.gui)
+	local fullGui = player:WaitForChild("PlayerGui"):WaitForChild("GobiOverlay")
+	buildJumpscare(fullGui)
+
+	-- элсэн шуурганы бөөм
+	sandPart = Instance.new("Part")
+	sandPart.Name = "SandStorm"
+	sandPart.Anchored = true
+	sandPart.CanCollide = false
+	sandPart.CanQuery = false
+	sandPart.CanTouch = false
+	sandPart.Transparency = 1
+	sandPart.Size = Vector3.new(60, 30, 4)
+	sandPart.Parent = Workspace
+	sandEmitter = Instance.new("ParticleEmitter")
+	sandEmitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	sandEmitter.Color = ColorSequence.new(Color3.fromRGB(200, 165, 115))
+	sandEmitter.Rate = 120
+	sandEmitter.Lifetime = NumberRange.new(1, 2)
+	sandEmitter.Speed = NumberRange.new(30, 45)
+	sandEmitter.EmissionDirection = Enum.NormalId.Right
+	sandEmitter.SpreadAngle = Vector2.new(15, 15)
+	sandEmitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 8) })
+	sandEmitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) })
+	sandEmitter.Enabled = false
+	sandEmitter.Parent = sandPart
+
+	if C.Config.Sounds.WormRumble ~= "" then
+		rumble = Instance.new("Sound")
+		rumble.SoundId = C.Config.Sounds.WormRumble
+		rumble.Looped = true
+		rumble.Volume = 0
+		rumble.Parent = Workspace.CurrentCamera
+		rumble:Play()
+	end
+	if C.Config.Sounds.Ambience ~= "" then
+		local amb = Instance.new("Sound")
+		amb.SoundId = C.Config.Sounds.Ambience
+		amb.Looped = true
+		amb.Volume = 0.4
+		amb.Parent = Workspace.CurrentCamera
+		amb:Play()
+	end
+
+	C.Remotes.get("Reveal").OnClientEvent:Connect(reveal)
+	C.Remotes.get("Ping").OnClientEvent:Connect(function(pos, duration, who)
+		marker(pos, duration or 8, Color3.fromRGB(90, 170, 255), "Хөтч: энд!")
+	end)
+	C.Remotes.get("WormVision").OnClientEvent:Connect(function(pos)
+		marker(pos, 3, Color3.fromRGB(255, 50, 40), "ХОРХОЙ")
+	end)
+	C.Remotes.get("Jumpscare").OnClientEvent:Connect(jumpscare)
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		if player:GetAttribute("Dead") and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			nextSpectate()
+		end
+	end)
+
+	RunService.Heartbeat:Connect(update)
+	-- камер чичрэл: камер шинэчлэгдсэний дараа
+	RunService:BindToRenderStep("GobiShake", Enum.RenderPriority.Camera.Value + 1, function()
+		if shake > 0.01 then
+			local s = shake * 0.02
+			camera.CFrame = camera.CFrame * CFrame.Angles(
+				(math.random() - 0.5) * s,
+				(math.random() - 0.5) * s,
+				(math.random() - 0.5) * s * 0.5
+			)
+		end
+	end)
+end
+
+return Effects
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000015"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- Байнгын HUD: шөнө/цаг, луужин, салхи, түлээ, зөн, дулаан, чимээ, үүрэг.
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local HUD = {}
+
+local C, UI
+local player = Players.LocalPlayer
+local refs = {}
+
+local PHASE_NAMES = {
+	Lobby = "Лобби",
+	Intro = "Шөнө эхэлж байна",
+	Travel = "Аялал",
+	Camp = "Буудал",
+	Day = "Үүр цайлаа",
+	Win = "Ялалт",
+	Fail = "Цуваа сүйрлээ",
+}
+
+local WIND = {
+	Calm = { "Салхи: тайван", Color3.fromRGB(170, 160, 145) },
+	Warning = { "Салхи: ирж байна...", Color3.fromRGB(240, 180, 60) },
+	Gust = { "САЛХИ ШУУРЧ БАЙНА", Color3.fromRGB(110, 210, 130) },
+}
+
+local function bar(parent, name, y, color, labelText)
+	local holder = UI.make("Frame", {
+		Name = name,
+		Size = UDim2.new(1, 0, 0, 30),
+		Position = UDim2.new(0, 0, 0, y),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	local label = UI.make("TextLabel", {
+		Name = "Label",
+		Size = UDim2.new(1, 0, 0, 16),
+		Text = labelText,
+		TextSize = 16,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = UI.Colors.Muted,
+		Parent = holder,
+	})
+	local back = UI.make("Frame", {
+		Name = "Back",
+		Size = UDim2.new(1, 0, 0, 10),
+		Position = UDim2.new(0, 0, 0, 18),
+		BackgroundColor3 = Color3.fromRGB(40, 38, 44),
+		Parent = holder,
+	}, { UI.corner(5) })
+	local fill = UI.make("Frame", {
+		Name = "Fill",
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundColor3 = color,
+		Parent = back,
+	}, { UI.corner(5) })
+	return { holder = holder, label = label, fill = fill }
+end
+
+function HUD.init(ctx)
+	C = ctx
+	UI = ctx.UI
+	local gui = ctx.gui
+
+	-- дээд төв
+	local top = UI.panel({
+		Name = "Top",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 8),
+		Size = UDim2.new(0, 300, 0, 74),
+		Parent = gui,
+	})
+	refs.night = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 24),
+		Position = UDim2.new(0, 0, 0, 6),
+		Font = UI.FontBold,
+		TextSize = 20,
+		Text = "",
+		Parent = top,
+	})
+	refs.timer = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22),
+		Position = UDim2.new(0, 0, 0, 28),
+		TextSize = 22,
+		Font = UI.FontBold,
+		TextColor3 = UI.Colors.Sand,
+		Text = "",
+		Parent = top,
+	})
+	refs.compass = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 18),
+		Position = UDim2.new(0, 0, 0, 52),
+		TextSize = 16,
+		TextColor3 = UI.Colors.Muted,
+		Text = "",
+		Parent = top,
+	})
+	refs.arrow = UI.make("TextLabel", {
+		Name = "Arrow",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, 112),
+		Size = UDim2.new(0, 44, 0, 44),
+		Text = "▲",
+		TextSize = 40,
+		Font = UI.FontBold,
+		TextColor3 = UI.Colors.Sand,
+		TextStrokeTransparency = 0.5,
+		Visible = false,
+		Parent = gui,
+	})
+
+	-- баруун дээд
+	local right = UI.panel({
+		Name = "Right",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 8),
+		Size = UDim2.new(0, 230, 0, 80),
+		Parent = gui,
+	}, { UI.padding(8) })
+	UI.make("UIListLayout", { Padding = UDim.new(0, 2), Parent = right })
+	refs.wind = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = right })
+	refs.wood = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = right })
+	refs.prophecy = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = UI.Colors.Sand, Text = "", Parent = right })
+
+	-- зүүн доод
+	local left = UI.panel({
+		Name = "Vitals",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 1, -10),
+		Size = UDim2.new(0, 260, 0, 104),
+		Parent = gui,
+	}, { UI.padding(10) })
+	refs.warmth = bar(left, "Warmth", 0, UI.Colors.Warm, "Дулаан")
+	refs.noise = bar(left, "Noise", 34, UI.Colors.Sand, "Чимээ")
+	refs.rock = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 18),
+		Position = UDim2.new(0, 0, 0, 68),
+		TextSize = 15,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = UI.Colors.Good,
+		Text = "",
+		Parent = left,
+	})
+
+	-- баруун доод: үүрэг
+	refs.role = UI.panel({
+		Name = "Role",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -10, 1, -10),
+		Size = UDim2.new(0, 260, 0, 120),
+		Parent = gui,
+	}, { UI.padding(10) })
+	refs.roleText = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 1, 0),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		TextWrapped = true,
+		RichText = true,
+		TextSize = 16,
+		Text = "",
+		Parent = refs.role,
+	})
+
+	RunService.RenderStepped:Connect(HUD.update)
+end
+
+local function roleText()
+	local Config = C.Config
+	local lines = {}
+	local roles = player:GetAttribute("Roles") or ""
+	local names = {}
+	for _, key in ipairs(Config.RoleOrder) do
+		if C.Util.hasRole(player, key) then
+			table.insert(names, Config.Roles[key].Name)
+		end
+	end
+	if roles == "" then
+		table.insert(lines, "<b>Үүрэггүй</b>")
+	else
+		table.insert(lines, "<b>" .. table.concat(names, " + ") .. "</b>")
+	end
+	table.insert(lines, "Shift гүйх · C мөлхөх · L дэнлүү")
+	if C.Util.hasRole(player, "Navigator") then
+		table.insert(lines, "G: газар тэмдэглэх")
+	end
+	if C.Util.hasRole(player, "CamelDriver") then
+		table.insert(lines, "K: тэмээ сөгдүүлэх")
+	end
+	if C.Util.hasRole(player, "Watchman") then
+		local readyAt = player:GetAttribute("WatchReadyAt") or 0
+		local left = readyAt - workspace:GetServerTimeNow()
+		if left > 0 then
+			table.insert(lines, "B: ажиглах (" .. math.ceil(left) .. "с)")
+		else
+			table.insert(lines, "B: ажиглах (бэлэн)")
+		end
+	end
+	local char = player.Character
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	local drum = (char and char:FindFirstChild("Хэнгэрэг")) or (backpack and backpack:FindFirstChild("Хэнгэрэг"))
+	if drum then
+		local left = (drum:GetAttribute("ReadyAt") or 0) - workspace:GetServerTimeNow()
+		if left > 0 then
+			table.insert(lines, "Хэнгэрэг: " .. math.ceil(left) .. "с")
+		else
+			table.insert(lines, "Хэнгэрэг: бэлэн (товшиж цохи)")
+		end
+	end
+	return table.concat(lines, "\n")
+end
+
+function HUD.update()
+	local State, Config = C.State, C.Config
+	local phase = State:GetAttribute("Phase") or "Lobby"
+	local night = State:GetAttribute("Night") or 0
+	local inGame = phase ~= "Lobby"
+
+	if night > 0 then
+		refs.night.Text = night .. "-р шөнө · " .. (PHASE_NAMES[phase] or phase)
+	else
+		refs.night.Text = PHASE_NAMES[phase] or phase
+	end
+	if phase == "Travel" or phase == "Camp" then
+		refs.timer.Text = "Үүр цайх хүртэл " .. C.Util.formatTime(State:GetAttribute("TimeLeft") or 0)
+	else
+		refs.timer.Text = ""
+	end
+
+	-- луужин
+	local hrp = C.Util.hrp(player)
+	local isNav = C.Util.hasRole(player, "Navigator")
+	refs.arrow.Visible = false
+	if (phase == "Travel" or phase == "Camp") and hrp then
+		local obj = State:GetAttribute("Objective")
+		local dist = C.Util.flatDist(obj, hrp.Position)
+		if isNav then
+			local cam = workspace.CurrentCamera
+			local look = C.Util.flat(cam.CFrame.LookVector)
+			local to = C.Util.flat(obj - hrp.Position)
+			if look.Magnitude > 0.01 and to.Magnitude > 0.01 then
+				look, to = look.Unit, to.Unit
+				local angle = math.atan2(look.X * to.Z - look.Z * to.X, look.X * to.X + look.Z * to.Z)
+				refs.arrow.Rotation = math.deg(angle)
+				refs.arrow.Visible = true
+			end
+			local where = (night == 3) and "Цагаан хийд" or "Буудал"
+			refs.compass.Text = where .. ": " .. math.floor(dist) .. " алхам"
+		else
+			refs.compass.Text = "Хөтчийг дага · овоонуудыг ажигла"
+		end
+	else
+		refs.compass.Text = ""
+	end
+
+	-- баруун дээд
+	local wind = WIND[State:GetAttribute("Wind") or "Calm"] or WIND.Calm
+	refs.wind.Text = inGame and wind[1] or ""
+	refs.wind.TextColor3 = wind[2]
+	refs.wood.Text = inGame and ("Түлээ: " .. (State:GetAttribute("Firewood") or 0)) or ""
+	local key = State:GetAttribute("Prophecy") or "Calm"
+	local res = C.Prophecy.Results[key]
+	refs.prophecy.Text = (inGame and res) and ("Зөн: " .. res.Title) or ""
+
+	-- дулаан, чимээ
+	local warmth = player:GetAttribute("Warmth") or 100
+	refs.warmth.fill.Size = UDim2.new(math.clamp(warmth / Config.Warmth.Max, 0, 1), 0, 1, 0)
+	refs.warmth.fill.BackgroundColor3 = UI.Colors.Cold:Lerp(UI.Colors.Warm, math.clamp(warmth / 100, 0, 1))
+	refs.warmth.label.Text = "Дулаан " .. math.floor(warmth)
+	local noise = player:GetAttribute("Noise") or 0
+	refs.noise.fill.Size = UDim2.new(math.clamp(noise / 100, 0, 1), 0, 1, 0)
+	refs.noise.fill.BackgroundColor3 = UI.Colors.Good:Lerp(UI.Colors.Danger, math.clamp(noise / 70, 0, 1))
+	local noiseWord = "чимээгүй"
+	if noise >= 50 then
+		noiseWord = "МАШ ЧАНГА"
+	elseif noise >= 18 then
+		noiseWord = "сонсогдож байна"
+	elseif noise > 0 then
+		noiseWord = "намуухан"
+	end
+	refs.noise.label.Text = "Чимээ: " .. noiseWord
+	if player:GetAttribute("OnRock") and inGame then
+		refs.rock.Text = "Чулуун дээр: хорхой чамайг сонсохгүй"
+	elseif State:GetAttribute("Wind") == "Gust" and inGame then
+		refs.rock.Text = "Салхи чимээг чинь дарж байна"
+		refs.rock.TextColor3 = UI.Colors.Good
+	else
+		refs.rock.Text = ""
+	end
+
+	refs.roleText.Text = roleText()
+end
+
+return HUD
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000016"><Properties><string name="Name">Input</string><ProtectedString name="Source"><![CDATA[-- Удирдлага: гүйх, мөлхөх, дэнлүү, ажиглах, тэмдэглэх, тэмээ сөгдүүлэх.
+-- ContextActionService ашигласан тул утсан дээр товч автоматаар гарна.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ContextActionService = game:GetService("ContextActionService")
+local CollectionService = game:GetService("CollectionService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Input = {}
+
+local C
+local player = Players.LocalPlayer
+local sprintHeld = false
+local crouchHeld = false
+local wasDowned = false
+
+local function action(name, arg)
+	C.Remotes.get("Action"):FireServer(name, arg)
+end
+
+local function pingPosition()
+	local camera = Workspace.CurrentCamera
+	local x, y
+	if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
+		x, y = camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2
+	else
+		local m = UserInputService:GetMouseLocation()
+		x, y = m.X, m.Y
+	end
+	local ray = camera:ViewportPointToRay(x, y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { player.Character }
+	local hit = Workspace:Raycast(ray.Origin, ray.Direction * 500, params)
+	if hit then
+		return hit.Position
+	end
+	return nil
+end
+
+local function bind()
+	local function hold(setter)
+		return function(_, state)
+			if state == Enum.UserInputState.Begin then
+				setter(true)
+			elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+				setter(false)
+			end
+			return Enum.ContextActionResult.Pass
+		end
+	end
+	local function press(fn)
+		return function(_, state)
+			if state == Enum.UserInputState.Begin then
+				fn()
+			end
+			return Enum.ContextActionResult.Pass
+		end
+	end
+
+	ContextActionService:BindAction("GobiSprint", hold(function(v)
+		sprintHeld = v
+	end), true, Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift, Enum.KeyCode.ButtonL3)
+	ContextActionService:BindAction("GobiCrouch", hold(function(v)
+		crouchHeld = v
+	end), true, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonR3)
+	ContextActionService:BindAction("GobiLantern", press(function()
+		action("Lantern")
+	end), true, Enum.KeyCode.L, Enum.KeyCode.DPadUp)
+	ContextActionService:BindAction("GobiWatch", press(function()
+		action("Watch")
+	end), true, Enum.KeyCode.B, Enum.KeyCode.DPadLeft)
+	ContextActionService:BindAction("GobiPing", press(function()
+		local pos = pingPosition()
+		if pos then
+			action("Ping", pos)
+		end
+	end), true, Enum.KeyCode.G, Enum.KeyCode.DPadRight)
+	ContextActionService:BindAction("GobiKneel", press(function()
+		action("Kneel")
+	end), true, Enum.KeyCode.K, Enum.KeyCode.DPadDown)
+
+	ContextActionService:SetTitle("GobiSprint", "Гүйх")
+	ContextActionService:SetTitle("GobiCrouch", "Мөлхөх")
+	ContextActionService:SetTitle("GobiLantern", "Дэнлүү")
+	ContextActionService:SetTitle("GobiWatch", "Ажиглах")
+	ContextActionService:SetTitle("GobiPing", "Тэмдэг")
+	ContextActionService:SetTitle("GobiKneel", "Сөгдүүл")
+end
+
+-- Үүргээс хамаарч prompt-ийн хугацааг тохируулна (зөвхөн энэ клиентэд)
+local function updatePrompts()
+	local keeper = C.Util.hasRole(player, "FireKeeper")
+	for _, p in ipairs(CollectionService:GetTagged("FirePrompt")) do
+		p.HoldDuration = keeper and C.Config.Fire.KeeperLightTime or C.Config.Fire.LightTime
+	end
+	local solo = #Players:GetPlayers() <= 1
+	for _, p in ipairs(CollectionService:GetTagged("GerPrompt")) do
+		p.HoldDuration = solo and C.Config.Ger.BuildTimeSolo or C.Config.Ger.BuildTimeDuo
+	end
+end
+
+local function onCharacter(char)
+	local hrp = char:WaitForChild("HumanoidRootPart", 10)
+	if hrp then
+		local prompt = hrp:WaitForChild("CarryPrompt", 10)
+		if prompt then
+			prompt.MaxActivationDistance = 0 -- өөрийгөө үүрэх боломжгүй
+		end
+	end
+end
+
+local function step()
+	local hum = C.Util.humanoid(player)
+	if not hum or player:GetAttribute("Dead") then
+		return
+	end
+	local downed = player:GetAttribute("Downed") == true
+	if downed then
+		hum.WalkSpeed = 0
+		hum.JumpHeight = 0
+		wasDowned = true
+		return
+	end
+	if wasDowned then
+		wasDowned = false
+		hum.PlatformStand = false
+		hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+	end
+	local Config = C.Config
+	local carrying = (player:GetAttribute("Carrying") or 0) ~= 0
+	local moving = hum.MoveDirection.Magnitude > 0.1
+	local speed = Config.WalkSpeed
+	if carrying then
+		speed = Config.CarrySpeed
+	elseif crouchHeld then
+		speed = Config.CrouchSpeed
+	elseif sprintHeld and moving then
+		speed = Config.SprintSpeed
+	end
+	hum.WalkSpeed = speed
+	hum.JumpHeight = (crouchHeld or carrying) and 0 or 7.2
+	local target = crouchHeld and Vector3.new(0, -1.6, 0) or Vector3.new(0, 0, 0)
+	hum.CameraOffset = hum.CameraOffset:Lerp(target, 0.2)
+end
+
+function Input.init(ctx)
+	C = ctx
+	bind()
+	updatePrompts()
+	CollectionService:GetInstanceAddedSignal("FirePrompt"):Connect(updatePrompts)
+	CollectionService:GetInstanceAddedSignal("GerPrompt"):Connect(updatePrompts)
+	player:GetAttributeChangedSignal("Roles"):Connect(updatePrompts)
+	Players.PlayerAdded:Connect(updatePrompts)
+	Players.PlayerRemoving:Connect(function()
+		task.defer(updatePrompts)
+	end)
+	if player.Character then
+		task.spawn(onCharacter, player.Character)
+	end
+	player.CharacterAdded:Connect(onCharacter)
+	RunService.RenderStepped:Connect(step)
+end
+
+return Input
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000017"><Properties><string name="Name">Panels</string><ProtectedString name="Source"><![CDATA[-- Цонхнууд: мэдэгдэл, гарчиг, лобби, үүргийн карт, шагай, тэмдэглэл, хөлдсөн/үхсэн, ялалт/ялагдал.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Panels = {}
+
+local C, UI
+local player = Players.LocalPlayer
+local gui
+local refs = {}
+
+local KIND_COLORS
+
+---------------------------------------------------------------- мэдэгдэл
+
+local function toast(text, kind)
+	local color = KIND_COLORS[kind] or UI.Colors.Info
+	local item = UI.panel({
+		Size = UDim2.new(1, 0, 0, 34),
+		BackgroundTransparency = 0.15,
+		Parent = refs.toasts,
+	}, { UI.padding(6) })
+	UI.make("Frame", {
+		Size = UDim2.new(0, 4, 1, 0),
+		BackgroundColor3 = color,
+		Parent = item,
+	})
+	UI.make("TextLabel", {
+		Size = UDim2.new(1, -12, 1, 0),
+		Position = UDim2.new(0, 12, 0, 0),
+		Text = text,
+		TextSize = 18,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = item,
+	})
+	task.delay(4.5, function()
+		if item.Parent then
+			TweenService:Create(item, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+			for _, d in ipairs(item:GetDescendants()) do
+				if d:IsA("TextLabel") then
+					TweenService:Create(d, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
+				elseif d:IsA("Frame") then
+					TweenService:Create(d, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+				end
+			end
+			task.wait(0.45)
+			item:Destroy()
+		end
+	end)
+	-- хэт олон болвол хуучныг устгана
+	local items = {}
+	for _, c in ipairs(refs.toasts:GetChildren()) do
+		if c:IsA("Frame") then
+			table.insert(items, c)
+		end
+	end
+	if #items > 4 then
+		items[1]:Destroy()
+	end
+end
+
+local function title(text)
+	refs.title.Text = text
+	refs.title.TextTransparency = 1
+	refs.title.Visible = true
+	TweenService:Create(refs.title, TweenInfo.new(0.8), { TextTransparency = 0 }):Play()
+	task.delay(3.5, function()
+		TweenService:Create(refs.title, TweenInfo.new(1), { TextTransparency = 1 }):Play()
+	end)
+end
+
+function Panels.notify(text, kind)
+	if kind == "title" then
+		title(text)
+	else
+		toast(text, kind)
+	end
+end
+
+---------------------------------------------------------------- лобби
+
+local function buildLobby()
+	local p = UI.panel({
+		Name = "Lobby",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 30, 0.5, 0),
+		Size = UDim2.new(0, 380, 0, 400),
+		BackgroundTransparency = 0.15,
+		Parent = gui,
+	}, { UI.padding(18), UI.stroke(UI.Colors.Sand, 1, 0.5) })
+	UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 44),
+		Text = "ГОВИЙН ЦУВАА",
+		Font = UI.FontBold,
+		TextSize = 40,
+		TextColor3 = UI.Colors.Sand,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = p,
+	})
+	UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 44),
+		Position = UDim2.new(0, 0, 0, 46),
+		Text = "Хэнгэрэгийг 3 шөнийн дотор Цагаан хийдэд хүргэ. Дулаан хэрэгтэй, гэхдээ гэрэл, чимээ мангас татна.",
+		TextWrapped = true,
+		TextSize = 17,
+		TextColor3 = UI.Colors.Muted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Parent = p,
+	})
+	UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 150),
+		Position = UDim2.new(0, 0, 0, 100),
+		RichText = true,
+		Text = "<b>Олгой хорхой</b> элсэн дээрх чимээг сонсоно. Чулуун дээр аюулгүй.\n"
+			.. "<b>Чөтгөр</b> гал, дэнлүү рүү ирнэ.\n"
+			.. "<b>Алмас</b> ганцаараа хоцорсон хүнийг барина.\n"
+			.. "Амнаас нь уур гарахгүй найз бол хуурамч.\n"
+			.. "Микрофоноор чанга ярих = чимээ.",
+		TextWrapped = true,
+		TextSize = 16,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Parent = p,
+	})
+	refs.lobbyCount = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22),
+		Position = UDim2.new(0, 0, 0, 262),
+		Text = "",
+		TextSize = 18,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = p,
+	})
+	local button = UI.make("TextButton", {
+		Size = UDim2.new(1, 0, 0, 54),
+		Position = UDim2.new(0, 0, 1, -54),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.fromRGB(170, 60, 40),
+		Text = "ЭХЛҮҮЛЭХ",
+		Font = UI.FontBold,
+		TextSize = 26,
+		AutoButtonColor = true,
+		Parent = p,
+	}, { UI.corner(8) })
+	button.Activated:Connect(function()
+		C.Remotes.get("Action"):FireServer("Start")
+	end)
+	refs.lobbyButton = button
+	refs.lobby = p
+end
+
+---------------------------------------------------------------- үүргийн карт
+
+local function showRoleCard()
+	local roles = player:GetAttribute("Roles") or ""
+	if roles == "" then
+		return
+	end
+	for _, c in ipairs(refs.roleCard:GetChildren()) do
+		if c:IsA("TextLabel") then
+			c:Destroy()
+		end
+	end
+	local lines = {}
+	for _, key in ipairs(C.Config.RoleOrder) do
+		if C.Util.hasRole(player, key) then
+			local r = C.Config.Roles[key]
+			table.insert(lines, "<b>" .. r.Name .. "</b>: " .. r.Desc)
+		end
+	end
+	UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 30),
+		Text = "Чиний үүрэг",
+		Font = UI.FontBold,
+		TextSize = 26,
+		TextColor3 = UI.Colors.Sand,
+		Parent = refs.roleCard,
+	})
+	UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 1, -36),
+		Position = UDim2.new(0, 0, 0, 36),
+		RichText = true,
+		TextWrapped = true,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		TextSize = 18,
+		Text = table.concat(lines, "\n"),
+		Parent = refs.roleCard,
+	})
+	refs.roleCard.Visible = true
+	task.delay(7, function()
+		refs.roleCard.Visible = false
+	end)
+end
+
+---------------------------------------------------------------- шагай
+
+local function showShagai(faces, key, hint, roller)
+	local P = C.Prophecy
+	local card = refs.shagai
+	card.Visible = true
+	refs.shagaiTitle.Text = roller .. " шагай шидлээ..."
+	refs.shagaiText.Text = ""
+	refs.shagaiHint.Text = ""
+	-- эргэлдэх анимац
+	local t = 0
+	while t < 1.4 do
+		for i = 1, 4 do
+			refs.bones[i].Text = P.FaceNames[P.Faces[math.random(1, 4)]]
+		end
+		t = t + task.wait(0.08)
+	end
+	for i = 1, 4 do
+		refs.bones[i].Text = P.FaceNames[faces[i]] or "?"
+	end
+	local res = P.Results[key] or P.Results.Calm
+	refs.shagaiTitle.Text = "Зөн: " .. res.Title
+	refs.shagaiText.Text = res.Text
+	if hint then
+		refs.shagaiHint.Text = "Харуулын зөн: энэ шагай худлаа хэлж байх шиг..."
+	end
+	local my = os.clock()
+	refs.shagaiStamp = my
+	task.delay(9, function()
+		if refs.shagaiStamp == my then
+			card.Visible = false
+		end
+	end)
+end
+
+local function buildShagai()
+	local card = UI.panel({
+		Name = "Shagai",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.42, 0),
+		Size = UDim2.new(0, 440, 0, 250),
+		BackgroundTransparency = 0.1,
+		Visible = false,
+		Parent = gui,
+	}, { UI.padding(16), UI.stroke(UI.Colors.Sand, 1.5, 0.3) })
+	refs.shagaiTitle = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 30),
+		Font = UI.FontBold,
+		TextSize = 24,
+		TextColor3 = UI.Colors.Sand,
+		Text = "",
+		Parent = card,
+	})
+	local row = UI.make("Frame", {
+		Size = UDim2.new(1, 0, 0, 70),
+		Position = UDim2.new(0, 0, 0, 40),
+		BackgroundTransparency = 1,
+		Parent = card,
+	})
+	UI.make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Padding = UDim.new(0, 10),
+		Parent = row,
+	})
+	refs.bones = {}
+	for i = 1, 4 do
+		local bone = UI.make("TextLabel", {
+			Size = UDim2.new(0, 90, 0, 70),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Color3.fromRGB(232, 220, 194),
+			TextColor3 = Color3.fromRGB(60, 40, 30),
+			Font = UI.FontBold,
+			TextSize = 22,
+			Text = "",
+			Parent = row,
+		}, { UI.corner(16) })
+		refs.bones[i] = bone
+	end
+	refs.shagaiText = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 60),
+		Position = UDim2.new(0, 0, 0, 122),
+		TextWrapped = true,
+		TextSize = 19,
+		Text = "",
+		Parent = card,
+	})
+	refs.shagaiHint = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 24),
+		Position = UDim2.new(0, 0, 0, 188),
+		TextSize = 16,
+		TextColor3 = UI.Colors.Danger,
+		Text = "",
+		Parent = card,
+	})
+	refs.shagai = card
+end
+
+---------------------------------------------------------------- тэмдэглэл
+
+local function buildNote()
+	local card = UI.panel({
+		Name = "Note",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 0),
+		Size = UDim2.new(0, 460, 0, 300),
+		BackgroundColor3 = Color3.fromRGB(225, 212, 180),
+		BackgroundTransparency = 0,
+		Visible = false,
+		Parent = gui,
+	}, { UI.padding(20) })
+	refs.noteTitle = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 30),
+		Font = UI.FontBold,
+		TextSize = 22,
+		TextColor3 = Color3.fromRGB(60, 40, 30),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "",
+		Parent = card,
+	})
+	refs.noteText = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 1, -90),
+		Position = UDim2.new(0, 0, 0, 40),
+		TextWrapped = true,
+		TextSize = 19,
+		Font = UI.Font,
+		TextColor3 = Color3.fromRGB(50, 35, 25),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Text = "",
+		Parent = card,
+	})
+	local close = UI.make("TextButton", {
+		Size = UDim2.new(0, 120, 0, 38),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, 0, 1, 0),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.fromRGB(90, 60, 40),
+		Text = "Хаах",
+		Font = UI.FontBold,
+		Parent = card,
+	}, { UI.corner(6) })
+	close.Activated:Connect(function()
+		card.Visible = false
+	end)
+	refs.note = card
+end
+
+---------------------------------------------------------------- бүтэн дэлгэцүүд
+
+local function overlay(name, color, transparency)
+	local o = UI.make("Frame", {
+		Name = name,
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundColor3 = color,
+		BackgroundTransparency = transparency,
+		Visible = false,
+		Parent = refs.fullGui,
+	})
+	local big = UI.make("TextLabel", {
+		Name = "Big",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.4, 0),
+		Size = UDim2.new(0.9, 0, 0, 70),
+		Font = UI.FontBold,
+		TextSize = 56,
+		Text = "",
+		Parent = o,
+	})
+	local small = UI.make("TextLabel", {
+		Name = "Small",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.4, 44),
+		Size = UDim2.new(0.8, 0, 0, 60),
+		TextWrapped = true,
+		TextSize = 22,
+		TextColor3 = UI.Colors.Muted,
+		Text = "",
+		Parent = o,
+	})
+	return { frame = o, big = big, small = small }
+end
+
+local function updateOverlays()
+	local phase = C.State:GetAttribute("Phase")
+	local now = workspace:GetServerTimeNow()
+
+	-- лобби
+	refs.lobby.Visible = (phase == "Lobby")
+	if phase == "Lobby" then
+		local cd = C.State:GetAttribute("Countdown") or 0
+		refs.lobbyCount.Text = "Тоглогч: " .. #Players:GetPlayers() .. "/" .. C.Config.MaxPlayers
+		refs.lobbyButton.Text = (cd > 0) and ("ЭХЛЭХЭД " .. cd) or "ЭХЛҮҮЛЭХ"
+	end
+
+	-- хөлдсөн
+	local downed = player:GetAttribute("Downed") == true
+	refs.downed.frame.Visible = downed
+	if downed then
+		local left = (player:GetAttribute("DownedUntil") or 0) - now
+		refs.downed.big.Text = "ЧИ ХӨЛДЛӨӨ"
+		local prog = player:GetAttribute("ReviveProgress") or 0
+		if prog > 0 then
+			refs.downed.small.Text = "Гал дулаацуулж байна... " .. math.floor(prog * 100) .. "%"
+		elseif (player:GetAttribute("CarriedBy") or 0) ~= 0 then
+			refs.downed.small.Text = "Найз чинь үүрч явна. " .. math.max(0, math.ceil(left)) .. " секунд үлдлээ."
+		else
+			refs.downed.small.Text = "Найзууд чинь чамайг гал руу үүрч очих ёстой. " .. math.max(0, math.ceil(left)) .. " секунд."
+		end
+	end
+
+	-- үхсэн
+	local dead = player:GetAttribute("Dead") == true and (phase == "Travel" or phase == "Camp" or phase == "Intro")
+	refs.dead.frame.Visible = dead
+	if dead then
+		refs.dead.big.Text = "ЧИ НАС БАРЛАА"
+		local who = C.spectating and C.spectating.DisplayName or "..."
+		refs.dead.small.Text = "Дараагийн шөнө буцаж ирнэ. Одоо " .. who .. "-г харж байна (дэлгэц дээр дар)."
+	end
+
+	-- ялалт / ялагдал
+	refs.win.frame.Visible = (phase == "Win")
+	refs.fail.frame.Visible = (phase == "Fail")
+	if phase == "Fail" then
+		refs.fail.small.Text = (C.State:GetAttribute("FailReason") or "") .. " Шөнө дахин эхэлнэ..."
+	end
+end
+
+function Panels.init(ctx)
+	C = ctx
+	UI = ctx.UI
+	gui = ctx.gui
+	KIND_COLORS = {
+		danger = UI.Colors.Danger,
+		warn = UI.Colors.Warn,
+		good = UI.Colors.Good,
+		info = UI.Colors.Info,
+	}
+
+	refs.fullGui = UI.make("ScreenGui", {
+		Name = "GobiOverlay",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		DisplayOrder = 5,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
+
+	refs.toasts = UI.make("Frame", {
+		Name = "Toasts",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 150),
+		Size = UDim2.new(0, 440, 0, 200),
+		BackgroundTransparency = 1,
+		Parent = gui,
+	})
+	UI.make("UIListLayout", { Padding = UDim.new(0, 4), Parent = refs.toasts })
+
+	refs.title = UI.make("TextLabel", {
+		Name = "Title",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.3, 0),
+		Size = UDim2.new(0.9, 0, 0, 70),
+		Font = UI.FontBold,
+		TextSize = 52,
+		TextColor3 = UI.Colors.Sand,
+		TextStrokeTransparency = 0.4,
+		Text = "",
+		Visible = false,
+		Parent = gui,
+	})
+
+	refs.roleCard = UI.panel({
+		Name = "RoleCard",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.62, 0),
+		Size = UDim2.new(0, 460, 0, 160),
+		BackgroundTransparency = 0.1,
+		Visible = false,
+		Parent = gui,
+	}, { UI.padding(16), UI.stroke(UI.Colors.Sand, 1.5, 0.3) })
+
+	buildLobby()
+	buildShagai()
+	buildNote()
+	refs.downed = overlay("Downed", Color3.fromRGB(30, 60, 110), 0.55)
+	refs.dead = overlay("Dead", Color3.fromRGB(0, 0, 0), 0.65)
+	refs.dead.frame.Active = false
+	refs.win = overlay("Win", Color3.fromRGB(60, 40, 20), 0.35)
+	refs.win.big.Text = "ЯЛАЛТ"
+	refs.win.big.TextColor3 = UI.Colors.Sand
+	refs.win.small.Text = "Хэнгэрэг Цагаан хийдэд хүрч, олгой хорхой дахин унтлаа. Та нар цуваагаа аварлаа."
+	refs.fail = overlay("Fail", Color3.fromRGB(40, 0, 0), 0.4)
+	refs.fail.big.Text = "ЦУВАА СҮЙРЛЭЭ"
+	refs.fail.big.TextColor3 = UI.Colors.Danger
+
+	C.Remotes.get("Notify").OnClientEvent:Connect(Panels.notify)
+	C.Remotes.get("Note").OnClientEvent:Connect(function(t, text)
+		refs.noteTitle.Text = t
+		refs.noteText.Text = text
+		refs.note.Visible = true
+	end)
+	C.Remotes.get("Shagai").OnClientEvent:Connect(function(faces, key, hint, roller)
+		task.spawn(showShagai, faces, key, hint, roller)
+	end)
+
+	player:GetAttributeChangedSignal("Roles"):Connect(showRoleCard)
+
+	RunService.Heartbeat:Connect(updateOverlays)
+end
+
+return Panels
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000018"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- Жижиг UI туслах: элемент үүсгэх, өнгө, фонт.
+local UI = {}
+
+UI.Font = Enum.Font.SourceSans
+UI.FontBold = Enum.Font.SourceSansBold
+UI.FontSemi = Enum.Font.SourceSansSemibold
+
+UI.Colors = {
+	Bg = Color3.fromRGB(14, 14, 20),
+	Panel = Color3.fromRGB(22, 20, 26),
+	Text = Color3.fromRGB(240, 232, 218),
+	Muted = Color3.fromRGB(170, 160, 145),
+	Sand = Color3.fromRGB(214, 176, 120),
+	Warm = Color3.fromRGB(255, 150, 60),
+	Cold = Color3.fromRGB(120, 180, 255),
+	Danger = Color3.fromRGB(230, 70, 60),
+	Warn = Color3.fromRGB(240, 180, 60),
+	Good = Color3.fromRGB(110, 210, 130),
+	Info = Color3.fromRGB(200, 200, 210),
+}
+
+function UI.make(className, props, children)
+	local inst = Instance.new(className)
+	if className == "TextLabel" or className == "TextButton" then
+		inst.Font = UI.FontSemi
+		inst.TextColor3 = UI.Colors.Text
+		inst.BackgroundTransparency = 1
+		inst.TextSize = 18
+		inst.BorderSizePixel = 0
+	elseif className == "Frame" or className == "ImageLabel" then
+		inst.BorderSizePixel = 0
+	end
+	for k, v in pairs(props or {}) do
+		if k ~= "Parent" then
+			inst[k] = v
+		end
+	end
+	for _, child in ipairs(children or {}) do
+		child.Parent = inst
+	end
+	if props and props.Parent then
+		inst.Parent = props.Parent
+	end
+	return inst
+end
+
+function UI.corner(r)
+	return UI.make("UICorner", { CornerRadius = UDim.new(0, r or 8) })
+end
+
+function UI.padding(p)
+	return UI.make("UIPadding", {
+		PaddingTop = UDim.new(0, p),
+		PaddingBottom = UDim.new(0, p),
+		PaddingLeft = UDim.new(0, p),
+		PaddingRight = UDim.new(0, p),
+	})
+end
+
+function UI.stroke(color, thickness, transparency)
+	return UI.make("UIStroke", {
+		Color = color or UI.Colors.Sand,
+		Thickness = thickness or 1,
+		Transparency = transparency or 0.6,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	})
+end
+
+-- Хагас тунгалаг харанхуй хайрцаг
+function UI.panel(props, children)
+	local p = UI.make("Frame", props, children)
+	if props.BackgroundColor3 == nil then
+		p.BackgroundColor3 = UI.Colors.Panel
+	end
+	if props.BackgroundTransparency == nil then
+		p.BackgroundTransparency = 0.25
+	end
+	UI.corner(10).Parent = p
+	return p
+end
+
+return UI
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000019"><Properties><string name="Name">Voice</string><ProtectedString name="Source"><![CDATA[-- Микрофоны чангыг хэмжиж сервер рүү илгээнэ (чанга ярих = чимээ).
+-- Roblox-ын шинэ Audio API хэрэгтэй: VoiceChatService.UseAudioApi = Enabled.
+-- Voice chat-гүй тоглогчдод юу ч хийхгүй.
+local Players = game:GetService("Players")
+
+local Voice = {}
+
+local C
+local player = Players.LocalPlayer
+local analyzer
+local input
+
+local function setup(deviceInput)
+	if analyzer then
+		return
+	end
+	local ok, err = pcall(function()
+		input = deviceInput
+		analyzer = Instance.new("AudioAnalyzer")
+		analyzer.Name = "GobiVoiceAnalyzer"
+		analyzer.Parent = player
+		local wire = Instance.new("Wire")
+		wire.SourceInstance = deviceInput
+		wire.TargetInstance = analyzer
+		wire.Parent = analyzer
+	end)
+	if not ok then
+		warn("[Voice] микрофон холбогдсонгүй: " .. tostring(err))
+		analyzer = nil
+	end
+end
+
+local function findInput()
+	local found
+	pcall(function()
+		found = player:FindFirstChildWhichIsA("AudioDeviceInput", true)
+	end)
+	return found
+end
+
+function Voice.init(ctx)
+	C = ctx
+	local existing = findInput()
+	if existing then
+		setup(existing)
+	end
+	player.DescendantAdded:Connect(function(d)
+		if d.ClassName == "AudioDeviceInput" then
+			setup(d)
+		end
+	end)
+
+	task.spawn(function()
+		local last, lastSent = 0, 0
+		while true do
+			task.wait(0.15)
+			if analyzer then
+				local level = 0
+				local ok = pcall(function()
+					level = analyzer.RmsLevel
+					if input and input.Muted then
+						level = 0
+					end
+				end)
+				if ok then
+					local now = os.clock()
+					if math.abs(level - last) > 0.01 or (level > 0.01 and now - lastSent > 0.4) then
+						last = level
+						lastSent = now
+						C.Remotes.get("Action"):FireServer("Voice", level)
+					end
+				end
+			end
+		end
+	end)
+end
+
+return Voice
+]]></ProtectedString></Properties></Item></Item></Item></Item></roblox>

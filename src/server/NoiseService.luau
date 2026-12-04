@@ -1,0 +1,60 @@
+-- Чимээний эх үүсвэрүүдийг цуглуулна. Хорхой эндээс "сонсдог".
+local NoiseService = {}
+
+local S
+local events = {} -- { pos, level, untilTime }
+
+function NoiseService.init(services)
+	S = services
+end
+
+-- Түр зуурын чимээ (хэнгэрэг, гэр барих)
+function NoiseService.addEvent(pos, level, duration)
+	table.insert(events, { pos = pos, level = level, untilTime = os.clock() + (duration or 2) })
+end
+
+function NoiseService.clear()
+	events = {}
+end
+
+local function gustMult()
+	if S.WindService.isGust() then
+		return S.Config.Noise.GustMult
+	end
+	return 1
+end
+
+-- Бүх чимээний жагсаалт: { pos, level, kind, player?, camel? }
+function NoiseService.getSources()
+	local list = {}
+	local mult = gustMult()
+
+	for _, player in ipairs(S.PlayerService.activePlayers()) do
+		local hrp = S.Util.hrp(player)
+		local level = player:GetAttribute("Noise") or 0
+		if hrp and level > 0 then
+			table.insert(list, { pos = hrp.Position, level = level, kind = "player", player = player })
+		end
+	end
+
+	for _, camel in ipairs(S.CamelService.list()) do
+		local level = S.CamelService.noiseOf(camel) * mult
+		if level > 0 then
+			table.insert(list, { pos = camel.position, level = level, kind = "camel", camel = camel })
+		end
+	end
+
+	local now = os.clock()
+	for i = #events, 1, -1 do
+		local e = events[i]
+		if now > e.untilTime then
+			table.remove(events, i)
+		else
+			table.insert(list, { pos = e.pos, level = e.level * mult, kind = "event" })
+		end
+	end
+
+	return list
+end
+
+return NoiseService
