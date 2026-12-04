@@ -1,12 +1,12 @@
--- Гал, гэр, зуух, түлээ, заг, тэмдэглэл.
+-- Fires, gers, stoves, firewood, saxaul bushes, journal pages.
 local CollectionService = game:GetService("CollectionService")
 
 local FireService = {}
 
 local S, Config, Util
-local fires = {} -- гал болон зуух
+local fires = {} -- campfires and stoves
 local gerTriggers = {} -- [campIndex] = { player, time }
-FireService.pack = 0 -- тэмээнээс гадуур үүрсэн түлээ
+FireService.pack = 0 -- firewood carried outside the camels
 
 function FireService.updateFirewood()
 	local total = FireService.pack + S.CamelService.totalLoad()
@@ -79,8 +79,8 @@ local function makeFire(part, kind, campIndex, center, available)
 
 	local lightPrompt = Instance.new("ProximityPrompt")
 	lightPrompt.Name = "LightPrompt"
-	lightPrompt.ActionText = (kind == "pit") and "Гал асаах" or "Зуух асаах"
-	lightPrompt.ObjectText = "1 түлээ"
+	lightPrompt.ActionText = (kind == "pit") and "Light fire" or "Light stove"
+	lightPrompt.ObjectText = "1 firewood"
 	lightPrompt.HoldDuration = Config.Fire.LightTime
 	lightPrompt.MaxActivationDistance = 9
 	lightPrompt.RequiresLineOfSight = false
@@ -89,7 +89,7 @@ local function makeFire(part, kind, campIndex, center, available)
 
 	local outPrompt = Instance.new("ProximityPrompt")
 	outPrompt.Name = "OutPrompt"
-	outPrompt.ActionText = "Унтраах"
+	outPrompt.ActionText = "Put out"
 	outPrompt.HoldDuration = 0.6
 	outPrompt.MaxActivationDistance = 9
 	outPrompt.RequiresLineOfSight = false
@@ -116,11 +116,11 @@ local function makeFire(part, kind, campIndex, center, available)
 			return
 		end
 		if not S.GameManager.isNight() then
-			setLit(entry, true, false) -- лоббид түлээ зарцуулахгүй
+			setLit(entry, true, false) -- no firewood used in the lobby
 			return
 		end
 		if not takeFirewood() then
-			S.Remotes.get("Notify"):FireClient(player, "Түлээ алга! Заг түүх эсвэл тэмээгээ хамгаал.", "warn")
+			S.Remotes.get("Notify"):FireClient(player, "No firewood! Gather saxaul or protect your camels.", "warn")
 			return
 		end
 		setLit(entry, true, Util.hasRole(player, "FireKeeper"))
@@ -135,7 +135,7 @@ local function makeFire(part, kind, campIndex, center, available)
 	return entry
 end
 
----------------------------------------------------------------- гэр
+---------------------------------------------------------------- ger
 
 local function buildGer(camp)
 	local ger = camp.ger
@@ -148,7 +148,7 @@ local function buildGer(camp)
 	ger.prompt.Enabled = false
 	ger.stoveEntry.available = true
 	setLit(ger.stoveEntry, false)
-	S.Remotes.get("Notify"):FireAllClients("Гэр бариглаа! Зуухаа асаавал дотор нь дулаахан.", "good")
+	S.Remotes.get("Notify"):FireAllClients("The ger is up! Light the stove to warm up inside.", "good")
 end
 
 function FireService.resetGers()
@@ -182,11 +182,11 @@ local function onGerPrompt(camp, player)
 		buildGer(camp)
 	else
 		gerTriggers[camp.index] = { player = player, time = os.clock() }
-		S.Remotes.get("Notify"):FireClient(player, "Гэрийг 2 хүн зэрэг барина. Найзаа дууд!", "info")
+		S.Remotes.get("Notify"):FireClient(player, "A ger needs two people at once. Call a friend!", "info")
 	end
 end
 
----------------------------------------------------------------- дулаан тооцоо
+---------------------------------------------------------------- warmth
 
 function FireService.warmthGainAt(pos)
 	local W = Config.Warmth
@@ -221,7 +221,7 @@ function FireService.litFires()
 	return list
 end
 
----------------------------------------------------------------- заг, тэмдэглэл
+---------------------------------------------------------------- saxaul, journals
 
 local function setSaxaulVisible(m, visible)
 	for _, p in ipairs(m:GetDescendants()) do
@@ -257,8 +257,8 @@ function FireService.start()
 			ger.stoveEntry = makeFire(ger.stove, "stove", i, ger.center, false)
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.Name = "GerPrompt"
-			prompt.ActionText = "Гэр барих"
-			prompt.ObjectText = "2 хүн зэрэг"
+			prompt.ActionText = "Build ger"
+			prompt.ObjectText = "2 people at once"
 			prompt.HoldDuration = Config.Ger.BuildTimeDuo
 			prompt.MaxActivationDistance = 12
 			prompt.RequiresLineOfSight = false
@@ -274,8 +274,8 @@ function FireService.start()
 	for _, m in ipairs(S.MapBuilder.saxauls) do
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "PickPrompt"
-		prompt.ActionText = "Заг түүх"
-		prompt.ObjectText = "+1 түлээ"
+		prompt.ActionText = "Gather saxaul"
+		prompt.ObjectText = "+1 firewood"
 		prompt.HoldDuration = 1.2
 		prompt.MaxActivationDistance = 8
 		prompt.RequiresLineOfSight = false
@@ -287,14 +287,14 @@ function FireService.start()
 			setSaxaulVisible(m, false)
 			FireService.pack = FireService.pack + 1
 			FireService.updateFirewood()
-			S.Remotes.get("Notify"):FireClient(player, "+1 түлээ", "good")
+			S.Remotes.get("Notify"):FireClient(player, "+1 firewood", "good")
 		end)
 	end
 
 	for _, note in ipairs(S.MapBuilder.notes) do
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "NotePrompt"
-		prompt.ActionText = "Тэмдэглэл унших"
+		prompt.ActionText = "Read journal"
 		prompt.HoldDuration = 0.3
 		prompt.MaxActivationDistance = 9
 		prompt.RequiresLineOfSight = false
@@ -304,20 +304,20 @@ function FireService.start()
 		end)
 	end
 
-	-- гал унтрах хугацааг шалгана
+	-- burn out fires over time
 	while true do
 		task.wait(0.5)
 		local now = os.clock()
 		for _, e in ipairs(fires) do
 			if e.lit and S.GameManager.isNight() and now > e.burnUntil then
 				setLit(e, false)
-				S.Remotes.get("Notify"):FireAllClients("Гал унтарлаа.", "warn")
+				S.Remotes.get("Notify"):FireAllClients("A fire burned out.", "warn")
 			end
 		end
 	end
 end
 
--- Лоббид эхлэлийн гал асаалттай байна
+-- The lobby fire is always lit
 function FireService.lightLobbyFire()
 	for _, e in ipairs(fires) do
 		if e.campIndex == 0 and e.kind == "pit" then

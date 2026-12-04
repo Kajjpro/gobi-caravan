@@ -1,5 +1,5 @@
--- Дэлгэцийн эффект: хүйтний хүрээ, өнгө, хорхойн чичрэл, элсэн шуурга,
--- тодруулалт, хөтчийн тэмдэг, хорхойн зөн, айлгах дэлгэц, үхсэн үед ажиглах камер.
+-- Screen effects: frost vignette, cold color, worm shake, sandstorm,
+-- highlights, navigator marker, worm vision, jumpscares, spectate camera.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
@@ -16,10 +16,15 @@ local frost = {}
 local cc
 local sandPart, sandEmitter
 local rumble
+local heartbeat
 local shake = 0
 local jumpscareGui
+local vignette = {}
+local danger = 0
+local lastJumpscare = -100
+local nextFakeScare = os.clock() + 60
 
----------------------------------------------------------------- хүйтэн
+---------------------------------------------------------------- cold
 
 local function buildFrost(gui)
 	local holder = UI.make("Frame", {
@@ -56,7 +61,94 @@ local function buildFrost(gui)
 	return holder
 end
 
----------------------------------------------------------------- айлгах дэлгэц
+-- Dark vignette that closes in when a monster is near (tension without a scare)
+local function buildVignette(gui)
+	local holder = UI.make("Frame", {
+		Name = "DangerVignette",
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundTransparency = 1,
+		ZIndex = 0,
+		Parent = gui,
+	})
+	local dirs = {
+		{ UDim2.new(1, 0, 0.3, 0), UDim2.new(0, 0, 0, 0), 90 },
+		{ UDim2.new(1, 0, 0.3, 0), UDim2.new(0, 0, 0.7, 0), -90 },
+		{ UDim2.new(0.25, 0, 1, 0), UDim2.new(0, 0, 0, 0), 0 },
+		{ UDim2.new(0.25, 0, 1, 0), UDim2.new(0.75, 0, 0, 0), 180 },
+	}
+	for _, d in ipairs(dirs) do
+		local f = UI.make("Frame", {
+			Size = d[1],
+			Position = d[2],
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency = 1,
+			Parent = holder,
+		})
+		UI.make("UIGradient", {
+			Rotation = d[3],
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Parent = f,
+		})
+		table.insert(vignette, f)
+	end
+end
+
+---------------------------------------------------------------- fake scares
+
+-- Eyes watching from the dark at the edge of the fog. They vanish when you look at them.
+local function fakeEyes()
+	local hrp = C.Util.hrp(player)
+	if not hrp then
+		return
+	end
+	local look = C.Util.flat(camera.CFrame.LookVector)
+	if look.Magnitude < 0.01 then
+		return
+	end
+	look = look.Unit
+	-- place them off to the side, so you catch them in the corner of your eye
+	local side = (math.random() < 0.5) and -1 or 1
+	local dir = (CFrame.Angles(0, math.rad(side * math.random(35, 70)), 0) * look).Unit
+	local at = C.Util.ground(hrp.Position + dir * math.random(60, 85)) + Vector3.new(0, 4.5, 0)
+	local parts = {}
+	for i = -1, 1, 2 do
+		local e = Instance.new("Part")
+		e.Anchored = true
+		e.CanCollide = false
+		e.CanQuery = false
+		e.CanTouch = false
+		e.Shape = Enum.PartType.Ball
+		e.Size = Vector3.new(0.35, 0.35, 0.35)
+		e.Material = Enum.Material.Neon
+		e.Color = Color3.fromRGB(255, 214, 150)
+		local right = Vector3.new(-dir.Z, 0, dir.X)
+		e.Position = at + right * (0.45 * i)
+		e.Parent = Workspace
+		table.insert(parts, e)
+	end
+	task.spawn(function()
+		local t, seen = 0, 0
+		while t < 6 do
+			local dt = task.wait(0.05)
+			t = t + dt
+			local to = (at - camera.CFrame.Position).Unit
+			if camera.CFrame.LookVector:Dot(to) > 0.96 then
+				seen = seen + dt
+				if seen > 0.35 then
+					break
+				end
+			end
+		end
+		for _, e in ipairs(parts) do
+			e:Destroy()
+		end
+	end)
+end
+
+---------------------------------------------------------------- jumpscare
 
 local function playLocal(id)
 	if id and id ~= "" then
@@ -72,6 +164,12 @@ local function playLocal(id)
 end
 
 local function jumpscare(kind)
+	-- scares are punctuation: no two full jumpscares within 30s
+	if os.clock() - lastJumpscare < 30 then
+		shake = 2
+		return
+	end
+	lastJumpscare = os.clock()
 	local f = jumpscareGui
 	f.Visible = true
 	f.BackgroundTransparency = 0
@@ -88,7 +186,7 @@ local function jumpscare(kind)
 		end
 	end
 	local word = f:FindFirstChild("Word")
-	word.Text = (kind == "fake") and "ЭНЭ ЧИНИЙ НАЙЗ БИШ" or ""
+	word.Text = (kind == "fake") and "THAT WAS NOT YOUR FRIEND" or ""
 	playLocal(C.Config.Sounds.Jumpscare)
 	shake = 3
 	task.delay(0.9, function()
@@ -140,7 +238,7 @@ local function buildJumpscare(fullGui)
 	jumpscareGui = f
 end
 
----------------------------------------------------------------- тодруулалт, тэмдэг
+---------------------------------------------------------------- highlights, markers
 
 local function reveal(list, duration)
 	for _, inst in ipairs(list or {}) do
@@ -157,7 +255,7 @@ local function reveal(list, duration)
 			end)
 		end
 	end
-	-- богино zoom
+	-- short zoom
 	local fov = camera.FieldOfView
 	if C.Util.hasRole(player, "Watchman") then
 		TweenService:Create(camera, TweenInfo.new(0.25), { FieldOfView = 45 }):Play()
@@ -200,7 +298,7 @@ local function marker(pos, duration, color, text)
 	end)
 end
 
----------------------------------------------------------------- ажиглах камер
+---------------------------------------------------------------- spectate camera
 
 Effects.spectating = nil
 local function aliveOthers()
@@ -231,13 +329,13 @@ local function nextSpectate()
 	Effects.spectating = list[idx]
 end
 
----------------------------------------------------------------- шинэчлэл
+---------------------------------------------------------------- update
 
 local function update(dt)
 	local phase = C.State:GetAttribute("Phase")
 	local inNight = phase == "Travel" or phase == "Camp"
 
-	-- хүйтэн
+	-- cold
 	local warmth = player:GetAttribute("Warmth") or 100
 	local cold = 0
 	if inNight then
@@ -252,7 +350,7 @@ local function update(dt)
 	cc.Saturation = -0.6 * cold
 	cc.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(190, 215, 255), cold)
 
-	-- хорхойн чичрэл
+	-- worm shake
 	local wormShake = 0
 	local wm = Workspace:FindFirstChild("WormMarker")
 	local hrp = C.Util.hrp(player)
@@ -266,18 +364,62 @@ local function update(dt)
 		end
 	end
 	shake = math.max(shake - dt * 3, wormShake)
+
+	-- danger level: worm hunting close, a spirit nearby, or the Almas closing in
+	local target = 0
+	if wm and hrp then
+		local d = C.Util.flatDist(wm.Position, hrp.Position)
+		if wm:GetAttribute("State") == "Hunt" or wm:GetAttribute("State") == "Telegraph" then
+			target = math.max(target, math.clamp(1 - d / 80, 0, 1))
+		end
+	end
+	if hrp then
+		local spirits = Workspace:FindFirstChild("Spirits")
+		if spirits then
+			for _, m in ipairs(spirits:GetChildren()) do
+				if m:IsA("Model") and m.PrimaryPart then
+					local d = (m.PrimaryPart.Position - hrp.Position).Magnitude
+					target = math.max(target, math.clamp(1 - d / 40, 0, 1))
+				end
+			end
+		end
+		local almas = Workspace:FindFirstChild("Almas")
+		if almas and almas.PrimaryPart then
+			local d = (almas.PrimaryPart.Position - hrp.Position).Magnitude
+			target = math.max(target, math.clamp(1 - d / 50, 0, 1) * 0.8)
+		end
+	end
+	if not inNight then
+		target = 0
+	end
+	danger = danger + (target - danger) * math.min(1, dt * 2)
+	for _, f in ipairs(vignette) do
+		f.BackgroundTransparency = 1 - danger * 0.85
+	end
+	cc.Contrast = 0.08 + danger * 0.25
+	cc.Brightness = -danger * 0.08
+	if heartbeat then
+		heartbeat.Volume = danger * 1.2
+		heartbeat.PlaybackSpeed = 1 + danger * 0.4
+	end
+
+	-- fake scares while travelling, only when nothing real is happening
+	if phase == "Travel" and danger < 0.05 and os.clock() > nextFakeScare then
+		nextFakeScare = os.clock() + math.random(70, 140)
+		fakeEyes()
+	end
 	if rumble then
 		rumble.Volume = math.clamp(wormShake, 0, 1)
 	end
 
-	-- элсэн шуурга
+	-- sandstorm
 	local gust = C.State:GetAttribute("Wind") == "Gust" and inNight
 	if sandEmitter then
 		sandEmitter.Enabled = gust
 		sandPart.CFrame = camera.CFrame * CFrame.new(0, 0, -10)
 	end
 
-	-- үхсэн үед ажиглах
+	-- spectate while dead
 	local dead = player:GetAttribute("Dead") == true and inNight
 	C.spectating = Effects.spectating
 	if dead then
@@ -306,10 +448,11 @@ function Effects.init(ctx)
 	cc.Parent = Lighting
 
 	buildFrost(ctx.gui)
+	buildVignette(ctx.gui)
 	local fullGui = player:WaitForChild("PlayerGui"):WaitForChild("GobiOverlay")
 	buildJumpscare(fullGui)
 
-	-- элсэн шуурганы бөөм
+	-- sandstorm particles
 	sandPart = Instance.new("Part")
 	sandPart.Name = "SandStorm"
 	sandPart.Anchored = true
@@ -340,6 +483,14 @@ function Effects.init(ctx)
 		rumble.Parent = Workspace.CurrentCamera
 		rumble:Play()
 	end
+	if C.Config.Sounds.Heartbeat ~= "" then
+		heartbeat = Instance.new("Sound")
+		heartbeat.SoundId = C.Config.Sounds.Heartbeat
+		heartbeat.Looped = true
+		heartbeat.Volume = 0
+		heartbeat.Parent = Workspace.CurrentCamera
+		heartbeat:Play()
+	end
 	if C.Config.Sounds.Ambience ~= "" then
 		local amb = Instance.new("Sound")
 		amb.SoundId = C.Config.Sounds.Ambience
@@ -351,10 +502,10 @@ function Effects.init(ctx)
 
 	C.Remotes.get("Reveal").OnClientEvent:Connect(reveal)
 	C.Remotes.get("Ping").OnClientEvent:Connect(function(pos, duration, who)
-		marker(pos, duration or 8, Color3.fromRGB(90, 170, 255), "Хөтч: энд!")
+		marker(pos, duration or 8, Color3.fromRGB(90, 170, 255), "Navigator: here!")
 	end)
 	C.Remotes.get("WormVision").OnClientEvent:Connect(function(pos)
-		marker(pos, 3, Color3.fromRGB(255, 50, 40), "ХОРХОЙ")
+		marker(pos, 3, Color3.fromRGB(255, 50, 40), "WORM")
 	end)
 	C.Remotes.get("Jumpscare").OnClientEvent:Connect(jumpscare)
 
@@ -368,7 +519,7 @@ function Effects.init(ctx)
 	end)
 
 	RunService.Heartbeat:Connect(update)
-	-- камер чичрэл: камер шинэчлэгдсэний дараа
+	-- camera shake: runs after the camera updates
 	RunService:BindToRenderStep("GobiShake", Enum.RenderPriority.Camera.Value + 1, function()
 		if shake > 0.01 then
 			local s = shake * 0.02

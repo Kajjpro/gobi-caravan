@@ -1,18 +1,18 @@
--- Шагай мэрэг: буудал дээр 4 шагай шидэж дараагийн шөнийг өөрчилнө.
+-- Shagai divination: roll 4 anklebones at camp to shape the next night.
 local ShagaiService = {}
 
 local S, Config, Util, Prophecy
 local rng = Random.new()
-local rolls = {} -- [campIndex] = тоо
-local actual = "Calm" -- дараагийн шөнө үнэхээр хэрэгжих зөн
+local rolls = {} -- [campIndex] = roll count
+local actual = "Calm" -- the prophecy that will really apply next night
 
 local function roll(player, campIndex)
 	local phase = S.State:GetAttribute("Phase")
 	if phase ~= "Camp" or not S.PlayerService.isActive(player) then
-		S.Remotes.get("Notify"):FireClient(player, "Шагайг зөвхөн буудалд хүрсний дараа шидэнэ.", "info")
+		S.Remotes.get("Notify"):FireClient(player, "You can only roll the shagai once you reach camp.", "info")
 		return
 	end
-	-- зөвхөн одоогийн шөнийн буудал
+	-- only the current night's camp
 	if campIndex ~= S.State:GetAttribute("Night") then
 		return
 	end
@@ -20,7 +20,7 @@ local function roll(player, campIndex)
 	if count >= 1 then
 		local cost = Config.Shagai.RerollCost
 		if (player:GetAttribute("Warmth") or 0) <= cost then
-			S.Remotes.get("Notify"):FireClient(player, "Дахин шидэхэд " .. cost .. " дулаан хэрэгтэй.", "warn")
+			S.Remotes.get("Notify"):FireClient(player, "Rerolling costs " .. cost .. " warmth.", "warn")
 			return
 		end
 		S.PlayerService.addWarmth(player, -cost)
@@ -34,7 +34,7 @@ local function roll(player, campIndex)
 	local result = Prophecy.resolve(faces)
 	actual = result
 
-	-- алмас ойрхон бол худал зөн харуулж магадгүй
+	-- the Almas may tamper with the bones
 	local shown = result
 	local lie = false
 	local night = S.State:GetAttribute("Night")
@@ -44,7 +44,7 @@ local function roll(player, campIndex)
 			shown = options[rng:NextInteger(1, #options)]
 		until shown ~= result
 		lie = true
-		-- худал зөнд харагдах шагайнууд гарчигтайгаа таарна
+		-- fake faces match the fake title
 		if shown == "Calm" then
 			faces = { "Horse", "Horse", "Sheep", "Sheep" }
 		else
@@ -71,7 +71,7 @@ local function roll(player, campIndex)
 	end
 end
 
--- Дараагийн шөнө эхлэхэд дуудна: жинхэнэ зөнг буцааж, шинэчилнэ
+-- Called when the next night starts: returns the real prophecy and resets it
 function ShagaiService.consume()
 	local r = actual
 	actual = "Calm"
@@ -96,8 +96,8 @@ function ShagaiService.start()
 		local mat = S.MapBuilder.camps[i].shagaiMat
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "ShagaiPrompt"
-		prompt.ActionText = "Шагай шидэх"
-		prompt.ObjectText = "Маргаашийн зөн"
+		prompt.ActionText = "Roll shagai"
+		prompt.ObjectText = "Tomorrow's prophecy"
 		prompt.HoldDuration = 1
 		prompt.MaxActivationDistance = 8
 		prompt.RequiresLineOfSight = false

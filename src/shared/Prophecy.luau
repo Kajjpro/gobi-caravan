@@ -1,27 +1,27 @@
--- Шагайн тал, зөний текст.
+-- Shagai (anklebone) faces and prophecy text.
 local Prophecy = {}
 
 Prophecy.Faces = { "Horse", "Camel", "Sheep", "Goat" }
 
 Prophecy.FaceNames = {
-	Horse = "Морь",
-	Camel = "Тэмээ",
-	Sheep = "Хонь",
-	Goat = "Ямаа",
+	Horse = "Horse",
+	Camel = "Camel",
+	Sheep = "Sheep",
+	Goat = "Goat",
 }
 
 Prophecy.Results = {
-	Horse = { Title = "Морь", Text = "Салхи хурдан морь шиг. Маргааш шөнө шуурга олон байна." },
-	Camel = { Title = "Тэмээ", Text = "Тэмээгээ хамгаал. Хорхой тэмээний алхмыг илүү сонсоно." },
-	Sheep = { Title = "Хонь", Text = "Хүйтэн хүчтэй. Түлээгээ хэмнэ, бие биедээ ойр бай." },
-	Goat = { Title = "Ямаа", Text = "Алмас ойрхон. Хэзээ ч ганцаараа бүү яв." },
-	Vision = { Title = "Ховор зөн", Text = "Дөрвөн шагай нэг өнгөөр буулаа. Хорхой хаана байгааг чи харах болно." },
-	Calm = { Title = "Тайван", Text = "Шагай тэнцүү буулаа. Маргааш шөнө тайван байх болов уу." },
+	Horse = { Title = "Horse", Text = "The wind runs like a horse. Tomorrow night brings many storms." },
+	Camel = { Title = "Camel", Text = "Guard your camels. The worm will hear their steps more easily." },
+	Sheep = { Title = "Sheep", Text = "A bitter cold is coming. Save firewood and stay close together." },
+	Goat = { Title = "Goat", Text = "The Almas is near. Never walk alone." },
+	Vision = { Title = "Rare Vision", Text = "All four bones landed the same. You will see where the worm hunts." },
+	Calm = { Title = "Calm", Text = "The bones are split. Tomorrow night may be quiet." },
 }
 
--- Зөн тус бүрийн дараагийн шөнийн нөлөө
+-- What each prophecy changes about the next night
 Prophecy.Effects = {
-	Horse = { WindMult = 0.6 }, -- тайван үе богиносно = шуурга олон
+	Horse = { WindMult = 0.6 }, -- shorter calm = more storms
 	Camel = { CamelNoiseMult = 2 },
 	Sheep = { ColdMult = 1.3 },
 	Goat = { AlmasEarly = true },
@@ -29,7 +29,7 @@ Prophecy.Effects = {
 	Calm = {},
 }
 
--- 4 шагайн тоогоор үр дүнг тодорхойлно
+-- Turns 4 bone faces into a result
 function Prophecy.resolve(faces)
 	local counts = {}
 	for _, f in ipairs(faces) do

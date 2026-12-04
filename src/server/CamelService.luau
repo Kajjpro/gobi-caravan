@@ -1,4 +1,4 @@
--- Тэмээ: тэмээчнийг дагана, түлээ ачна, дулаан өгнө, чимээ гаргана.
+-- Camels: follow the Camel Driver, carry firewood, give warmth, make noise.
 local CamelService = {}
 
 local S, Config, Util
@@ -35,7 +35,7 @@ local function buildCamelModel()
 	for _, xz in ipairs({ { -0.8, -2 }, { 0.8, -2 }, { -0.8, 2 }, { 0.8, 2 } }) do
 		p("Leg", Vector3.new(0.5, 3.4, 0.5), Vector3.new(xz[1], 1.7, xz[2]), DARK)
 	end
-	-- ачаа (түлээний боодол)
+	-- firewood bundle
 	p("Pack", Vector3.new(3, 0.8, 1.2), Vector3.new(0, 5.4, 0), Color3.fromRGB(110, 80, 50))
 	m.PrimaryPart = body
 	return m
@@ -45,7 +45,7 @@ local function setPose(camel)
 	local y = camel.kneeling and -2.2 or 0
 	local look = camel.facing
 	local cf = CFrame.lookAt(camel.position, camel.position + look) * CFrame.new(0, y, 0)
-	-- Body-ийн offset 4.6 байгаа тул pivot-ыг газар дээр тавина
+	-- Body sits 4.6 above the ground
 	camel.model:PivotTo(cf * CFrame.new(0, 4.6, 0))
 end
 
@@ -58,7 +58,7 @@ function CamelService.clear()
 	camels = {}
 end
 
--- loads: тэмээ бүрийн ачаа {3, 3}
+-- loads: firewood per camel, e.g. {3, 3}
 function CamelService.spawn(campIndex, loads)
 	CamelService.clear()
 	local camp = S.MapBuilder.camps[campIndex]
@@ -81,7 +81,7 @@ function CamelService.spawn(campIndex, loads)
 	S.FireService.updateFirewood()
 end
 
--- Хуулбар буцаана (давталтын үед устгахад аюулгүй)
+-- Returns a copy (safe to remove camels while iterating)
 function CamelService.list()
 	local copy = {}
 	for i, c in ipairs(camels) do
@@ -131,11 +131,11 @@ function CamelService.kill(camel, reason)
 		camel.model:Destroy()
 	end
 	S.FireService.updateFirewood()
-	local text = "Тэмээ алга боллоо! Ачаа нь хамт алдагдлаа."
+	local text = "A camel is gone, and its load with it!"
 	if reason == "worm" then
-		text = "Олгой хорхой тэмээг залгилаа! " .. camel.load .. " түлээ алдлаа."
+		text = "The worm swallowed a camel! Lost " .. camel.load .. " firewood."
 	elseif reason == "almas" then
-		text = "Алмас тэмээ хулгайлав! " .. camel.load .. " түлээ алдлаа."
+		text = "The Almas stole a camel! Lost " .. camel.load .. " firewood."
 	end
 	S.Remotes.get("Notify"):FireAllClients(text, "danger")
 end
@@ -176,7 +176,7 @@ function CamelService.toggleKneel(player)
 		c.kneeling = kneel
 		setPose(c)
 	end
-	S.Remotes.get("Notify"):FireClient(player, kneel and "Тэмээнүүд сөгдлөө (чимээгүй)." or "Тэмээнүүд бослоо.", "info")
+	S.Remotes.get("Notify"):FireClient(player, kneel and "The camels kneel (silent)." or "The camels stand up.", "info")
 end
 
 local function leaderFor(camel)
@@ -202,7 +202,7 @@ end
 local function tick(dt)
 	local active = S.PlayerService.activePlayers()
 	for _, camel in ipairs(camels) do
-		-- хүн ойр байгаа эсэх
+		-- is anyone nearby?
 		for _, p in ipairs(active) do
 			local hrp = Util.hrp(p)
 			if hrp and (hrp.Position - camel.position).Magnitude < Config.Almas.StealRadius then
@@ -226,7 +226,7 @@ local function tick(dt)
 				local dist = diff.Magnitude
 				if dist > 3 then
 					local step = math.min(Config.Camel.MaxSpeed * dt, dist - 3)
-					-- хэт хол хоцорвол хурдан гүйцнэ
+					-- catch up faster when far behind
 					if dist > 40 then
 						step = math.min(Config.Camel.MaxSpeed * 1.6 * dt, dist - 3)
 					end

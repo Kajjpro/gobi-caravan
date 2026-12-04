@@ -1,28 +1,28 @@
--- Замд тархсан тэмдэглэлүүд. Z = газрын зураг дээрх байрлал (урагш).
+-- Journal pages scattered along the route. Z = distance along the map.
 return {
 	{
 		Z = 130,
-		Title = "Өмнөх цувааны тэмдэглэл, 1-р хуудас",
-		Text = "Гурав дахь шөнөдөө явж байна. Батаа газар доороос нүргээн сонссон гэнэ. Хорхой чулуун дээр гарч чаддаггүй юм байна. Чулуу харвал түүн дээр зогс.",
+		Title = "Lost caravan journal, page 1",
+		Text = "Third night on the road. Bataa swears he heard rumbling under the sand. The worm cannot rise through stone. If you see rock, stand on it.",
 	},
 	{
 		Z = 310,
-		Title = "2-р хуудас",
-		Text = "Салхи шуурах үед бид хурдан явлаа. Элс бүх чимээг дардаг. Гэхдээ салхинд хүйтэн ясанд нэвтэрдэг. Дулаанаа бүү мартаарай.",
+		Title = "Page 2",
+		Text = "We moved fast whenever the wind howled. The sand swallows every sound. But the wind cuts to the bone. Do not forget the cold.",
 	},
 	{
 		Z = 560,
-		Title = "3-р хуудас",
-		Text = "Өчигдөр шөнө гал руу хар сүнс ирлээ. Галаа унтраамагц алга болсон. Хэнгэрэг цохиход ч зугтдаг юм байна.",
+		Title = "Page 3",
+		Text = "Last night a black spirit drifted toward our fire. It vanished the moment we put the fire out. It also flees from the drum.",
 	},
 	{
 		Z = 730,
-		Title = "4-р хуудас",
-		Text = "Бидний нэг нь өөр болсон. Түүний амнаас уур гарахгүй байна. Хүйтэнд хүн бүхний амнаас уур гардаг шүү дээ. Түүнтэй ганцаараа бүү үлд.",
+		Title = "Page 4",
+		Text = "One of us is not one of us anymore. No breath steams from his mouth. In this cold, everyone's breath steams. Never be alone with him.",
 	},
 	{
 		Z = 1060,
-		Title = "Сүүлийн хуудас",
-		Text = "Би ганцаараа үлдлээ. Хэнгэрэгийг хийдэд хүргэж чадсангүй. Хэрэв чи үүнийг уншиж байвал хэнгэрэгээ үүр цайхаас өмнө хийдийн хашаанд аваачаарай.",
+		Title = "Last page",
+		Text = "I am the only one left. I never got the drum to the monastery. If you are reading this, carry the drum inside the monastery walls before dawn.",
 	},
 }

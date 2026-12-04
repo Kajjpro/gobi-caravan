@@ -1,4 +1,4 @@
--- Тоглоомын явц: Лобби -> Аялал -> Буудал -> Үүр цайх -> дараагийн шөнө / Ялалт / Дахин эхлэх
+-- Game flow: Lobby -> Travel -> Camp -> Dawn -> next night / Win / Retry
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
@@ -10,7 +10,7 @@ local rng = Random.new()
 local currentMods = {}
 local snapshot = { loads = { 3, 3 }, pack = 0 }
 local starting = false
-local token = 0 -- шөнө солигдоход хуучин давталтыг зогсооно
+local token = 0 -- bumping this stops stale night loops
 local atmosphere
 
 local function phase()
@@ -34,7 +34,7 @@ local function notifyAll(text, kind)
 	S.Remotes.get("Notify"):FireAllClients(text, kind or "info")
 end
 
----------------------------------------------------------------- гэрэлтүүлэг
+---------------------------------------------------------------- lighting
 
 local function tweenLighting(props, atmoProps, time)
 	local info = TweenInfo.new(time or 3, Enum.EasingStyle.Sine)
@@ -44,15 +44,24 @@ local function tweenLighting(props, atmoProps, time)
 	end
 end
 
-local function lightingNight(time)
+-- Moonlit nights: readable at first, darker and foggier each night
+local NIGHT_LOOK = {
+	{ ambient = Color3.fromRGB(72, 80, 110), outdoor = Color3.fromRGB(92, 100, 136), fog = 320, density = 0.3, bright = 1.4 },
+	{ ambient = Color3.fromRGB(56, 60, 88), outdoor = Color3.fromRGB(70, 76, 106), fog = 250, density = 0.36, bright = 1.1 },
+	{ ambient = Color3.fromRGB(44, 40, 64), outdoor = Color3.fromRGB(54, 50, 78), fog = 190, density = 0.42, bright = 0.9 },
+}
+
+local function lightingNight(time, night)
+	local look = NIGHT_LOOK[math.clamp(night or 1, 1, 3)]
 	tweenLighting({
-		ClockTime = 0.5,
-		Brightness = 0.6,
-		Ambient = Color3.fromRGB(18, 22, 38),
-		OutdoorAmbient = Color3.fromRGB(32, 36, 58),
-		FogEnd = 170,
-		FogColor = Color3.fromRGB(10, 12, 22),
-	}, { Density = 0.45, Color = Color3.fromRGB(40, 45, 70), Haze = 1.5 }, time)
+		ClockTime = 0,
+		Brightness = look.bright,
+		Ambient = look.ambient,
+		OutdoorAmbient = look.outdoor,
+		FogEnd = look.fog,
+		FogStart = 0,
+		FogColor = Color3.fromRGB(16, 18, 32),
+	}, { Density = look.density, Color = Color3.fromRGB(54, 60, 92), Decay = Color3.fromRGB(26, 28, 46), Glare = 0, Haze = 1.4 }, time)
 end
 
 local function lightingDawn(time)
@@ -77,7 +86,7 @@ local function lightingLobby(time)
 	}, { Density = 0.35, Color = Color3.fromRGB(190, 130, 110), Haze = 2 }, time)
 end
 
----------------------------------------------------------------- туслах
+---------------------------------------------------------------- helpers
 
 local function stopMonsters()
 	S.WormAI.stop()
@@ -133,7 +142,7 @@ local function spawnAll(campIndex)
 		slot = slot + 1
 		task.spawn(S.PlayerService.spawn, p, S.MapBuilder.spawnCFrame(campIndex, slot))
 	end
-	-- бүгдийг гарч ирэхийг хүлээнэ
+	-- wait until everyone has spawned
 	local t = 0
 	while t < 6 do
 		local ready = true
@@ -168,9 +177,9 @@ local function partyInCamp(camp)
 	return false
 end
 
----------------------------------------------------------------- шөнө
+---------------------------------------------------------------- nights
 
-local runNight -- урьдчилан зарлах
+local runNight -- forward declaration
 
 local function toLobby()
 	token = token + 1
@@ -202,12 +211,13 @@ local function fail(night, reason)
 	stopMonsters()
 	setPhase("Fail")
 	S.State:SetAttribute("FailReason", reason or "")
-	notifyAll("Цуваа сүйрлээ. " .. (reason or ""), "danger")
+	S.State:SetAttribute("Retries", (S.State:GetAttribute("Retries") or 0) + 1)
+	notifyAll("The caravan is lost. " .. (reason or ""), "danger")
 	task.wait(Config.FailScreenTime)
 	if my ~= token then
 		return
 	end
-	-- шөнийн эхэн үеийн байдлыг сэргээнэ
+	-- restore the state from the start of the night
 	S.FireService.pack = snapshot.pack
 	task.spawn(runNight, night, true)
 end
@@ -216,9 +226,11 @@ local function win()
 	token = token + 1
 	local my = token
 	stopMonsters()
+	S.State:SetAttribute("RunEnd", workspace:GetServerTimeNow())
+	S.State:SetAttribute("CamelsLeft", #S.CamelService.list())
 	setPhase("Win")
 	lightingDawn(6)
-	notifyAll("Хэнгэрэг Цагаан хийдэд хүрлээ. Хорхой дахин унтлаа!", "good")
+	notifyAll("The drum reached the White Monastery. The worm sleeps again!", "good")
 	task.wait(Config.WinScreenTime)
 	if my == token then
 		toLobby()
@@ -232,8 +244,8 @@ local function dayBreak(night)
 	S.FireService.extinguishAll()
 	setPhase("Day")
 	lightingDawn(5)
-	notifyAll("Үүр цайлаа. " .. night .. "-р шөнийг даван туулав!", "good")
-	-- хөлдсөн хүмүүс сэргэнэ
+	notifyAll("Dawn breaks. You survived night " .. night .. "!", "good")
+	-- frozen players recover
 	for _, p in ipairs(S.PlayerService.alivePlayers()) do
 		if p:GetAttribute("Downed") then
 			S.PlayerService.revive(p)
@@ -258,7 +270,7 @@ runNight = function(night, isRetry)
 	if isRetry then
 		S.CamelService.spawn(fromCamp, snapshot.loads)
 	else
-		-- шинэ шөнийн эхэнд одоогийн ачааг хадгална
+		-- remember the current loads at the start of a new night
 		local loads = S.CamelService.loads()
 		if night == 1 then
 			loads = {}
@@ -270,11 +282,11 @@ runNight = function(night, isRetry)
 		snapshot = { loads = loads, pack = S.FireService.pack }
 		S.CamelService.spawn(fromCamp, loads)
 	end
-	-- шөнө бүр гэрүүдийг шинээр барина
+	-- gers are rebuilt every night
 	local target = S.MapBuilder.camps[toCamp]
 	S.FireService.resetGers()
 
-	-- зөн
+	-- prophecy
 	if not isRetry or not currentMods.key then
 		local key = S.ShagaiService.consume()
 		currentMods = {}
@@ -289,7 +301,7 @@ runNight = function(night, isRetry)
 	S.State:SetAttribute("Objective", target.center)
 	S.State:SetAttribute("TimeLeft", Config.NightLength)
 	setPhase("Intro")
-	lightingNight(isRetry and 1 or 4)
+	lightingNight(isRetry and 1 or 4, night)
 
 	spawnAll(fromCamp)
 	if not rolesStillCovered() then
@@ -298,9 +310,9 @@ runNight = function(night, isRetry)
 	S.DrumService.ensure(nil)
 	S.FireService.updateFirewood()
 
-	local title = night .. "-р шөнө: " .. Config.NightNames[night]
+	local title = "Night " .. night .. ": " .. Config.NightNames[night]
 	if isRetry then
-		title = title .. " (дахин)"
+		title = title .. " (retry)"
 	end
 	notifyAll(title, "title")
 	task.wait(4)
@@ -325,7 +337,7 @@ runNight = function(night, isRetry)
 		S.State:SetAttribute("TimeLeft", timeLeft)
 
 		if #S.PlayerService.alivePlayers() == 0 and #Players:GetPlayers() > 0 then
-			fail(night, "Бүгд нас барлаа.")
+			fail(night, "Everyone died.")
 			return
 		end
 		if #Players:GetPlayers() == 0 then
@@ -337,22 +349,22 @@ runNight = function(night, isRetry)
 			reached = true
 			setPhase("Camp")
 			if target.isMonastery then
-				notifyAll("Цагаан хийдэд хүрлээ! Хэнгэрэгийг хашаанд байлгаж үүр цайлга.", "good")
+				notifyAll("You reached the White Monastery! Keep the drum inside the walls until dawn.", "good")
 			else
-				notifyAll("Буудалд хүрлээ! Гал асааж, гэр барь, шагай шид. Үүр цайтал тэс.", "good")
+				notifyAll("Camp reached! Light the fire, build the ger, roll the shagai. Survive until dawn.", "good")
 			end
 		end
 
 		if timeLeft <= 0 then
 			if not partyInCamp(target) then
-				fail(night, "Үүр цайхад буудалд хүрсэнгүй.")
+				fail(night, "Dawn came before you reached camp.")
 				return
 			end
 			if target.isMonastery then
 				if drumInMonastery() then
 					win()
 				else
-					fail(night, "Хэнгэрэг хийдэд хүрсэнгүй.")
+					fail(night, "The drum never reached the monastery.")
 				end
 				return
 			end
@@ -362,7 +374,7 @@ runNight = function(night, isRetry)
 	end
 end
 
----------------------------------------------------------------- эхлүүлэх
+---------------------------------------------------------------- start
 
 function GameManager.requestStart(player)
 	if phase() ~= "Lobby" or starting then
@@ -383,6 +395,9 @@ function GameManager.requestStart(player)
 	assignRoles()
 	S.ShagaiService.reset()
 	currentMods = {}
+	S.State:SetAttribute("RunStart", workspace:GetServerTimeNow())
+	S.State:SetAttribute("Deaths", 0)
+	S.State:SetAttribute("Retries", 0)
 	task.spawn(runNight, 1, false)
 end
 
@@ -405,12 +420,12 @@ function GameManager.start()
 	lightingLobby(0.1)
 	S.FireService.lightLobbyFire()
 
-	-- тоглоом дундуур тоглогч гарвал үүрэг дахин хуваана
+	-- reassign roles if someone leaves mid-game
 	Players.PlayerRemoving:Connect(function()
 		task.wait(0.5)
 		if GameManager.isNight() and #Players:GetPlayers() > 0 and not rolesStillCovered() then
 			assignRoles()
-			notifyAll("Нэг хүн гарсан тул үүргийг дахин хуваалаа.", "info")
+			notifyAll("A player left, so roles were reassigned.", "info")
 		end
 	end)
 end

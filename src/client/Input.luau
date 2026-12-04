@@ -1,5 +1,5 @@
--- Удирдлага: гүйх, мөлхөх, дэнлүү, ажиглах, тэмдэглэх, тэмээ сөгдүүлэх.
--- ContextActionService ашигласан тул утсан дээр товч автоматаар гарна.
+-- Controls: sprint, crouch, lantern, scan, mark, camels kneel.
+-- ContextActionService gives mobile players on-screen buttons automatically.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
@@ -81,15 +81,15 @@ local function bind()
 		action("Kneel")
 	end), true, Enum.KeyCode.K, Enum.KeyCode.DPadDown)
 
-	ContextActionService:SetTitle("GobiSprint", "Гүйх")
-	ContextActionService:SetTitle("GobiCrouch", "Мөлхөх")
-	ContextActionService:SetTitle("GobiLantern", "Дэнлүү")
-	ContextActionService:SetTitle("GobiWatch", "Ажиглах")
-	ContextActionService:SetTitle("GobiPing", "Тэмдэг")
-	ContextActionService:SetTitle("GobiKneel", "Сөгдүүл")
+	ContextActionService:SetTitle("GobiSprint", "Sprint")
+	ContextActionService:SetTitle("GobiCrouch", "Crouch")
+	ContextActionService:SetTitle("GobiLantern", "Lantern")
+	ContextActionService:SetTitle("GobiWatch", "Scan")
+	ContextActionService:SetTitle("GobiPing", "Mark")
+	ContextActionService:SetTitle("GobiKneel", "Kneel")
 end
 
--- Үүргээс хамаарч prompt-ийн хугацааг тохируулна (зөвхөн энэ клиентэд)
+-- Adjust prompt hold times by role (this client only)
 local function updatePrompts()
 	local keeper = C.Util.hasRole(player, "FireKeeper")
 	for _, p in ipairs(CollectionService:GetTagged("FirePrompt")) do
@@ -106,7 +106,7 @@ local function onCharacter(char)
 	if hrp then
 		local prompt = hrp:WaitForChild("CarryPrompt", 10)
 		if prompt then
-			prompt.MaxActivationDistance = 0 -- өөрийгөө үүрэх боломжгүй
+			prompt.MaxActivationDistance = 0 -- you can't carry yourself
 		end
 	end
 end

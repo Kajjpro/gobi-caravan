@@ -1,4 +1,4 @@
--- Чимээний эх үүсвэрүүдийг цуглуулна. Хорхой эндээс "сонсдог".
+-- Collects every noise source. The worm "hears" through this.
 local NoiseService = {}
 
 local S
@@ -8,7 +8,7 @@ function NoiseService.init(services)
 	S = services
 end
 
--- Түр зуурын чимээ (хэнгэрэг, гэр барих)
+-- Short noise bursts (drum, building a ger)
 function NoiseService.addEvent(pos, level, duration)
 	table.insert(events, { pos = pos, level = level, untilTime = os.clock() + (duration or 2) })
 end
@@ -24,7 +24,7 @@ local function gustMult()
 	return 1
 end
 
--- Бүх чимээний жагсаалт: { pos, level, kind, player?, camel? }
+-- All noise sources: { pos, level, kind, player?, camel? }
 function NoiseService.getSources()
 	local list = {}
 	local mult = gustMult()

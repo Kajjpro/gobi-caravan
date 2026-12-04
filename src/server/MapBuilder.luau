@@ -1,4 +1,4 @@
--- Газрын зургийг бүхэлд нь кодоор бүтээнэ: элсэн цөл, чулуу, буудлууд, хийд.
+-- Builds the whole map in code: desert, rocks, camps, monastery.
 local Workspace = game:GetService("Workspace")
 
 local MapBuilder = {}
@@ -12,12 +12,12 @@ local FELT = Color3.fromRGB(236, 230, 216)
 local ORANGE = Color3.fromRGB(200, 90, 40)
 local STONE = Color3.fromRGB(110, 106, 100)
 
--- Буудлын төвүүд (Y-ийг дараа нь газраас авна)
+-- Camp centers (Y comes from the ground later)
 local CAMP_XZ = {
 	[0] = Vector2.new(0, 0),
 	[1] = Vector2.new(-20, 420),
 	[2] = Vector2.new(30, 840),
-	[3] = Vector2.new(0, 1260), -- Цагаан хийд
+	[3] = Vector2.new(0, 1260), -- White Monastery
 }
 
 MapBuilder.camps = {}
@@ -29,12 +29,12 @@ local function v3(xz, y)
 	return Vector3.new(xz.X, y or 0, xz.Y)
 end
 
--- Хоёр буудлын хоорондох маршрутын цэг (t = 0..1)
+-- Point on the route between two camps (t = 0..1)
 function MapBuilder.routePoint(fromIndex, t)
 	local a = CAMP_XZ[fromIndex]
 	local b = CAMP_XZ[fromIndex + 1]
 	local p = a:Lerp(b, t)
-	-- бага зэрэг муруй зам
+	-- slightly curved path
 	local bend = math.sin(t * math.pi) * (fromIndex % 2 == 0 and 25 or -25)
 	return Vector2.new(p.X + bend, p.Y)
 end
@@ -51,15 +51,15 @@ end
 
 local function buildTerrain()
 	local half = Config.Map.HalfWidth + 40
-	-- үндсэн элсэн давхарга: дээд гадаргуу Y = 0
+	-- base sand layer: top surface at Y = 0
 	terrain:FillBlock(CFrame.new(0, -12, 630), Vector3.new(half * 2, 24, 1620), Enum.Material.Sand)
 
-	-- манхнууд
+	-- dunes
 	for _ = 1, 110 do
 		local r = rng:NextNumber(14, 38)
 		local x = rng:NextNumber(-half, half)
 		local z = rng:NextNumber(-140, 1400)
-		-- маршрутын коридорт манхан байхгүй (чулуу булагдахгүй)
+		-- no dunes in the route corridor (keeps safe rocks visible)
 		local seg = math.clamp(math.floor(z / 420), 0, 2)
 		local route = MapBuilder.routePoint(seg, (z - seg * 420) / 420)
 		local nearRoute = math.abs(x - route.X) < 60 + r
@@ -68,13 +68,13 @@ local function buildTerrain()
 		end
 	end
 
-	-- чулуун арлууд (хорхойгоос аюулгүй газар)
+	-- rock islands (safe from the worm)
 	for seg = 0, 2 do
 		local stepMin, stepMax, rMin, rMax = 30, 55, 5, 11
 		if seg == 1 then
-			stepMin, stepMax, rMin, rMax = 22, 38, 7, 16 -- Чулуун Хөндий
+			stepMin, stepMax, rMin, rMax = 22, 38, 7, 16 -- Stone Valley
 		elseif seg == 2 then
-			stepMin, stepMax, rMin, rMax = 45, 70, 5, 9 -- хамгийн хэцүү
+			stepMin, stepMax, rMin, rMax = 45, 70, 5, 9 -- hardest stretch
 		end
 		local t = 45
 		while t < 380 do
@@ -84,7 +84,7 @@ local function buildTerrain()
 			terrain:FillCylinder(CFrame.new(p.X + off, -0.5, p.Y), 5, r, Enum.Material.Rock)
 			t = t + rng:NextNumber(stepMin, stepMax)
 		end
-		-- маршрутаас хол санамсаргүй чулуу
+		-- random rocks away from the route
 		for _ = 1, 10 do
 			local p = MapBuilder.routePoint(seg, rng:NextNumber(0.1, 0.9))
 			local off = rng:NextNumber(60, 180) * (rng:NextNumber() < 0.5 and -1 or 1)
@@ -92,11 +92,11 @@ local function buildTerrain()
 		end
 	end
 
-	-- буудлын тавцан (шифер чулуу)
+	-- camp plateaus (slate)
 	for i = 0, 2 do
 		terrain:FillCylinder(CFrame.new(CAMP_XZ[i].X, -2.5, CAMP_XZ[i].Y), 8, Config.Map.CampRadius, Enum.Material.Slate)
 	end
-	-- хийдийн тавцан
+	-- monastery plateau
 	terrain:FillCylinder(CFrame.new(CAMP_XZ[3].X, -2.5, CAMP_XZ[3].Y), 8, 55, Enum.Material.Basalt)
 end
 
@@ -120,13 +120,13 @@ local function buildBounds(parent)
 	end
 end
 
--- Гэр: хананы хавтангууд, хаалганы зай, дээвэр, зуух
+-- Ger: wall panels, door gap, roof, stove
 local function buildGer(center, parent, visible)
 	local model = Instance.new("Model")
 	model.Name = "Ger"
 	local R = 7.5
 	local panels = 14
-	local doorIndex = 0 -- хаалга -Z тал руу
+	local doorIndex = 0 -- door faces -Z
 	for i = 0, panels - 1 do
 		if i ~= doorIndex then
 			local a = (i / panels) * math.pi * 2 - math.pi / 2
@@ -142,7 +142,7 @@ local function buildGer(center, parent, visible)
 			})
 		end
 	end
-	-- хаалганы хүрээ
+	-- door frame
 	local da = -math.pi / 2
 	local doorPos = center + Vector3.new(math.cos(da) * R, 2.2, math.sin(da) * R)
 	Util.part({
@@ -155,7 +155,7 @@ local function buildGer(center, parent, visible)
 		CanCollide = false,
 		Parent = model,
 	})
-	-- дээвэр
+	-- roof
 	Util.part({
 		Name = "Roof",
 		Shape = Enum.PartType.Cylinder,
@@ -183,7 +183,7 @@ local function buildGer(center, parent, visible)
 		Material = Enum.Material.Wood,
 		Parent = model,
 	})
-	-- зуух
+	-- stove
 	local stove = Util.part({
 		Name = "Stove",
 		Size = Vector3.new(2, 1.6, 2),
@@ -363,10 +363,10 @@ local function buildMonastery(center, parent)
 	local white = Color3.fromRGB(240, 238, 232)
 	local half, h, t = 36, 10, 2
 	local walls = {
-		{ Vector3.new(0, h / 2, half), Vector3.new(half * 2, h, t) }, -- ар тал
+		{ Vector3.new(0, h / 2, half), Vector3.new(half * 2, h, t) }, -- back wall
 		{ Vector3.new(-half, h / 2, 0), Vector3.new(t, h, half * 2) },
 		{ Vector3.new(half, h / 2, 0), Vector3.new(t, h, half * 2) },
-		-- урд талын хана, хаалганы зай 12
+		-- front wall with a gate gap
 		{ Vector3.new(-(half + 6) / 2 - 3, h / 2, -half), Vector3.new(half - 6, h, t) },
 		{ Vector3.new((half + 6) / 2 + 3, h / 2, -half), Vector3.new(half - 6, h, t) },
 	}
@@ -380,7 +380,7 @@ local function buildMonastery(center, parent)
 			Parent = m,
 		})
 	end
-	-- хаалганы дээд хэсэг
+	-- gate lintel
 	Util.part({
 		Name = "GateTop",
 		Position = center + Vector3.new(0, h + 1, -half),
@@ -389,7 +389,7 @@ local function buildMonastery(center, parent)
 		Material = Enum.Material.Wood,
 		Parent = m,
 	})
-	-- сүм
+	-- temple
 	Util.part({
 		Name = "Temple",
 		Position = center + Vector3.new(0, 6, 18),
@@ -407,7 +407,7 @@ local function buildMonastery(center, parent)
 		roof.Material = Enum.Material.Wood
 		roof.Parent = m
 	end
-	-- хэнгэрэг тавих тавиур
+	-- drum altar
 	local altar = Util.part({
 		Name = "DrumAltar",
 		Position = center + Vector3.new(0, 1.5, 6),
@@ -452,7 +452,7 @@ local function buildCamp(i, parent)
 	camp.firePit = buildFirePit(pitPos, folder)
 
 	if i == 0 then
-		-- эхлэлийн тосгон: 2 гэр барьсан
+		-- starting village: two finished gers
 		buildGer(Util.ground(center + Vector3.new(16, 0, 10)), folder, true)
 		buildGer(Util.ground(center + Vector3.new(-16, 0, 12)), folder, true)
 	else
@@ -511,7 +511,7 @@ function MapBuilder.init(services)
 		MapBuilder.camps[i] = buildCamp(i, folder)
 	end
 
-	-- овоо, заг
+	-- ovoo cairns and saxaul bushes
 	local deco = Instance.new("Folder")
 	deco.Name = "Route"
 	deco.Parent = folder
@@ -529,7 +529,7 @@ function MapBuilder.init(services)
 		end
 	end
 
-	-- тэмдэглэлүүд
+	-- journal pages
 	for _, lore in ipairs(S.Lore) do
 		local seg = math.clamp(math.floor(lore.Z / 420), 0, 2)
 		local t = (lore.Z - seg * 420) / 420

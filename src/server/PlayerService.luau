@@ -1,4 +1,4 @@
--- Тоглогч: дулаан, чимээ, хөлдөх, үхэх, үүрэх, дэнлүү, амьсгалын уур.
+-- Players: warmth, noise, freezing, death, carrying, lantern, breath steam.
 local Players = game:GetService("Players")
 
 local PlayerService = {}
@@ -27,9 +27,9 @@ local function defaults(player)
 	end
 end
 
----------------------------------------------------------------- жагсаалтууд
+---------------------------------------------------------------- player lists
 
--- Амьд, хөлдөөгүй, дүртэй тоглогчид
+-- Alive, not frozen, with a character
 function PlayerService.activePlayers()
 	local list = {}
 	for _, p in ipairs(Players:GetPlayers()) do
@@ -41,7 +41,7 @@ function PlayerService.activePlayers()
 	return list
 end
 
--- Амьд (хөлдсөн ч гэсэн) тоглогчид
+-- Alive players (frozen ones included)
 function PlayerService.alivePlayers()
 	local list = {}
 	for _, p in ipairs(Players:GetPlayers()) do
@@ -65,7 +65,7 @@ local function byUserId(id)
 	return Players:GetPlayerByUserId(id)
 end
 
----------------------------------------------------------------- үүрэх
+---------------------------------------------------------------- carrying
 
 local function setCarriedPhysics(char, carried)
 	for _, part in ipairs(char:GetDescendants()) do
@@ -113,7 +113,7 @@ function PlayerService.drop(downed)
 		end)
 		local prompt = hrp:FindFirstChild("CarryPrompt")
 		if prompt then
-			prompt.ActionText = "Үүрэх"
+			prompt.ActionText = "Carry"
 		end
 	end
 end
@@ -137,7 +137,7 @@ local function pickUp(carrier, downed)
 	setAttr(downed, "CarriedBy", carrier.UserId)
 	local prompt = dHrp:FindFirstChild("CarryPrompt")
 	if prompt then
-		prompt.ActionText = "Тавих"
+		prompt.ActionText = "Put down"
 	end
 end
 
@@ -164,7 +164,7 @@ local function releaseRelations(player)
 	setAttr(player, "Carrying", 0)
 end
 
----------------------------------------------------------------- хөлдөх / үхэх
+---------------------------------------------------------------- freezing / death
 
 function PlayerService.down(player, cause)
 	if not PlayerService.isActive(player) or not S.GameManager.isNight() then
@@ -172,6 +172,7 @@ function PlayerService.down(player, cause)
 	end
 	releaseRelations(player)
 	setAttr(player, "Downed", true)
+	setAttr(player, "DownCause", cause or "cold")
 	setAttr(player, "DownedUntil", workspace:GetServerTimeNow() + Config.Warmth.DownedTime)
 	setAttr(player, "Warmth", 0)
 	reviveProgress[player] = 0
@@ -184,15 +185,17 @@ function PlayerService.down(player, cause)
 	local prompt = hrp and hrp:FindFirstChild("CarryPrompt")
 	if prompt then
 		prompt.Enabled = true
-		prompt.ActionText = "Үүрэх"
+		prompt.ActionText = "Carry"
 	end
-	local why = "хөлдлөө"
+	local why = "froze"
 	if cause == "chotgor" then
-		why = "чөтгөрт хүрэгдэж хөлдлөө"
+		why = "was frozen by a spirit"
 	elseif cause == "almas" then
-		why = "алмаст унагаагдлаа"
+		why = "was taken down by the Almas"
+	elseif cause == "fake" then
+		why = "trusted the wrong friend"
 	end
-	S.Remotes.get("Notify"):FireAllClients(player.DisplayName .. " " .. why .. "! Гал руу үүрч оч.", "danger")
+	S.Remotes.get("Notify"):FireAllClients(player.DisplayName .. " " .. why .. "! Carry them to a fire.", "danger")
 end
 
 function PlayerService.revive(player)
@@ -215,7 +218,7 @@ function PlayerService.revive(player)
 	if prompt then
 		prompt.Enabled = false
 	end
-	S.Remotes.get("Notify"):FireAllClients(player.DisplayName .. " сэргэлээ.", "good")
+	S.Remotes.get("Notify"):FireAllClients(player.DisplayName .. " is back on their feet.", "good")
 end
 
 function PlayerService.kill(player, cause)
@@ -229,21 +232,24 @@ end
 local function onDied(player)
 	releaseRelations(player)
 	S.DrumService.dropFrom(player)
+	if S.GameManager.isNight() then
+		S.State:SetAttribute("Deaths", (S.State:GetAttribute("Deaths") or 0) + 1)
+	end
 	setAttr(player, "Dead", true)
 	setAttr(player, "Downed", false)
 	setAttr(player, "LanternOn", false)
 	setAttr(player, "Noise", 0)
 	local cause = player:GetAttribute("DeathCause") or ""
-	local text = player.DisplayName .. " нас барлаа."
+	local text = player.DisplayName .. " died."
 	if cause == "worm" then
-		text = player.DisplayName .. "-г олгой хорхой залгилаа."
+		text = player.DisplayName .. " was swallowed by the worm."
 	elseif cause == "cold" then
-		text = player.DisplayName .. " хөлдөж нас барлаа."
+		text = player.DisplayName .. " froze to death."
 	end
 	S.Remotes.get("Notify"):FireAllClients(text, "danger")
 end
 
----------------------------------------------------------------- дүр бэлдэх
+---------------------------------------------------------------- character setup
 
 local function addBreath(char)
 	local head = char:WaitForChild("Head", 5)
@@ -289,7 +295,7 @@ local function onCharacterAdded(player, char)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "CarryPrompt"
-	prompt.ActionText = "Үүрэх"
+	prompt.ActionText = "Carry"
 	prompt.ObjectText = player.DisplayName
 	prompt.HoldDuration = 0.6
 	prompt.MaxActivationDistance = 8
@@ -307,7 +313,7 @@ local function onCharacterAdded(player, char)
 	task.spawn(addBreath, char)
 end
 
--- Тоглогчийг тодорхой байрлалд шинээр гаргана
+-- Respawn a player at a given CFrame
 function PlayerService.spawn(player, cframe)
 	if not player.Parent then
 		return
@@ -357,7 +363,7 @@ function PlayerService.addWarmth(player, amount)
 	setAttr(player, "Warmth", math.clamp(w, 0, Config.Warmth.Max))
 end
 
----------------------------------------------------------------- тооцоо
+---------------------------------------------------------------- simulation
 
 local function voiceNoise(player)
 	local v = voice[player]
@@ -378,7 +384,7 @@ local function tickPlayer(player, dt, night, mods)
 
 	if player:GetAttribute("Downed") then
 		setAttr(player, "Noise", 0)
-		-- гал/зуухны дэргэд сэргэнэ
+		-- revive next to a fire or stove
 		if S.FireService.isReviveZone(hrp.Position) then
 			reviveProgress[player] = (reviveProgress[player] or 0) + dt
 			setAttr(player, "ReviveProgress", reviveProgress[player] / W.ReviveTime)
@@ -395,7 +401,7 @@ local function tickPlayer(player, dt, night, mods)
 		return
 	end
 
-	-- чимээ
+	-- noise
 	local vel = hrp.AssemblyLinearVelocity
 	local speed = Vector3.new(vel.X, 0, vel.Z).Magnitude
 	local onRock = Util.isSafeAt(hrp.Position)
@@ -420,7 +426,7 @@ local function tickPlayer(player, dt, night, mods)
 	end
 	setAttr(player, "Noise", math.floor(noise + 0.5))
 
-	-- дулаан
+	-- warmth
 	if not night then
 		setAttr(player, "Warmth", W.Max)
 		return
@@ -479,9 +485,9 @@ function PlayerService.start()
 		if S.State:GetAttribute("Phase") == "Lobby" then
 			PlayerService.spawn(player, S.MapBuilder.spawnCFrame(0, #Players:GetPlayers()))
 		else
-			-- тоглоом явагдаж байхад орсон бол дараагийн шөнийг хүлээнэ
+			-- joined mid-game: wait for the next night
 			setAttr(player, "Dead", true)
-			S.Remotes.get("Notify"):FireClient(player, "Тоглоом явагдаж байна. Дараагийн шөнө нэгдэнэ.", "info")
+			S.Remotes.get("Notify"):FireClient(player, "A game is in progress. You will join next night.", "info")
 		end
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)

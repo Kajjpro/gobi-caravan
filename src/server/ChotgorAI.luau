@@ -1,4 +1,4 @@
--- Чөтгөр: гал, зуух, дэнлүүний гэрэлд татагдана. Хүрвэл хөлдөөнө, гал унтраана.
+-- Chotgor spirit: drawn to fires, stoves and lanterns. Its touch freezes you; it snuffs out fires.
 local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 
@@ -100,7 +100,7 @@ local function removeSpirit(sp, flash)
 	end
 end
 
--- Гэрлийн эх үүсвэрүүд: { pos, fire?, player? }
+-- Light sources: { pos, fire?, player? }
 local function lightSources()
 	local list = {}
 	for _, e in ipairs(S.FireService.litFires()) do
@@ -120,7 +120,7 @@ end
 local function maxSpirits()
 	local phase = S.State:GetAttribute("Phase")
 	if night == 1 and phase ~= "Camp" then
-		return 0 -- 1-р шөнө зөвхөн буудалд
+		return 0 -- night 1: only at camp
 	end
 	return Config.Chotgor.MaxPerNight[night] or 1
 end
@@ -130,7 +130,7 @@ local function trySpawn(sources)
 		return
 	end
 	local phase = S.State:GetAttribute("Phase")
-	-- аялалд зөвхөн дэнлүүтэй хүнд ирнэ
+	-- while travelling it only comes for lantern carriers
 	local candidates = {}
 	for _, src in ipairs(sources) do
 		if phase == "Camp" or src.player then
@@ -169,7 +169,7 @@ local function tick(dt)
 
 	for i = #spirits, 1, -1 do
 		local sp = spirits[i]
-		-- хамгийн ойр гэрэл
+		-- nearest light
 		local best, bestD
 		for _, src in ipairs(sources) do
 			local d = (src.pos - sp.pos).Magnitude
@@ -193,14 +193,14 @@ local function tick(dt)
 					sp.facing = flatDir.Unit
 				end
 			end
-			-- газраас дээш хөвнө
+			-- float above the ground
 			local g = Util.ground(sp.pos)
 			if sp.pos.Y < g.Y + 2.5 then
 				sp.pos = Vector3.new(sp.pos.X, g.Y + 2.5, sp.pos.Z)
 			end
 			moveModel(sp)
 
-			-- хүнд хүрэх
+			-- touch a player
 			local struck = false
 			for _, p in ipairs(S.PlayerService.activePlayers()) do
 				local hrp = Util.hrp(p)
@@ -217,7 +217,7 @@ local function tick(dt)
 				sp.atFireSince = sp.atFireSince or now
 				if now - sp.atFireSince > 2 then
 					S.FireService.extinguish(best.fire)
-					S.Remotes.get("Notify"):FireAllClients("Чөтгөр галыг унтраалаа!", "danger")
+					S.Remotes.get("Notify"):FireAllClients("A Chotgor spirit snuffed out the fire!", "danger")
 					removeSpirit(sp, true)
 				end
 			else
@@ -227,7 +227,7 @@ local function tick(dt)
 	end
 end
 
--- Чөтгөрийн ойр байхад дулаан нэмж буурна
+-- Being near a spirit drains extra warmth
 function ChotgorAI.drainAt(pos)
 	local C = Config.Warmth
 	for _, sp in ipairs(spirits) do

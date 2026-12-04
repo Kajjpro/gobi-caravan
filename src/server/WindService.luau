@@ -1,4 +1,4 @@
--- Салхины мөчлөг: Тайван -> Ирж байна -> Шуурч байна -> Тайван
+-- Wind cycle: Calm -> Warning -> Gust -> Calm
 local WindService = {}
 
 local S
@@ -24,7 +24,7 @@ local function setState(s)
 	S.State:SetAttribute("Wind", s)
 end
 
--- Морь зөн гарвал тайван үе богиносно
+-- The Horse prophecy shortens calm periods
 function WindService.setCalmMult(m)
 	calmMult = m or 1
 end

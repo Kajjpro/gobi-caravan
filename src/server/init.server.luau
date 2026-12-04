@@ -1,18 +1,18 @@
--- Говийн Цуваа: серверийг эхлүүлэгч.
--- Бүх модулийг ачаалж, init(S) дараа нь start() дуудна.
+-- Gobi Caravan: server entry point.
+-- Loads every module, calls init(S), then start().
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
 Players.CharacterAutoLoads = false
-StarterPlayer.EnableMouseLockOption = false -- Shift-ийг гүйхэд ашиглана
+StarterPlayer.EnableMouseLockOption = false -- Shift is used for sprinting
 StarterPlayer.CharacterWalkSpeed = 12
 StarterPlayer.CharacterUseJumpPower = false
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 
--- Тоглоомын төлөв (клиент attribute-аар уншина)
+-- Game state (clients read these attributes)
 local state = ReplicatedStorage:FindFirstChild("GameState") or Instance.new("Configuration")
 state.Name = "GameState"
 state:SetAttribute("Phase", "Lobby")
@@ -23,6 +23,9 @@ state:SetAttribute("Firewood", 0)
 state:SetAttribute("Prophecy", "Calm")
 state:SetAttribute("Objective", Vector3.new(0, 0, 0))
 state:SetAttribute("Countdown", 0)
+state:SetAttribute("MapReady", false)
+state:SetAttribute("Deaths", 0)
+state:SetAttribute("Retries", 0)
 state.Parent = ReplicatedStorage
 
 local S = {
@@ -60,6 +63,8 @@ for _, name in ipairs(ORDER) do
 	end
 end
 
+state:SetAttribute("MapReady", true)
+
 for _, name in ipairs(ORDER) do
 	local mod = S[name]
 	if mod.start then
@@ -67,13 +72,13 @@ for _, name in ipairs(ORDER) do
 	end
 end
 
--- Клиентээс ирэх товчлуурын үйлдлүүд
+-- Key actions sent by clients
 local lastAction = {}
 S.Remotes.get("Action").OnServerEvent:Connect(function(player, action, arg)
 	if type(action) ~= "string" then
 		return
 	end
-	-- спам хамгаалалт (Voice-оос бусад)
+	-- spam protection (except Voice)
 	local mine = lastAction[player]
 	if not mine then
 		mine = {}
@@ -106,4 +111,4 @@ Players.PlayerRemoving:Connect(function(player)
 	lastAction[player] = nil
 end)
 
-print("[Говийн Цуваа] сервер бэлэн боллоо")
+print("[Gobi Caravan] server ready")

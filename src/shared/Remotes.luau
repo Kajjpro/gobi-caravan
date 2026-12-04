@@ -1,16 +1,16 @@
--- RemoteEvent-үүдийг сервер үүсгэж, клиент хүлээж авна.
+-- The server creates the RemoteEvents; clients wait for them.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local NAMES = {
-	"Action", -- клиент -> сервер: товчлуурын үйлдэл
-	"Notify", -- сервер -> клиент: мэдэгдэл
-	"Shagai", -- сервер -> клиент: шагайн үр дүн
-	"Note", -- сервер -> клиент: тэмдэглэл унших
-	"Reveal", -- сервер -> клиент: мангас тодруулах
-	"Ping", -- сервер -> клиент: хөтчийн тэмдэг
-	"Jumpscare", -- сервер -> нэг клиент
-	"WormVision", -- сервер -> клиент: хорхойн байрлал (4 ижил зөн)
+	"Action", -- client -> server: key actions
+	"Notify", -- server -> client: toast message
+	"Shagai", -- server -> client: shagai roll result
+	"Note", -- server -> client: open a journal page
+	"Reveal", -- server -> client: highlight monsters
+	"Ping", -- server -> client: navigator marker
+	"Jumpscare", -- server -> one client
+	"WormVision", -- server -> client: worm position (rare Vision prophecy)
 }
 
 local Remotes = {}

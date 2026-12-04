@@ -1,6 +1,9 @@
--- Байнгын HUD: шөнө/цаг, луужин, салхи, түлээ, зөн, дулаан, чимээ, үүрэг.
+-- Always-on HUD: night + objective, compass, wind/firewood/prophecy, warmth/noise, role card.
+-- Design rules (from the roblox-game skill): one clear objective at all times,
+-- minimal text, responsive panels, consistent theme.
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
 
 local HUD = {}
 
@@ -9,25 +12,25 @@ local player = Players.LocalPlayer
 local refs = {}
 
 local PHASE_NAMES = {
-	Lobby = "Лобби",
-	Intro = "Шөнө эхэлж байна",
-	Travel = "Аялал",
-	Camp = "Буудал",
-	Day = "Үүр цайлаа",
-	Win = "Ялалт",
-	Fail = "Цуваа сүйрлээ",
+	Lobby = "Lobby",
+	Intro = "Night is falling",
+	Travel = "Travel",
+	Camp = "Camp",
+	Day = "Dawn",
+	Win = "Victory",
+	Fail = "Caravan lost",
 }
 
 local WIND = {
-	Calm = { "Салхи: тайван", Color3.fromRGB(170, 160, 145) },
-	Warning = { "Салхи: ирж байна...", Color3.fromRGB(240, 180, 60) },
-	Gust = { "САЛХИ ШУУРЧ БАЙНА", Color3.fromRGB(110, 210, 130) },
+	Calm = { "WIND  calm", Color3.fromRGB(168, 158, 142) },
+	Warning = { "WIND  rising...", Color3.fromRGB(242, 182, 64) },
+	Gust = { "SANDSTORM  move now", Color3.fromRGB(112, 212, 134) },
 }
 
 local function bar(parent, name, y, color, labelText)
 	local holder = UI.make("Frame", {
 		Name = name,
-		Size = UDim2.new(1, 0, 0, 30),
+		Size = UDim2.new(1, 0, 0, 34),
 		Position = UDim2.new(0, 0, 0, y),
 		BackgroundTransparency = 1,
 		Parent = parent,
@@ -36,25 +39,84 @@ local function bar(parent, name, y, color, labelText)
 		Name = "Label",
 		Size = UDim2.new(1, 0, 0, 16),
 		Text = labelText,
-		TextSize = 16,
+		Font = UI.FontBold,
+		TextSize = UI.TextSize.Small,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = UI.Colors.Muted,
 		Parent = holder,
 	})
 	local back = UI.make("Frame", {
 		Name = "Back",
-		Size = UDim2.new(1, 0, 0, 10),
-		Position = UDim2.new(0, 0, 0, 18),
-		BackgroundColor3 = Color3.fromRGB(40, 38, 44),
+		Size = UDim2.new(1, 0, 0, 12),
+		Position = UDim2.new(0, 0, 0, 20),
+		BackgroundColor3 = Color3.fromRGB(36, 34, 46),
 		Parent = holder,
-	}, { UI.corner(5) })
+	}, { UI.corner(6) })
 	local fill = UI.make("Frame", {
 		Name = "Fill",
 		Size = UDim2.new(1, 0, 1, 0),
 		BackgroundColor3 = color,
 		Parent = back,
-	}, { UI.corner(5) })
-	return { holder = holder, label = label, fill = fill }
+	}, { UI.corner(6) })
+	return { holder = holder, label = label, fill = fill, back = back }
+end
+
+-- Objective text depends on phase, role and camp progress
+local function campFolder(night)
+	local map = Workspace:FindFirstChild("GobiMap")
+	if not map then
+		return nil
+	end
+	if night == 3 then
+		return map:FindFirstChild("Monastery")
+	end
+	return map:FindFirstChild("Camp" .. night)
+end
+
+local function fireLit(folder)
+	local pit = folder and folder:FindFirstChild("FirePit")
+	local fire = pit and pit:FindFirstChildOfClass("Fire")
+	return fire ~= nil and fire.Enabled
+end
+
+local function gerBuilt(folder)
+	local site = folder and folder:FindFirstChild("GerSite")
+	return site ~= nil and site.Transparency >= 0.99
+end
+
+local function objective(phase, night, dist)
+	if phase == "Lobby" then
+		return "Press START when your group is ready"
+	elseif phase == "Intro" then
+		return "Night is falling. Stay together."
+	elseif phase == "Day" then
+		return "Dawn. Catch your breath before the next night."
+	elseif phase == "Win" then
+		return "The worm sleeps again."
+	elseif phase == "Fail" then
+		return "Regroup. The night starts again."
+	end
+	local isNav = C.Util.hasRole(player, "Navigator")
+	if phase == "Travel" then
+		local where = (night == 3) and "the White Monastery" or ("Camp " .. night)
+		if isNav then
+			return "Lead the caravan to " .. where .. "  ·  " .. math.floor(dist) .. " studs"
+		end
+		return "Follow the Navigator to " .. where
+	end
+	-- Camp
+	if night == 3 then
+		return "Keep the drum inside the monastery walls until dawn"
+	end
+	local folder = campFolder(night)
+	if not fireLit(folder) then
+		return "Light the fire  (hold E at the fire pit)"
+	elseif not gerBuilt(folder) then
+		return "Build the ger with a friend  (hold E together)"
+	elseif C.shagaiNight ~= night then
+		return "Roll the shagai for tomorrow's prophecy"
+	end
+	return "Survive until dawn. Keep the fire alive."
 end
 
 function HUD.init(ctx)
@@ -62,101 +124,122 @@ function HUD.init(ctx)
 	UI = ctx.UI
 	local gui = ctx.gui
 
-	-- дээд төв
+	-- top center: night title, phase + timer, objective
 	local top = UI.panel({
 		Name = "Top",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 8),
-		Size = UDim2.new(0, 300, 0, 74),
+		Position = UDim2.new(0.5, 0, 0, 10),
+		Size = UDim2.new(0, 460, 0, 86),
 		Parent = gui,
 	})
+	UI.responsive(top)
 	refs.night = UI.make("TextLabel", {
-		Size = UDim2.new(1, 0, 0, 24),
-		Position = UDim2.new(0, 0, 0, 6),
-		Font = UI.FontBold,
-		TextSize = 20,
-		Text = "",
-		Parent = top,
-	})
-	refs.timer = UI.make("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 22),
-		Position = UDim2.new(0, 0, 0, 28),
-		TextSize = 22,
+		Position = UDim2.new(0, 0, 0, 8),
 		Font = UI.FontBold,
+		TextSize = 18,
 		TextColor3 = UI.Colors.Sand,
 		Text = "",
 		Parent = top,
 	})
-	refs.compass = UI.make("TextLabel", {
-		Size = UDim2.new(1, 0, 0, 18),
-		Position = UDim2.new(0, 0, 0, 52),
+	refs.timer = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 20),
+		Position = UDim2.new(0, 0, 0, 32),
 		TextSize = 16,
 		TextColor3 = UI.Colors.Muted,
+		Text = "",
+		Parent = top,
+	})
+	refs.objective = UI.make("TextLabel", {
+		Size = UDim2.new(1, -20, 0, 22),
+		Position = UDim2.new(0, 10, 0, 56),
+		Font = UI.FontBold,
+		TextSize = 16,
+		TextColor3 = UI.Colors.Text,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		Text = "",
 		Parent = top,
 	})
 	refs.arrow = UI.make("TextLabel", {
 		Name = "Arrow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, 112),
-		Size = UDim2.new(0, 44, 0, 44),
-		Text = "▲",
-		TextSize = 40,
+		Position = UDim2.new(0.5, 0, 0, 128),
+		Size = UDim2.new(0, 48, 0, 48),
+		Text = "^",
+		TextSize = 48,
 		Font = UI.FontBold,
 		TextColor3 = UI.Colors.Sand,
-		TextStrokeTransparency = 0.5,
+		TextStrokeTransparency = 0.3,
 		Visible = false,
 		Parent = gui,
 	})
+	UI.responsive(refs.arrow)
 
-	-- баруун дээд
+	-- top right: wind, firewood, prophecy
 	local right = UI.panel({
 		Name = "Right",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 8),
-		Size = UDim2.new(0, 230, 0, 80),
+		Position = UDim2.new(1, -12, 0, 10),
+		Size = UDim2.new(0, 240, 0, 86),
 		Parent = gui,
-	}, { UI.padding(8) })
-	UI.make("UIListLayout", { Padding = UDim.new(0, 2), Parent = right })
-	refs.wind = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = right })
-	refs.wood = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = right })
-	refs.prophecy = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = UI.Colors.Sand, Text = "", Parent = right })
+	}, { UI.padding(10) })
+	UI.responsive(right)
+	UI.make("UIListLayout", { Padding = UDim.new(0, 4), Parent = right })
+	local function row(color)
+		return UI.make("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 18),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Font = UI.FontBold,
+			TextSize = UI.TextSize.Small,
+			TextColor3 = color or UI.Colors.Text,
+			Text = "",
+			Parent = right,
+		})
+	end
+	refs.wind = row()
+	refs.wood = row()
+	refs.prophecy = row(UI.Colors.Sand)
+	refs.right = right
 
-	-- зүүн доод
+	-- bottom left: vitals
 	local left = UI.panel({
 		Name = "Vitals",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 10, 1, -10),
-		Size = UDim2.new(0, 260, 0, 104),
+		Position = UDim2.new(0, 12, 1, -12),
+		Size = UDim2.new(0, 280, 0, 112),
 		Parent = gui,
-	}, { UI.padding(10) })
-	refs.warmth = bar(left, "Warmth", 0, UI.Colors.Warm, "Дулаан")
-	refs.noise = bar(left, "Noise", 34, UI.Colors.Sand, "Чимээ")
-	refs.rock = UI.make("TextLabel", {
-		Size = UDim2.new(1, 0, 0, 18),
-		Position = UDim2.new(0, 0, 0, 68),
-		TextSize = 15,
+	}, { UI.padding(12) })
+	UI.responsive(left)
+	refs.warmth = bar(left, "Warmth", 0, UI.Colors.Warm, "WARMTH")
+	refs.noise = bar(left, "Noise", 40, UI.Colors.Sand, "NOISE")
+	refs.status = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 16),
+		Position = UDim2.new(0, 0, 0, 78),
+		TextSize = UI.TextSize.Small,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = UI.Colors.Good,
 		Text = "",
 		Parent = left,
 	})
+	refs.vitals = left
 
-	-- баруун доод: үүрэг
+	-- bottom right: role + controls
 	refs.role = UI.panel({
 		Name = "Role",
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -10, 1, -10),
-		Size = UDim2.new(0, 260, 0, 120),
+		Position = UDim2.new(1, -12, 1, -12),
+		Size = UDim2.new(0, 270, 0, 128),
 		Parent = gui,
-	}, { UI.padding(10) })
+	}, { UI.padding(12) })
+	UI.responsive(refs.role)
 	refs.roleText = UI.make("TextLabel", {
 		Size = UDim2.new(1, 0, 1, 0),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		TextWrapped = true,
 		RichText = true,
-		TextSize = 16,
+		TextSize = UI.TextSize.Small,
+		LineHeight = 1.15,
 		Text = "",
 		Parent = refs.role,
 	})
@@ -164,46 +247,48 @@ function HUD.init(ctx)
 	RunService.RenderStepped:Connect(HUD.update)
 end
 
+local function key(k)
+	return '<font color="#DEB87C"><b>[' .. k .. "]</b></font>"
+end
+
 local function roleText()
 	local Config = C.Config
 	local lines = {}
-	local roles = player:GetAttribute("Roles") or ""
 	local names = {}
-	for _, key in ipairs(Config.RoleOrder) do
-		if C.Util.hasRole(player, key) then
-			table.insert(names, Config.Roles[key].Name)
+	for _, k in ipairs(Config.RoleOrder) do
+		if C.Util.hasRole(player, k) then
+			table.insert(names, string.upper(Config.Roles[k].Name))
 		end
 	end
-	if roles == "" then
-		table.insert(lines, "<b>Үүрэггүй</b>")
+	if #names == 0 then
+		table.insert(lines, '<font color="#A89E8E"><b>NO ROLE YET</b></font>')
 	else
-		table.insert(lines, "<b>" .. table.concat(names, " + ") .. "</b>")
+		table.insert(lines, '<font color="#DEB87C" size="16"><b>' .. table.concat(names, " + ") .. "</b></font>")
 	end
-	table.insert(lines, "Shift гүйх · C мөлхөх · L дэнлүү")
+	table.insert(lines, key("Shift") .. " sprint  " .. key("C") .. " crouch  " .. key("L") .. " lantern")
 	if C.Util.hasRole(player, "Navigator") then
-		table.insert(lines, "G: газар тэмдэглэх")
+		table.insert(lines, key("G") .. " mark a spot for everyone")
 	end
 	if C.Util.hasRole(player, "CamelDriver") then
-		table.insert(lines, "K: тэмээ сөгдүүлэх")
+		table.insert(lines, key("K") .. " camels kneel (silent)")
 	end
 	if C.Util.hasRole(player, "Watchman") then
-		local readyAt = player:GetAttribute("WatchReadyAt") or 0
-		local left = readyAt - workspace:GetServerTimeNow()
+		local left = (player:GetAttribute("WatchReadyAt") or 0) - Workspace:GetServerTimeNow()
 		if left > 0 then
-			table.insert(lines, "B: ажиглах (" .. math.ceil(left) .. "с)")
+			table.insert(lines, key("B") .. " scan  (" .. math.ceil(left) .. "s)")
 		else
-			table.insert(lines, "B: ажиглах (бэлэн)")
+			table.insert(lines, key("B") .. " scan for monsters")
 		end
 	end
 	local char = player.Character
 	local backpack = player:FindFirstChildOfClass("Backpack")
-	local drum = (char and char:FindFirstChild("Хэнгэрэг")) or (backpack and backpack:FindFirstChild("Хэнгэрэг"))
+	local drum = (char and char:FindFirstChild("Drum")) or (backpack and backpack:FindFirstChild("Drum"))
 	if drum then
-		local left = (drum:GetAttribute("ReadyAt") or 0) - workspace:GetServerTimeNow()
+		local left = (drum:GetAttribute("ReadyAt") or 0) - Workspace:GetServerTimeNow()
 		if left > 0 then
-			table.insert(lines, "Хэнгэрэг: " .. math.ceil(left) .. "с")
+			table.insert(lines, key("Click") .. " drum  (" .. math.ceil(left) .. "s)")
 		else
-			table.insert(lines, "Хэнгэрэг: бэлэн (товшиж цохи)")
+			table.insert(lines, key("Click") .. " beat the drum")
 		end
 	end
 	return table.concat(lines, "\n")
@@ -214,79 +299,80 @@ function HUD.update()
 	local phase = State:GetAttribute("Phase") or "Lobby"
 	local night = State:GetAttribute("Night") or 0
 	local inGame = phase ~= "Lobby"
+	local hrp = C.Util.hrp(player)
 
 	if night > 0 then
-		refs.night.Text = night .. "-р шөнө · " .. (PHASE_NAMES[phase] or phase)
+		refs.night.Text = "NIGHT " .. night .. "  ·  " .. string.upper(Config.NightNames[night] or "")
 	else
-		refs.night.Text = PHASE_NAMES[phase] or phase
+		refs.night.Text = "GOBI CARAVAN"
 	end
 	if phase == "Travel" or phase == "Camp" then
-		refs.timer.Text = "Үүр цайх хүртэл " .. C.Util.formatTime(State:GetAttribute("TimeLeft") or 0)
+		refs.timer.Text = (PHASE_NAMES[phase] or phase) .. "  ·  dawn in " .. C.Util.formatTime(State:GetAttribute("TimeLeft") or 0)
 	else
-		refs.timer.Text = ""
+		refs.timer.Text = PHASE_NAMES[phase] or phase
 	end
 
-	-- луужин
-	local hrp = C.Util.hrp(player)
-	local isNav = C.Util.hasRole(player, "Navigator")
+	local obj = State:GetAttribute("Objective")
+	local dist = (obj and hrp) and C.Util.flatDist(obj, hrp.Position) or 0
+	refs.objective.Text = "> " .. objective(phase, night, dist)
+
+	-- compass arrow (Navigator only)
 	refs.arrow.Visible = false
-	if (phase == "Travel" or phase == "Camp") and hrp then
-		local obj = State:GetAttribute("Objective")
-		local dist = C.Util.flatDist(obj, hrp.Position)
-		if isNav then
-			local cam = workspace.CurrentCamera
-			local look = C.Util.flat(cam.CFrame.LookVector)
-			local to = C.Util.flat(obj - hrp.Position)
-			if look.Magnitude > 0.01 and to.Magnitude > 0.01 then
-				look, to = look.Unit, to.Unit
-				local angle = math.atan2(look.X * to.Z - look.Z * to.X, look.X * to.X + look.Z * to.Z)
-				refs.arrow.Rotation = math.deg(angle)
-				refs.arrow.Visible = true
-			end
-			local where = (night == 3) and "Цагаан хийд" or "Буудал"
-			refs.compass.Text = where .. ": " .. math.floor(dist) .. " алхам"
-		else
-			refs.compass.Text = "Хөтчийг дага · овоонуудыг ажигла"
+	if (phase == "Travel" or phase == "Camp") and hrp and obj and C.Util.hasRole(player, "Navigator") then
+		local cam = Workspace.CurrentCamera
+		local look = C.Util.flat(cam.CFrame.LookVector)
+		local to = C.Util.flat(obj - hrp.Position)
+		if look.Magnitude > 0.01 and to.Magnitude > 4 then
+			look, to = look.Unit, to.Unit
+			local angle = math.atan2(look.X * to.Z - look.Z * to.X, look.X * to.X + look.Z * to.Z)
+			refs.arrow.Rotation = math.deg(angle)
+			refs.arrow.Visible = true
 		end
-	else
-		refs.compass.Text = ""
 	end
 
-	-- баруун дээд
+	-- top right
+	refs.right.Visible = inGame
 	local wind = WIND[State:GetAttribute("Wind") or "Calm"] or WIND.Calm
-	refs.wind.Text = inGame and wind[1] or ""
+	refs.wind.Text = wind[1]
 	refs.wind.TextColor3 = wind[2]
-	refs.wood.Text = inGame and ("Түлээ: " .. (State:GetAttribute("Firewood") or 0)) or ""
-	local key = State:GetAttribute("Prophecy") or "Calm"
-	local res = C.Prophecy.Results[key]
-	refs.prophecy.Text = (inGame and res) and ("Зөн: " .. res.Title) or ""
+	refs.wood.Text = "FIREWOOD  " .. (State:GetAttribute("Firewood") or 0)
+	local res = C.Prophecy.Results[State:GetAttribute("Prophecy") or "Calm"]
+	refs.prophecy.Text = "PROPHECY  " .. string.upper(res and res.Title or "Calm")
 
-	-- дулаан, чимээ
+	-- vitals
+	refs.vitals.Visible = inGame
 	local warmth = player:GetAttribute("Warmth") or 100
-	refs.warmth.fill.Size = UDim2.new(math.clamp(warmth / Config.Warmth.Max, 0, 1), 0, 1, 0)
-	refs.warmth.fill.BackgroundColor3 = UI.Colors.Cold:Lerp(UI.Colors.Warm, math.clamp(warmth / 100, 0, 1))
-	refs.warmth.label.Text = "Дулаан " .. math.floor(warmth)
+	local w = math.clamp(warmth / Config.Warmth.Max, 0, 1)
+	refs.warmth.fill.Size = UDim2.new(w, 0, 1, 0)
+	refs.warmth.fill.BackgroundColor3 = UI.Colors.Cold:Lerp(UI.Colors.Warm, w)
+	refs.warmth.label.Text = "WARMTH  " .. math.floor(warmth)
+	refs.warmth.label.TextColor3 = (w < 0.35) and UI.Colors.Cold or UI.Colors.Muted
 	local noise = player:GetAttribute("Noise") or 0
 	refs.noise.fill.Size = UDim2.new(math.clamp(noise / 100, 0, 1), 0, 1, 0)
 	refs.noise.fill.BackgroundColor3 = UI.Colors.Good:Lerp(UI.Colors.Danger, math.clamp(noise / 70, 0, 1))
-	local noiseWord = "чимээгүй"
+	local word = "silent"
 	if noise >= 50 then
-		noiseWord = "МАШ ЧАНГА"
+		word = "VERY LOUD"
 	elseif noise >= 18 then
-		noiseWord = "сонсогдож байна"
+		word = "audible"
 	elseif noise > 0 then
-		noiseWord = "намуухан"
+		word = "quiet"
 	end
-	refs.noise.label.Text = "Чимээ: " .. noiseWord
-	if player:GetAttribute("OnRock") and inGame then
-		refs.rock.Text = "Чулуун дээр: хорхой чамайг сонсохгүй"
-	elseif State:GetAttribute("Wind") == "Gust" and inGame then
-		refs.rock.Text = "Салхи чимээг чинь дарж байна"
-		refs.rock.TextColor3 = UI.Colors.Good
+	refs.noise.label.Text = "NOISE  " .. word
+	if player:GetAttribute("OnRock") then
+		refs.status.Text = "On rock: the worm can't hear you"
+		refs.status.TextColor3 = UI.Colors.Good
+	elseif State:GetAttribute("Wind") == "Gust" then
+		refs.status.Text = "The storm is covering your noise"
+		refs.status.TextColor3 = UI.Colors.Good
+	elseif player:GetAttribute("LanternOn") then
+		refs.status.Text = "Lantern on: spirits can see you"
+		refs.status.TextColor3 = UI.Colors.Warn
 	else
-		refs.rock.Text = ""
+		refs.status.Text = ""
 	end
 
+	refs.role.Visible = inGame
 	refs.roleText.Text = roleText()
 end
 

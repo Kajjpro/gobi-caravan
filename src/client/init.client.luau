@@ -1,4 +1,4 @@
--- Говийн Цуваа: клиент эхлүүлэгч.
+-- Gobi Caravan: client entry point.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
@@ -26,11 +26,11 @@ gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 ctx.gui = gui
 
-local modules = { "HUD", "Panels", "Effects", "Input", "Voice" }
+local modules = { "HUD", "Panels", "Effects", "Tips", "Input", "Voice" }
 for _, name in ipairs(modules) do
 	local mod = require(script:WaitForChild(name))
 	local ok, err = pcall(mod.init, ctx)
 	if not ok then
-		warn("[Говийн Цуваа] " .. name .. " ачаалж чадсангүй: " .. tostring(err))
+		warn("[Gobi Caravan] failed to load " .. name .. ": " .. tostring(err))
 	end
 end

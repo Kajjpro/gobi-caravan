@@ -1,9 +1,9 @@
--- Олон газар хэрэглэгддэг жижиг функцууд.
+-- Small helpers used everywhere.
 local Workspace = game:GetService("Workspace")
 
 local Util = {}
 
--- Хорхой эдгээр материал дээр гарч чадахгүй
+-- The worm cannot surface through these materials
 Util.SafeMaterials = {
 	[Enum.Material.Rock] = true,
 	[Enum.Material.Slate] = true,
@@ -23,7 +23,7 @@ local function refreshGroundFilter()
 	groundParams.FilterDescendantsInstances = list
 end
 
--- Доош raycast хийж газрын өндөр, материалыг буцаана
+-- Raycast down; returns ground position and material
 function Util.ground(pos, height)
 	refreshGroundFilter()
 	height = height or 60

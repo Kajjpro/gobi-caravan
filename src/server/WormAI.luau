@@ -1,4 +1,4 @@
--- Олгой хорхой: элсэн доор хөдөлж, чимээгээр ан хийнэ. Чулуун дээр гарч чадахгүй.
+-- Death Worm: moves under the sand and hunts by sound. Cannot surface through rock.
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -12,7 +12,7 @@ local pos = Vector3.new(0, 0, 0)
 local goal
 local goalSince = 0
 local lastHeard = 0
-local target -- сонссон эх үүсвэр
+local target -- the noise source it is chasing
 local lockPos
 local stateUntil = 0
 local marker
@@ -99,7 +99,7 @@ local function stepToward(g, speed, dt)
 			return false
 		end
 	end
-	return false -- бүх зүг чулуу: хүлээнэ
+	return false -- rock in every direction: wait
 end
 
 local function pickWanderGoal()
@@ -175,7 +175,7 @@ local function emergeVisual(at)
 	table.insert(parts, mouth)
 	folder.Parent = Workspace
 
-	-- элсний дэлбэрэлт
+	-- sand burst
 	local burst = Util.part({
 		Name = "SandBurst",
 		Size = Vector3.new(1, 1, 1),
@@ -253,7 +253,7 @@ local function tick(dt)
 	local now = os.clock()
 
 	if state == "Telegraph" then
-		-- газар чичирч байна: зугтах боломж
+		-- ground is shaking: players can still escape
 		pos = pos:Lerp(lockPos, math.min(1, dt * 4))
 		placeMarker()
 		if now >= stateUntil then
@@ -298,7 +298,7 @@ local function tick(dt)
 			goal = tp
 		end
 		stepToward(goal, W.Speed, dt)
-		-- дайрах
+		-- strike
 		if tp then
 			local onRock = sourceOnRock({ kind = target.kind, player = target.player, pos = tp })
 			local close = Util.flatDist(tp, pos) < W.LungeDistance
@@ -330,7 +330,7 @@ end
 function WormAI.begin(night, modifiers)
 	mods = modifiers or {}
 	local c = partyCenter() or S.MapBuilder.camps[math.max(night - 1, 0)].center
-	-- урд талд, маршрут дээр эхэлнэ
+	-- start ahead of the party, on the route
 	local start = clampToMap(c + Vector3.new(rng:NextNumber(-60, 60), 0, Config.Worm.StartDistance))
 	pos = Util.ground(start)
 	target = nil

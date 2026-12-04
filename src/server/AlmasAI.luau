@@ -1,5 +1,5 @@
--- Алмас: холоос дагаж, ганцаараа хоцорсон хүн рүү дайрна, тэмээ хулгайлна.
--- 3-р шөнө (эсвэл Ямаа зөнтэй 2-р шөнө) тоглогчийн дүрд хувилсан хуурамч найз гаргана.
+-- Almas: stalks from a distance, attacks anyone left alone, steals unattended camels.
+-- On night 3 (or night 2 with the Goat prophecy) it sends a fake friend disguised as a player.
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
@@ -23,7 +23,7 @@ local isoTime = {}
 local fake -- { model, humanoid, root, aloneTime = {} }
 local fakeSpawned = false
 
----------------------------------------------------------------- загвар
+---------------------------------------------------------------- model
 
 local function buildModel()
 	local m = Instance.new("Model")
@@ -74,7 +74,7 @@ local function show(visible)
 	end
 end
 
----------------------------------------------------------------- туслах
+---------------------------------------------------------------- helpers
 
 local function partyCenter()
 	local sum, n = Vector3.new(0, 0, 0), 0
@@ -130,7 +130,7 @@ local function isIsolated(p, active)
 		end
 		return true
 	end
-	-- ганц тоглогч: тэмээ, галаас хол бол ганцаардсан
+	-- solo game: isolated when far from camels and fire
 	if S.CamelService.nearCamel(hrp.Position, R) then
 		return false
 	end
@@ -159,7 +159,7 @@ local function respawnBehind()
 	facing = fwd
 end
 
----------------------------------------------------------------- хуурамч найз
+---------------------------------------------------------------- fake friend
 
 local function removeFake(scared)
 	if not fake then
@@ -168,7 +168,7 @@ local function removeFake(scared)
 	local f = fake
 	fake = nil
 	if scared and f.humanoid and f.root then
-		S.Remotes.get("Notify"):FireAllClients("Хуурамч найз илэрлээ! Энэ бол алмас байсан.", "danger")
+		S.Remotes.get("Notify"):FireAllClients("The fake friend is exposed! It was the Almas all along.", "danger")
 		Util.playSound(Config.Sounds.Almas, f.root, 1)
 		f.humanoid.WalkSpeed = 30
 		f.humanoid:MoveTo(f.root.Position - f.root.CFrame.LookVector * 80)
@@ -196,7 +196,7 @@ local function spawnFake()
 		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
 	end)
 	if not ok or not m then
-		warn("[AlmasAI] хуурамч найз үүсгэж чадсангүй: " .. tostring(m))
+		warn("[AlmasAI] could not create the fake friend: " .. tostring(m))
 		return
 	end
 	m.Name = victim.Name
@@ -232,7 +232,7 @@ local function tickFake(dt)
 	local c = partyCenter()
 	if c and now >= fake.nextMove then
 		fake.nextMove = now + 0.5
-		-- цувааны хажуугаар 16 studs зайд алхана
+		-- walks alongside the caravan, 16 studs out
 		local fwd = forwardDir(c)
 		local side = Vector3.new(-fwd.Z, 0, fwd.X) * 16 * fake.side
 		local goal = c + side - fwd * 4
@@ -240,7 +240,7 @@ local function tickFake(dt)
 			fake.humanoid:MoveTo(goal)
 		end
 	end
-	-- ганцаараа ойртсон хүн рүү дайрна
+	-- attacks anyone who comes close while alone
 	local A = Config.Almas
 	local active = S.PlayerService.activePlayers()
 	for _, p in ipairs(active) do
@@ -261,7 +261,7 @@ local function tickFake(dt)
 				fake.aloneTime[p] = (fake.aloneTime[p] or 0) + dt
 				if fake.aloneTime[p] > A.FakeAloneTime then
 					S.Remotes.get("Jumpscare"):FireClient(p, "fake")
-					S.PlayerService.down(p, "almas")
+					S.PlayerService.down(p, "fake")
 					removeFake(false)
 					return
 				end
@@ -272,7 +272,7 @@ local function tickFake(dt)
 	end
 end
 
----------------------------------------------------------------- үндсэн
+---------------------------------------------------------------- main
 
 local function tick(dt)
 	if state == "Off" then
@@ -285,7 +285,7 @@ local function tick(dt)
 		return
 	end
 
-	-- хуурамч найз
+	-- fake friend
 	local canFake = night >= A.FakeNight or (mods.AlmasEarly and night >= 2)
 	if canFake and not fakeSpawned and now - nightStart > A.FakeDelay then
 		spawnFake()
@@ -318,7 +318,7 @@ local function tick(dt)
 		return
 	end
 
-	-- ганцаардал хэмжих
+	-- measure isolation
 	local worst, worstT = nil, 0
 	for _, p in ipairs(active) do
 		if isIsolated(p, active) then
@@ -344,9 +344,9 @@ local function tick(dt)
 		if worst and worstT > A.IsolationTime then
 			target = worst
 			state = "Approach"
-			S.Remotes.get("Notify"):FireClient(worst, "Ард чинь хөлийн чимээ... Найзууд руугаа буц!", "danger")
+			S.Remotes.get("Notify"):FireClient(worst, "Footsteps behind you... Get back to your friends!", "danger")
 		end
-		-- тэмээ хулгайлах
+		-- steal camels
 		if now >= nextSteal then
 			for _, camel in ipairs(S.CamelService.list()) do
 				if S.CamelService.unattendedFor(camel) > A.StealTime then
@@ -373,7 +373,7 @@ local function tick(dt)
 	end
 end
 
--- Хэнгэрэг: ойрхон байвал зугтана
+-- Drum: flees if close
 function AlmasAI.repelNear(at, radius)
 	local hit = false
 	if fake and (fake.root.Position - at).Magnitude < radius then
@@ -382,13 +382,13 @@ function AlmasAI.repelNear(at, radius)
 	end
 	if (state == "Stalk" or state == "Approach") and Util.flatDist(pos, at) < radius * 1.5 then
 		goAway()
-		S.Remotes.get("Notify"):FireAllClients("Алмас хэнгэрэгээс айж зугтлаа.", "good")
+		S.Remotes.get("Notify"):FireAllClients("The Almas fled from the drum.", "good")
 		hit = true
 	end
 	return hit
 end
 
--- Харуул ажиглахад: хуурамч найз илэрнэ, алмас ухарна
+-- Watchman scan: exposes the fake friend, makes the Almas back off
 function AlmasAI.onWatched(at, radius)
 	if fake and (fake.root.Position - at).Magnitude < radius then
 		task.delay(1.5, function()

@@ -1,6 +1,6 @@
--- Микрофоны чангыг хэмжиж сервер рүү илгээнэ (чанга ярих = чимээ).
--- Roblox-ын шинэ Audio API хэрэгтэй: VoiceChatService.UseAudioApi = Enabled.
--- Voice chat-гүй тоглогчдод юу ч хийхгүй.
+-- Measures mic loudness and sends it to the server (talking loud = noise).
+-- Needs Roblox's Audio API: VoiceChatService.UseAudioApi = Enabled.
+-- Does nothing for players without voice chat.
 local Players = game:GetService("Players")
 
 local Voice = {}
@@ -25,7 +25,7 @@ local function setup(deviceInput)
 		wire.Parent = analyzer
 	end)
 	if not ok then
-		warn("[Voice] микрофон холбогдсонгүй: " .. tostring(err))
+		warn("[Voice] could not hook up the microphone: " .. tostring(err))
 		analyzer = nil
 	end
 end

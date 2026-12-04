@@ -1,27 +1,27 @@
--- Говийн Цуваа: бүх тоо, тохиргоо энд байна.
--- Тоглоом хэт хэцүү / хэт амархан байвал эндээс л тохируулна.
+-- Gobi Caravan: every tunable number lives here.
+-- If the game is too hard or too easy, tweak it here.
 
 local Config = {}
 
 Config.MaxPlayers = 4
 Config.Nights = 3
-Config.NightLength = 420 -- секунд (7 минут)
+Config.NightLength = 420 -- seconds (7 minutes)
 Config.LobbyCountdown = 5
-Config.DayIntermission = 10 -- шөнө хооронд амрах хугацаа
+Config.DayIntermission = 10 -- break between nights
 Config.FailScreenTime = 7
 Config.WinScreenTime = 25
 Config.MapSeed = 2026
 
--- Хөдөлгөөн
+-- Movement
 Config.WalkSpeed = 12
 Config.SprintSpeed = 20
 Config.CrouchSpeed = 6
 Config.CarrySpeed = 8
 
--- Дулаан
+-- Warmth
 Config.Warmth = {
 	Max = 100,
-	BaseDrain = { 1.0, 1.25, 1.5 }, -- шөнө бүрийн секунд тутмын буурах хурд
+	BaseDrain = { 1.0, 1.25, 1.5 }, -- warmth lost per second, per night
 	FireRadius = 18,
 	FireGain = 6,
 	StoveRadius = 7.5,
@@ -32,16 +32,16 @@ Config.Warmth = {
 	FriendReduce = 0.8,
 	FriendMax = 2,
 	LanternReduce = 0.6,
-	SprintDrainMult = 0.5, -- гүйхэд бие дулаацдаг
+	SprintDrainMult = 0.5, -- running keeps you warmer
 	GustDrainMult = 1.5,
-	ChotgorDrain = 2.0, -- чөтгөрийн ойр байхад нэмэлт буурна
+	ChotgorDrain = 2.0, -- extra loss near a Chotgor spirit
 	ChotgorDrainRadius = 25,
 	DownedTime = 45,
 	ReviveTime = 3,
 	ReviveWarmth = 30,
 }
 
--- Чимээ (0-100)
+-- Noise (0-100)
 Config.Noise = {
 	Crouch = 5,
 	Walk = 20,
@@ -52,11 +52,11 @@ Config.Noise = {
 	VoiceMax = 80,
 	Camel = 30,
 	GustMult = 0.25,
-	VoiceThreshold = 0.015, -- микрофоны RmsLevel үүнээс доош бол чимээгүй гэж үзнэ
-	VoiceFull = 0.25, -- энэ түвшинд VoiceMax чимээ гарна
+	VoiceThreshold = 0.015, -- mic RmsLevel below this counts as silent
+	VoiceFull = 0.25, -- mic level that produces VoiceMax noise
 }
 
--- Салхи
+-- Wind
 Config.Wind = {
 	CalmMin = 20,
 	CalmMax = 35,
@@ -65,7 +65,7 @@ Config.Wind = {
 	Warning = 3,
 }
 
--- Олгой хорхой
+-- Death Worm (olgoi-khorkhoi)
 Config.Worm = {
 	Speed = 18,
 	WanderSpeed = 7,
@@ -79,7 +79,7 @@ Config.Worm = {
 	StartDistance = 110,
 }
 
--- Чөтгөр
+-- Chotgor spirit
 Config.Chotgor = {
 	Speed = 7,
 	MaxPerNight = { 1, 2, 3 },
@@ -92,10 +92,10 @@ Config.Chotgor = {
 	TravelOnlyWithLantern = true,
 }
 
--- Алмас
+-- Almas
 Config.Almas = {
 	FirstNight = 2,
-	ActivateAfter = 60, -- шөнө эхэлснээс хойш (Ямаа зөнтэй бол 0)
+	ActivateAfter = 60, -- seconds after night start (almost 0 with the Goat prophecy)
 	StalkDistance = 70,
 	IsolationRadius = 30,
 	IsolationTime = 8,
@@ -106,14 +106,14 @@ Config.Almas = {
 	StealTime = 10,
 	StealRadius = 25,
 	StealCooldown = 90,
-	FakeNight = 3, -- Ямаа зөнтэй бол 2-р шөнө ч гарна
+	FakeNight = 3, -- also night 2 with the Goat prophecy
 	FakeDelay = 90,
 	FakeAloneRadius = 22,
 	FakeNearRadius = 14,
 	FakeAloneTime = 5,
 }
 
--- Гал, гэр
+-- Fire, ger
 Config.Fire = {
 	BurnTime = 90,
 	KeeperBurnMult = 2,
@@ -140,16 +140,16 @@ Config.Camel = {
 	MaxSpeed = 17,
 }
 
--- Газрын зураг (Z тэнхлэгийн дагуу урагшилна)
+-- Map (the route runs along +Z)
 Config.Map = {
-	NightLength = 420, -- шөнө бүрийн аялах зай (studs)
+	NightLength = 420, -- travel distance per night (studs)
 	HalfWidth = 240,
 	CampRadius = 36,
-	MonasteryRadius = 34, -- хийдийн хашааны дотор тал
+	MonasteryRadius = 34, -- inside the monastery walls
 }
 
--- Дууны ID. Roblox Creator Store-оос сонгоод "rbxassetid://123..." гэж бичнэ.
--- Хоосон байвал дуу тоглохгүй, алдаа гарахгүй.
+-- Sound IDs. Pick sounds from the Creator Store and write "rbxassetid://123...".
+-- Empty = no sound, no error.
 Config.Sounds = {
 	Ambience = "",
 	Wind = "",
@@ -161,21 +161,22 @@ Config.Sounds = {
 	Almas = "",
 	Jumpscare = "",
 	Shagai = "",
+	Heartbeat = "",
 }
 
--- Үүрэг
+-- Roles
 Config.Roles = {
-	Navigator = { Name = "Хөтч", Desc = "Луужин чамд л харагдана. G дарж газар тэмдэглэ." },
-	CamelDriver = { Name = "Тэмээчин", Desc = "Тэмээнүүд чамайг дагана. K дарж сөгдүүл." },
-	FireKeeper = { Name = "Галч", Desc = "Гал хурдан асааж, удаан шатаана." },
-	Watchman = { Name = "Харуул", Desc = "B дарж ойрын мангасуудыг бүгдэд харуул." },
+	Navigator = { Name = "Navigator", Desc = "Only you see the compass. Press G to mark a spot for everyone." },
+	CamelDriver = { Name = "Camel Driver", Desc = "The camels follow you. Press K to make them kneel (silent)." },
+	FireKeeper = { Name = "Fire Keeper", Desc = "You light fires 3x faster and they burn twice as long." },
+	Watchman = { Name = "Watchman", Desc = "Press B to reveal nearby monsters to everyone." },
 }
 Config.RoleOrder = { "Navigator", "CamelDriver", "FireKeeper", "Watchman" }
 
 Config.NightNames = {
-	"Хар Элс",
-	"Чулуун Хөндий",
-	"Хийдийн зам",
+	"Black Sands",
+	"Stone Valley",
+	"Monastery Road",
 }
 
 return Config

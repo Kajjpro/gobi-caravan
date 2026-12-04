@@ -1,4 +1,4 @@
--- Хэнгэрэг (Tool), Харуулын ажиглалт, Хөтчийн газрын тэмдэг.
+-- Shaman drum (Tool), Watchman scan, Navigator marker.
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local ServerStorage = game:GetService("ServerStorage")
@@ -14,8 +14,8 @@ local lastHolder
 
 local function buildDrum()
 	local tool = Instance.new("Tool")
-	tool.Name = "Хэнгэрэг"
-	tool.ToolTip = "Цохиход сүнс, алмас зугтана. Гэхдээ хорхой сонсоно!"
+	tool.Name = "Drum"
+	tool.ToolTip = "Scares off spirits and the Almas. But the worm hears it!"
 	tool.CanBeDropped = true
 	tool.RequiresHandle = true
 	tool.GripPos = Vector3.new(0, 0, -0.6)
@@ -70,16 +70,16 @@ local function buildDrum()
 		S.NoiseService.addEvent(at, Config.Noise.Drum, Config.Drum.NoiseDuration)
 		local banished = S.ChotgorAI.banishNear(at, Config.Drum.Radius)
 		S.AlmasAI.repelNear(at, Config.Drum.Radius)
-		local text = player.DisplayName .. " хэнгэрэг цохилоо!"
+		local text = player.DisplayName .. " beat the drum!"
 		if banished > 0 then
-			text = text .. " Чөтгөр зугтлаа."
+			text = text .. " A spirit fled."
 		end
-		S.Remotes.get("Notify"):FireAllClients(text .. " Хорхой сонссон байх...", "warn")
+		S.Remotes.get("Notify"):FireAllClients(text .. " The worm probably heard that...", "warn")
 	end)
 	return tool
 end
 
--- Хэнгэрэгийн одоогийн байрлал
+-- Current drum position
 function DrumService.position()
 	if not drum or not drum.Parent then
 		return nil
@@ -103,7 +103,7 @@ function DrumService.holder()
 	return Players:GetPlayerFromCharacter(drum.Parent)
 end
 
--- Үхсэн / гарсан тоглогчийн хэнгэрэгийг газар унагаана
+-- Drop the drum when its holder dies or leaves
 function DrumService.dropFrom(player)
 	if not drum or not drum.Parent then
 		return
@@ -118,11 +118,11 @@ function DrumService.dropFrom(player)
 	if handle then
 		handle.CFrame = CFrame.new(Util.ground(at) + Vector3.new(0, 2, 0))
 	end
-	S.Remotes.get("Notify"):FireAllClients("Хэнгэрэг газар унав! Хэн нэг нь авах ёстой.", "warn")
+	S.Remotes.get("Notify"):FireAllClients("The drum fell on the ground! Someone has to pick it up.", "warn")
 end
 
--- Тоглогчдыг дахин гаргахаас өмнө хэнгэрэгийг нууж хадгална
--- (LoadCharacter нь Backpack-ийг цэвэрлэдэг тул)
+-- Stash the drum before respawning players
+-- (LoadCharacter clears the Backpack)
 function DrumService.stash()
 	local h = DrumService.holder()
 	if h then
@@ -133,11 +133,11 @@ function DrumService.stash()
 	end
 end
 
--- Шөнө бүрийн эхэнд хэнгэрэг заавал хэн нэгэнд байна
+-- At the start of each night someone must hold the drum
 function DrumService.ensure(preferred)
 	preferred = preferred or lastHolder
 	if drum and drum.Parent == nil then
-		drum = nil -- устсан байвал шинээр хийнэ
+		drum = nil -- rebuild it if it was destroyed
 	end
 	local holder = DrumService.holder()
 	if holder and holder.Parent and S.PlayerService.isActive(holder) then
@@ -203,9 +203,9 @@ function DrumService.watch(player)
 	S.AlmasAI.onWatched(at, R)
 	S.Remotes.get("Reveal"):FireAllClients(list, Config.Watch.Duration)
 	if #list == 0 then
-		S.Remotes.get("Notify"):FireAllClients(player.DisplayName .. ": ойр орчимд юу ч алга.", "info")
+		S.Remotes.get("Notify"):FireAllClients(player.DisplayName .. ": nothing out there... for now.", "info")
 	else
-		S.Remotes.get("Notify"):FireAllClients(player.DisplayName .. " " .. #list .. " аюул илрүүллээ!", "warn")
+		S.Remotes.get("Notify"):FireAllClients(player.DisplayName .. " spotted " .. #list .. " threat(s)!", "warn")
 	end
 end
 
