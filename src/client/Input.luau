@@ -104,6 +104,13 @@ end
 local function onCharacter(char)
 	local hrp = char:WaitForChild("HumanoidRootPart", 10)
 	if hrp then
+		-- after the server places us, point the camera the way the character faces
+		task.delay(0.5, function()
+			if hrp.Parent then
+				local look = hrp.CFrame.LookVector
+				Workspace.CurrentCamera.CFrame = CFrame.lookAt(hrp.Position - look * 12 + Vector3.new(0, 5, 0), hrp.Position + look * 20)
+			end
+		end)
 		local prompt = hrp:WaitForChild("CarryPrompt", 10)
 		if prompt then
 			prompt.MaxActivationDistance = 0 -- you can't carry yourself

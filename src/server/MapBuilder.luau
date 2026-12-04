@@ -485,8 +485,14 @@ function MapBuilder.spawnCFrame(campIndex, slot)
 	if campIndex == 3 then
 		p = camp.center + Vector3.new(math.cos(a) * 6, 0, -20)
 	end
-	local g = Util.ground(p)
-	return CFrame.new(g + Vector3.new(0, 4, 0)) * CFrame.Angles(0, math.pi, 0)
+	local g = Util.ground(p) + Vector3.new(0, 4, 0)
+	-- face the next camp so the camera starts pointing the right way
+	local nextCamp = MapBuilder.camps[campIndex + 1]
+	if nextCamp then
+		local lookAt = Vector3.new(nextCamp.center.X, g.Y, nextCamp.center.Z)
+		return CFrame.lookAt(g, lookAt)
+	end
+	return CFrame.new(g)
 end
 
 function MapBuilder.init(services)
@@ -506,6 +512,20 @@ function MapBuilder.init(services)
 
 	buildTerrain()
 	buildBounds(folder)
+
+	-- Terrain writes are not raycastable until the physics world updates.
+	-- Wait until a ray hits the ground, or every object gets placed inside the terrain.
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { terrain }
+	for _ = 1, 100 do
+		local hitA = Workspace:Raycast(Vector3.new(0, 80, 0), Vector3.new(0, -200, 0), params)
+		local hitB = Workspace:Raycast(Vector3.new(0, 80, 1260), Vector3.new(0, -200, 0), params)
+		if hitA and hitB then
+			break
+		end
+		task.wait(0.1)
+	end
 
 	for i = 0, 3 do
 		MapBuilder.camps[i] = buildCamp(i, folder)
