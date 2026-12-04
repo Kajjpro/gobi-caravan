@@ -500,11 +500,13 @@ local function keyRow(order, key, text)
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Right,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, 8),
 		Parent = row,
 	})
 	local t = label({
-		Size = UDim2.new(0, 190, 1, 0),
+		Size = UDim2.new(0, 0, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
 		Font = UI.FontSemi,
 		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Right,

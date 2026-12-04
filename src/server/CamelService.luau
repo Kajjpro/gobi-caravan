@@ -242,7 +242,10 @@ local function tick(dt)
 					back = Vector3.new(0, 0, 1)
 				end
 				back = back.Unit
-				local target = hrp.Position - back * (Config.Camel.FollowDistance * camel.index)
+				-- staggered file off to the side, so the camels don't fill the camera
+				local right = Vector3.new(-back.Z, 0, back.X)
+				local side = (camel.index % 2 == 1) and 6 or -6
+				local target = hrp.Position - back * (Config.Camel.FollowDistance * camel.index) + right * side
 				local diff = Util.flat(target - camel.position)
 				local dist = diff.Magnitude
 				if dist > 3 then

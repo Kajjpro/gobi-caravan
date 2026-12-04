@@ -136,6 +136,52 @@ local function setLobbyCam(on)
 	end
 end
 
+---------------------------------------------------------------- occluder fade
+
+-- Camels between the camera and you fade out locally
+-- instead of filling the screen.
+local faded = {}
+local function fadeOccluders(hrp)
+	local camPos = camera.CFrame.Position
+	local toChar = hrp.Position - camPos
+	local dist = toChar.Magnitude
+	local now = {}
+	local camels = Workspace:FindFirstChild("Camels")
+	if dist > 0.5 and camels then
+		-- camel parts are CanQuery = false, so test distance to the view line
+		for _, m in ipairs(camels:GetChildren()) do
+			local pivot = m:GetPivot().Position
+			local rel = pivot - camPos
+			local along = rel:Dot(toChar.Unit)
+			if along > 0 and along < dist + 2 then
+				local closest = camPos + toChar.Unit * along
+				if (pivot - closest).Magnitude < 5 then
+					now[m] = true
+				end
+			end
+		end
+	end
+	for m in pairs(now) do
+		if not faded[m] then
+			for _, p in ipairs(m:GetDescendants()) do
+				if p:IsA("BasePart") then
+					p.LocalTransparencyModifier = 0.75
+				end
+			end
+		end
+	end
+	for m in pairs(faded) do
+		if not now[m] and m.Parent then
+			for _, p in ipairs(m:GetDescendants()) do
+				if p:IsA("BasePart") then
+					p.LocalTransparencyModifier = 0
+				end
+			end
+		end
+	end
+	faded = now
+end
+
 ---------------------------------------------------------------- per-frame camera feel
 
 local function cameraFeel(dt)
@@ -148,12 +194,15 @@ local function cameraFeel(dt)
 			if camera.CameraType ~= Enum.CameraType.Scriptable then
 				camera.CameraType = Enum.CameraType.Scriptable
 			end
-			orbitAngle = orbitAngle + dt * 0.04
-			local r = 38
-			local pos = focus + Vector3.new(math.cos(orbitAngle) * r, 13 + math.sin(orbitAngle * 0.7) * 1.5, math.sin(orbitAngle) * r)
-			camera.CFrame = CFrame.lookAt(pos, focus + Vector3.new(0, 3, 0))
-			camera.FieldOfView = 42
-			dof.FocusDistance = r
+			-- slow handheld-style drift in front of the camp: fire in the middle,
+			-- the two gers framing it, dunes behind
+			orbitAngle = orbitAngle + dt
+			local t = orbitAngle
+			local pos = focus + Vector3.new(math.sin(t * 0.05) * 7, 9 + math.sin(t * 0.07) * 0.8, -36 + math.sin(t * 0.03) * 4)
+			local aim = focus + Vector3.new(math.sin(t * 0.04) * 2, 3, 8)
+			camera.CFrame = CFrame.lookAt(pos, aim)
+			camera.FieldOfView = 46
+			dof.FocusDistance = (pos - focus).Magnitude
 		end
 		return
 	end
@@ -205,6 +254,7 @@ local function cameraFeel(dt)
 	roll = roll + ((-side / 20) * 0.025 - roll) * k
 
 	camera.CFrame = camera.CFrame * CFrame.new(bobX, bobY, 0) * CFrame.Angles(breathe, 0, roll)
+	fadeOccluders(hrp)
 end
 
 ---------------------------------------------------------------- phase reactions
