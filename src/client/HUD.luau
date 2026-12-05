@@ -336,7 +336,7 @@ local function buildVitals(gui)
 		Name = "Vitals",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 26, 1, -24),
-		Size = UDim2.new(0, 300, 0, 112),
+		Size = UDim2.new(0, 300, 0, 128),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	})
@@ -446,8 +446,29 @@ local function buildVitals(gui)
 		refs.noiseBars[i] = b
 	end
 
-	refs.status = label({
+	-- worm awareness: what the worm is doing and how close it is
+	label({
 		Position = UDim2.new(0, 0, 0, 86),
+		Size = UDim2.new(0, 70, 0, 14),
+		Font = UI.FontLabel,
+		TextSize = 12,
+		TextColor3 = UI.Colors.Muted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = spaced("WORM"),
+		Parent = v,
+	})
+	refs.wormWord = label({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 86),
+		Size = UDim2.new(0, 220, 0, 14),
+		Font = UI.FontLabel,
+		TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Text = "",
+		Parent = v,
+	})
+	refs.status = label({
+		Position = UDim2.new(0, 0, 0, 106),
 		Size = UDim2.new(1, 0, 0, 18),
 		Font = UI.FontSemi,
 		TextSize = 14,
@@ -779,6 +800,26 @@ function HUD.update(dt)
 	refs.noiseWord.Text = spaced(word)
 	refs.noiseWord.TextColor3 = wcol
 
+	-- worm line
+	local wm = Workspace:FindFirstChild("WormMarker")
+	local wState = wm and (wm:GetAttribute("State") or "Wander") or "Off"
+	local wDist = (wm and hrp) and math.floor(C.Util.flatDist(wm.Position, hrp.Position)) or nil
+	local wText, wCol = "ASLEEP", UI.Colors.Muted
+	if wState == "Hunt" then
+		wText, wCol = "HUNTING", UI.Colors.Danger
+	elseif wState == "Telegraph" then
+		wText, wCol = "STRIKING", UI.Colors.Danger
+	elseif wState == "Cooldown" then
+		wText, wCol = "SINKING AWAY", UI.Colors.Good
+	elseif wState == "Wander" then
+		wText, wCol = "LISTENING", UI.Colors.Warn
+	end
+	if wDist and wState ~= "Off" then
+		wText = wText .. "  " .. wDist .. "m"
+	end
+	refs.wormWord.Text = spaced(wText)
+	refs.wormWord.TextColor3 = wCol
+
 	local status = ""
 	if player:GetAttribute("OnRock") then
 		status = "On rock: the worm can't hear you"
@@ -793,7 +834,7 @@ function HUD.update(dt)
 	refs.status.Text = status
 
 	-- dynamic HUD: vitals fade back when warm, silent and calm
-	local calm = w > 0.8 and noise < 1 and status == "" and inNight
+	local calm = w > 0.8 and noise < 1 and status == "" and inNight and wState ~= "Hunt" and wState ~= "Telegraph"
 	if not calm then
 		calmSince = os.clock()
 	end

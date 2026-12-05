@@ -32,16 +32,21 @@ local LOADING_TIPS = {
 
 ---------------------------------------------------------------- toasts + hints
 
+local toastOrder = 0
 local function toast(text, kind)
 	local color = KIND_COLORS[kind] or UI.Colors.Info
+	toastOrder = toastOrder + 1
 	local holder = UI.make("Frame", {
-		Size = UDim2.new(1, 0, 0, 38),
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
+		LayoutOrder = toastOrder,
 		Parent = refs.toasts,
 	})
 	local item = UI.make("Frame", {
-		Size = UDim2.new(1, 0, 1, 0),
-		Position = UDim2.new(0, 0, 0, -10),
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Position = UDim2.new(0, 20, 0, 0),
 		BackgroundColor3 = Color3.new(0, 0, 0),
 		BackgroundTransparency = 0.35,
 		Parent = holder,
@@ -50,11 +55,17 @@ local function toast(text, kind)
 		UI.make("UIGradient", {
 			Transparency = NumberSequence.new({
 				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(0.15, 0),
-				NumberSequenceKeypoint.new(0.85, 0),
-				NumberSequenceKeypoint.new(1, 1),
+				NumberSequenceKeypoint.new(0.35, 0),
+				NumberSequenceKeypoint.new(1, 0),
 			}),
 		}),
+	})
+	UI.make("Frame", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.new(0, 2, 1, 0),
+		BackgroundColor3 = color,
+		Parent = item,
 	})
 	UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -71,12 +82,14 @@ local function toast(text, kind)
 			}),
 		}),
 	})
+	UI.padding(8, 14).Parent = item
 	local label = UI.make("TextLabel", {
-		Size = UDim2.new(1, -40, 1, 0),
-		Position = UDim2.new(0, 20, 0, 0),
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		TextXAlignment = Enum.TextXAlignment.Right,
 		Text = text,
 		Font = UI.FontSemi,
-		TextSize = 17,
+		TextSize = 16,
 		TextColor3 = (kind == "danger") and Color3.fromRGB(255, 190, 180) or UI.Colors.Text,
 		TextWrapped = true,
 		Parent = item,
@@ -137,6 +150,15 @@ local function title(text)
 	task.delay(3.5, function()
 		TweenService:Create(refs.title, TweenInfo.new(1), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	end)
+end
+
+-- True while a centre card is up (role card, shagai, journal), so other
+-- centre messages wait instead of stacking on top of it.
+function Panels.busy()
+	return (refs.roleCard and refs.roleCard.Visible)
+		or (refs.shagai and refs.shagai.Visible)
+		or (refs.note and refs.note.Visible)
+		or false
 end
 
 function Panels.notify(text, kind)
@@ -844,16 +866,23 @@ function Panels.init(ctx)
 		Parent = player:WaitForChild("PlayerGui"),
 	})
 
+	-- toasts live on the right, under the wind/firewood readout, so they
+	-- never sit on top of the objective line or the centre banners
 	refs.toasts = UI.make("Frame", {
 		Name = "Toasts",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 160),
-		Size = UDim2.new(0, 460, 0, 210),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -18, 0, 175),
+		Size = UDim2.new(0, 380, 0, 240),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	})
 	UI.responsive(refs.toasts)
-	UI.make("UIListLayout", { Padding = UDim.new(0, 6), Parent = refs.toasts })
+	UI.make("UIListLayout", {
+		Padding = UDim.new(0, 6),
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = refs.toasts,
+	})
 
 	refs.hint = UI.panel({
 		Name = "Hint",

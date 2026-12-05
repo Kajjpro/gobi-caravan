@@ -23,6 +23,8 @@ local currentStep
 local lastCurrentId
 local lastSignature = ""
 local lastNight = 0
+local lastUrgent = -100
+local lastSafe = -100
 
 local ROMAN = { "I", "II", "III" }
 
@@ -63,6 +65,55 @@ local function navigator()
 	return nil
 end
 
+-- Worm state as the client can see it: "Off", "Wander", "Hunt", "Telegraph", "Cooldown"
+local function wormInfo()
+	local wm = Workspace:FindFirstChild("WormMarker")
+	local hrp = C.Util.hrp(player)
+	if not wm or not hrp then
+		return "Off", math.huge
+	end
+	return wm:GetAttribute("State") or "Wander", C.Util.flatDist(wm.Position, hrp.Position)
+end
+
+local function inDanger()
+	local state, dist = wormInfo()
+	return (state == "Hunt" or state == "Telegraph") and dist < 90 and not player:GetAttribute("OnRock"), dist
+end
+
+-- Nearest grey rock / slate (safe from the worm), found by sampling the ground
+local safeSpot, safeAt = nil, 0
+local function nearestSafe()
+	if os.clock() - safeAt < 0.5 then
+		return safeSpot
+	end
+	safeAt = os.clock()
+	safeSpot = nil
+	local hrp = C.Util.hrp(player)
+	if not hrp then
+		return nil
+	end
+	local origin = hrp.Position
+	for _, r in ipairs({ 6, 11, 17, 24, 32, 42, 55 }) do
+		local best, bestD
+		for i = 0, 15 do
+			local a = i / 16 * math.pi * 2
+			local p = origin + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+			local g, mat = C.Util.ground(p, 25)
+			if C.Util.SafeMaterials[mat] then
+				local d = (g - origin).Magnitude
+				if not bestD or d < bestD then
+					best, bestD = g, d
+				end
+			end
+		end
+		if best then
+			safeSpot = best
+			return best
+		end
+	end
+	return nil
+end
+
 ---------------------------------------------------------------- step lists
 
 -- Each step: id, text, how, done, target (Vector3 or BasePart), label
@@ -89,11 +140,11 @@ local function buildSteps()
 		done = inCamp,
 	}
 	if isNav or not nav then
-		travel.how = "You're the Navigator: follow the compass at the top. Everyone must arrive together."
+		travel.how = "Follow the compass. Everyone must arrive together."
 		travel.target = objective
 		travel.label = string.upper(where)
 	else
-		travel.how = "Stay close to " .. nav.DisplayName .. " (the Navigator). Only they can see the way."
+		travel.how = "Stay close to " .. nav.DisplayName .. ", the Navigator."
 		local hrp = C.Util.hrp(nav)
 		travel.target = hrp
 		travel.label = "NAVIGATOR"
@@ -170,6 +221,22 @@ local function buildSteps()
 			list[i].locked = true
 		end
 	end
+
+	-- the worm is hunting you: this jumps to the top and points at safe rock
+	local danger, wdist = inDanger()
+	if danger then
+		local spot = nearestSafe()
+		table.insert(list, 1, {
+			id = "worm",
+			urgent = true,
+			text = "THE WORM IS HUNTING  " .. math.floor(wdist) .. "m",
+			how = spot and "Get onto the grey rock (follow the red marker), or crouch (C) and stand still until it gives up."
+				or "No rock nearby: crouch (C) and stand completely still. Don't sprint, don't beat the drum.",
+			done = false,
+			target = spot,
+			label = "SAFE ROCK",
+		})
+	end
 	return list, phase
 end
 
@@ -178,8 +245,8 @@ end
 local function buildTracker(gui)
 	local t = UI.make("Frame", {
 		Name = "Objectives",
-		Position = UDim2.new(0, 26, 0, 210),
-		Size = UDim2.new(0, 330, 0, 300),
+		Position = UDim2.new(0, 26, 0, 190),
+		Size = UDim2.new(0, 360, 0, 300),
 		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = gui,
@@ -222,6 +289,63 @@ local function buildTracker(gui)
 		Parent = refs.list,
 	})
 	refs.rows = {}
+
+	-- "how to survive the worm" rules, shown while travelling
+	refs.rules = UI.make("Frame", {
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		LayoutOrder = 100,
+		Visible = false,
+		Parent = refs.list,
+	})
+	UI.make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder, Parent = refs.rules })
+	local head = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 26),
+		Font = UI.FontLabel,
+		TextSize = 13,
+		TextYAlignment = Enum.TextYAlignment.Bottom,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = UI.Colors.Danger,
+		Text = spaced("SURVIVE THE WORM"),
+		LayoutOrder = 0,
+		Parent = refs.rules,
+	})
+	UI.textShadow(head, 0.3)
+	refs.ruleLabels = {}
+	for i = 1, 5 do
+		local l = UI.make("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Font = UI.FontSemi,
+			TextSize = 14,
+			TextWrapped = true,
+			RichText = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = UI.Colors.Text,
+			Text = "",
+			LayoutOrder = i,
+			Parent = refs.rules,
+		})
+		UI.textShadow(l, 0.3)
+		refs.ruleLabels[i] = l
+	end
+end
+
+local function ruleList()
+	local gold = '<font color="#F6D08C">'
+	local list = {
+		gold .. "Grey rock is safe.</font> It can't hear you there.",
+		gold .. "On sand:</font> walk or crouch (C). Never sprint.",
+		gold .. "Ripples coming?</font> Freeze, or get on rock.",
+		gold .. "Sandstorm:</font> move fast, it hides your noise.",
+	}
+	if C.Util.hasRole(player, "CamelDriver") then
+		table.insert(list, gold .. "Camels are loud:</font> K makes them kneel.")
+	else
+		table.insert(list, gold .. "Camels are loud:</font> keep them on rock.")
+	end
+	return list
 end
 
 local function makeRow(i)
@@ -294,6 +418,16 @@ local function renderTracker(list, phase, night)
 		end
 	end
 
+	local travelling = phase == "Travel"
+	refs.rules.Visible = travelling
+	if travelling then
+		local rl = ruleList()
+		for i, l in ipairs(refs.ruleLabels) do
+			l.Text = rl[i] and ("·  " .. rl[i]) or ""
+			l.Visible = rl[i] ~= nil
+		end
+	end
+
 	local pulse = (math.sin(os.clock() * 4) + 1) / 2
 	for i, s in ipairs(list) do
 		local r = refs.rows[i]
@@ -304,6 +438,13 @@ local function renderTracker(list, phase, night)
 			r.mark.BackgroundTransparency = 0
 			r.mark.BackgroundColor3 = UI.Colors.Good
 			r.markStroke.Color = UI.Colors.Good
+			r.markStroke.Transparency = 0
+		elseif s.urgent then
+			r.text.Text = s.text
+			r.text.TextColor3 = UI.Colors.Danger:Lerp(Color3.new(1, 1, 1), pulse * 0.35)
+			r.mark.BackgroundTransparency = 0
+			r.mark.BackgroundColor3 = UI.Colors.Danger
+			r.markStroke.Color = UI.Colors.Danger
 			r.markStroke.Transparency = 0
 		elseif isCurrent then
 			r.text.Text = s.detail and (s.text .. '  <font color="#F6D08C">' .. s.detail .. "</font>") or s.text
@@ -474,11 +615,15 @@ local function updateWaypoint()
 	end
 	local dist = (C.Util.flat(pos - hrp.Position)).Magnitude
 	-- close enough: the interaction prompt takes over
-	if dist < 7 and step.id ~= "travel" then
+	if dist < 7 and step.id ~= "travel" and not step.urgent then
 		refs.wp.Visible = false
 		return
 	end
 	refs.wp.Visible = true
+	local col = step.urgent and UI.Colors.Danger or UI.Colors.Gold
+	refs.wpDiamond.BackgroundColor3 = col
+	refs.wpArrow.TextColor3 = col
+	refs.wpLabel.TextColor3 = col
 	refs.wpLabel.Text = spaced(step.label or "")
 	refs.wpDist.Text = math.floor(dist) .. "m"
 
@@ -487,6 +632,9 @@ local function updateWaypoint()
 	local vp = cam.ViewportSize
 	-- safe area: keep the marker clear of the top HUD and the bottom panels
 	local left, right = 110, vp.X - 110
+	if refs.tracker.Visible then
+		left = math.max(left, refs.tracker.AbsolutePosition.X + refs.tracker.AbsoluteSize.X + 40)
+	end
 	local top, bottom = math.min(250, vp.Y * 0.3), vp.Y - math.min(240, vp.Y * 0.28)
 	if onScreen and sp.X > left and sp.X < right and sp.Y > top and sp.Y < bottom then
 		refs.wp.Position = UDim2.new(0, sp.X, 0, sp.Y)
@@ -542,15 +690,27 @@ local function tick()
 	if id ~= lastCurrentId then
 		local prevId = lastCurrentId
 		lastCurrentId = id
-		-- wait for the night title card to finish before announcing
-		if currentStep and C.gui.Enabled then
+		-- wait for the title card / role card / shagai card before announcing
+		local busy = (not C.gui.Enabled) or (C.Panels and C.Panels.busy and C.Panels.busy())
+		if currentStep and currentStep.urgent then
+			if os.clock() - lastUrgent > 15 then
+				lastUrgent = os.clock()
+				banner("DANGER", "The worm is hunting. Get on rock or freeze.", UI.Colors.Danger)
+				UI.sfx("whoosh")
+			end
+		elseif currentStep and not busy then
 			local prevDone = false
 			for _, s in ipairs(list) do
 				if s.id == prevId and s.done then
 					prevDone = true
 				end
 			end
-			if prevDone then
+			if prevId == "worm" then
+				if os.clock() - lastUrgent < 60 and os.clock() - lastSafe > 10 then
+					lastSafe = os.clock()
+					banner("YOU'RE SAFE", "Back to it: " .. currentStep.text, UI.Colors.Good)
+				end
+			elseif prevDone then
 				banner("OBJECTIVE COMPLETE", "Next: " .. currentStep.text, UI.Colors.Good)
 				UI.sfx("click")
 			else
