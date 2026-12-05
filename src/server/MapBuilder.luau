@@ -213,6 +213,7 @@ local function buildGer(center, parent, visible)
 		local scale = (R * 2 + 1.2) / math.max(mesh.Size.X, mesh.Size.Z)
 		mesh.Size = mesh.Size * scale
 		mesh.Name = "GerMesh"
+		mesh.CanQuery = true -- lets the camera stop at the felt instead of clipping inside
 		mesh.CFrame = CFrame.new(center + Vector3.new(0, mesh.Size.Y / 2 - 0.1, 0))
 		mesh.Parent = model
 	end

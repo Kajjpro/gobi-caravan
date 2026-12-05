@@ -161,6 +161,28 @@ function Panels.busy()
 		or false
 end
 
+-- On-screen text blocks other UI (like the waypoint) should not cover
+function Panels.textZones()
+	local zones = {}
+	local function add(g)
+		if g and g.Visible then
+			table.insert(zones, g)
+		end
+	end
+	add(refs.hint)
+	add(refs.roleCard)
+	add(refs.shagai)
+	add(refs.note)
+	if refs.toasts then
+		for _, c in ipairs(refs.toasts:GetChildren()) do
+			if c:IsA("GuiObject") then
+				add(c)
+			end
+		end
+	end
+	return zones
+end
+
 function Panels.notify(text, kind)
 	if kind == "title" then
 		if C.Cinematic then

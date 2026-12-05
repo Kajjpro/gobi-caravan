@@ -2942,6 +2942,7 @@ local function buildGer(center, parent, visible)
 		local scale = (R * 2 + 1.2) / math.max(mesh.Size.X, mesh.Size.Z)
 		mesh.Size = mesh.Size * scale
 		mesh.Name = "GerMesh"
+		mesh.CanQuery = true -- lets the camera stop at the felt instead of clipping inside
 		mesh.CFrame = CFrame.new(center + Vector3.new(0, mesh.Size.Y / 2 - 0.1, 0))
 		mesh.Parent = model
 	end
@@ -5886,11 +5887,23 @@ end
 local function buildTracker(gui)
 	local t = UI.make("Frame", {
 		Name = "Objectives",
-		Position = UDim2.new(0, 26, 0, 190),
-		Size = UDim2.new(0, 360, 0, 300),
-		BackgroundTransparency = 1,
+		Position = UDim2.new(0, 18, 0, 186),
+		Size = UDim2.new(0, 370, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = Color3.fromRGB(6, 6, 12),
+		BackgroundTransparency = 0.4,
 		Visible = false,
 		Parent = gui,
+	}, {
+		-- dark glass card so the text stays readable over bright gers and sand
+		UI.corner(10),
+		UI.padding(12, 14),
+		UI.make("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(1, 0.45),
+			}),
+		}),
 	})
 	refs.trackerScale = UI.responsive(t)
 	refs.tracker = t
@@ -5920,7 +5933,8 @@ local function buildTracker(gui)
 	})
 	refs.list = UI.make("Frame", {
 		Position = UDim2.new(0, 0, 0, 32),
-		Size = UDim2.new(1, 0, 1, -32),
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Parent = t,
 	})
@@ -6138,7 +6152,7 @@ local function buildBanner(gui)
 	local b = UI.make("Frame", {
 		Name = "ObjectiveBanner",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.38, 0),
+		Position = UDim2.new(0.5, 0, 0.26, 0),
 		Size = UDim2.new(0, 700, 0, 90),
 		BackgroundTransparency = 1,
 		Visible = false,
@@ -6245,6 +6259,28 @@ local function targetPosition(target)
 	return nil
 end
 
+local function overlaps(x, y, w, h, g)
+	local p, sz = g.AbsolutePosition, g.AbsoluteSize
+	return x < p.X + sz.X and x + w > p.X and y < p.Y + sz.Y and y + h > p.Y
+end
+
+-- Hide the marker's words if they would sit on top of other text
+local function avoidText(px, py)
+	local zones = (C.Panels and C.Panels.textZones) and C.Panels.textZones() or {}
+	if refs.banner.Visible then
+		table.insert(zones, refs.banner)
+	end
+	local x, y = px - 80, py - 32
+	local clash = false
+	for _, g in ipairs(zones) do
+		if overlaps(x, y, 160, 64, g) then
+			clash = true
+		end
+	end
+	refs.wpLabel.Visible = not clash
+	refs.wpDist.Visible = not clash
+end
+
 local function updateWaypoint()
 	local step = currentStep
 	local pos = step and targetPosition(step.target)
@@ -6279,6 +6315,7 @@ local function updateWaypoint()
 	local top, bottom = math.min(250, vp.Y * 0.3), vp.Y - math.min(240, vp.Y * 0.28)
 	if onScreen and sp.X > left and sp.X < right and sp.Y > top and sp.Y < bottom then
 		refs.wp.Position = UDim2.new(0, sp.X, 0, sp.Y)
+		avoidText(sp.X, sp.Y)
 		refs.wpDiamond.Visible = true
 		refs.wpArrow.Visible = false
 		-- far targets get quieter
@@ -6298,6 +6335,7 @@ local function updateWaypoint()
 		local rx, ry = (right - left) / 2, (bottom - top) / 2
 		local k = math.min(rx / math.max(math.abs(dir.X), 0.001), ry / math.max(math.abs(dir.Y), 0.001))
 		refs.wp.Position = UDim2.new(0, cx + dir.X * k, 0, cy + dir.Y * k)
+		avoidText(cx + dir.X * k, cy + dir.Y * k)
 		refs.wpDiamond.Visible = false
 		refs.wpArrow.Visible = true
 		refs.wpArrow.Rotation = math.deg(math.atan2(dir.Y, dir.X))
@@ -7577,6 +7615,28 @@ function Panels.busy()
 		or (refs.shagai and refs.shagai.Visible)
 		or (refs.note and refs.note.Visible)
 		or false
+end
+
+-- On-screen text blocks other UI (like the waypoint) should not cover
+function Panels.textZones()
+	local zones = {}
+	local function add(g)
+		if g and g.Visible then
+			table.insert(zones, g)
+		end
+	end
+	add(refs.hint)
+	add(refs.roleCard)
+	add(refs.shagai)
+	add(refs.note)
+	if refs.toasts then
+		for _, c in ipairs(refs.toasts:GetChildren()) do
+			if c:IsA("GuiObject") then
+				add(c)
+			end
+		end
+	end
+	return zones
 end
 
 function Panels.notify(text, kind)
