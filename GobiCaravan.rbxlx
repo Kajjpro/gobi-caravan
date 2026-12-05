@@ -5827,14 +5827,6 @@ local function buildTracker(gui)
 	})
 	refs.trackerScale = UI.responsive(t)
 	refs.tracker = t
-	-- soft shade behind it
-	refs.trackerShade = UI.shade({
-		Position = UDim2.new(0, -26, 0, -16),
-		Size = UDim2.new(0, 420, 1, 32),
-		BackgroundTransparency = 0.5,
-		ZIndex = 0,
-		Parent = t,
-	}, 0)
 	refs.trackerTitle = UI.make("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 16),
 		Font = UI.FontLabel,
@@ -5844,7 +5836,7 @@ local function buildTracker(gui)
 		Text = "",
 		Parent = t,
 	})
-	UI.textShadow(refs.trackerTitle, 0.6)
+	UI.textShadow(refs.trackerTitle, 0.3)
 	UI.make("Frame", {
 		Position = UDim2.new(0, 0, 0, 22),
 		Size = UDim2.new(0, 160, 0, 1),
@@ -5901,7 +5893,7 @@ local function makeRow(i)
 		Text = "",
 		Parent = row,
 	})
-	UI.textShadow(text, 0.55)
+	UI.textShadow(text, 0.25)
 	local how = UI.make("TextLabel", {
 		Position = UDim2.new(0, 26, 0, 22),
 		Size = UDim2.new(1, -26, 0, 0),
@@ -5915,7 +5907,7 @@ local function makeRow(i)
 		Visible = false,
 		Parent = row,
 	})
-	UI.textShadow(how, 0.6)
+	UI.textShadow(how, 0.3)
 	return { frame = row, mark = mark, markStroke = markStroke, text = text, how = how }
 end
 
@@ -5949,7 +5941,7 @@ local function renderTracker(list, phase, night)
 		local isCurrent = currentStep == s
 		if s.done then
 			r.text.Text = "<s>" .. s.text .. "</s>"
-			r.text.TextColor3 = UI.Colors.Faint
+			r.text.TextColor3 = UI.Colors.Muted
 			r.mark.BackgroundTransparency = 0
 			r.mark.BackgroundColor3 = UI.Colors.Good
 			r.markStroke.Color = UI.Colors.Good
@@ -5963,7 +5955,7 @@ local function renderTracker(list, phase, night)
 			r.markStroke.Transparency = 0
 		else
 			r.text.Text = s.text
-			r.text.TextColor3 = s.locked and UI.Colors.Faint or UI.Colors.Muted
+			r.text.TextColor3 = s.locked and Color3.fromRGB(176, 168, 156) or UI.Colors.Muted
 			r.mark.BackgroundTransparency = 1
 			r.markStroke.Color = UI.Colors.Muted
 			r.markStroke.Transparency = s.locked and 0.6 or 0.2
@@ -6005,7 +5997,7 @@ local function buildBanner(gui)
 	local b = UI.make("Frame", {
 		Name = "ObjectiveBanner",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.27, 0),
+		Position = UDim2.new(0.5, 0, 0.38, 0),
 		Size = UDim2.new(0, 700, 0, 90),
 		BackgroundTransparency = 1,
 		Visible = false,
