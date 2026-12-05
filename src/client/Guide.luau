@@ -485,31 +485,33 @@ local function updateWaypoint()
 	local world = pos + Vector3.new(0, 4, 0)
 	local sp, onScreen = cam:WorldToViewportPoint(world)
 	local vp = cam.ViewportSize
-	local inset = 70
-	if onScreen and sp.X > inset and sp.X < vp.X - inset and sp.Y > inset and sp.Y < vp.Y - inset then
+	-- safe area: keep the marker clear of the top HUD and the bottom panels
+	local left, right = 110, vp.X - 110
+	local top, bottom = math.min(250, vp.Y * 0.3), vp.Y - math.min(240, vp.Y * 0.28)
+	if onScreen and sp.X > left and sp.X < right and sp.Y > top and sp.Y < bottom then
 		refs.wp.Position = UDim2.new(0, sp.X, 0, sp.Y)
 		refs.wpDiamond.Visible = true
 		refs.wpArrow.Visible = false
-		refs.wpLabel.Visible = true
-		-- far targets get smaller and quieter
-		local a = math.clamp((dist - 40) / 300, 0, 0.5)
-		refs.wpDiamond.BackgroundTransparency = a
+		-- far targets get quieter
+		refs.wpDiamond.BackgroundTransparency = math.clamp((dist - 40) / 300, 0, 0.5)
 	else
-		-- direction from screen centre, in camera space (works when behind too)
+		-- direction from the safe-area centre, in camera space (works when behind too)
 		local rel = cam.CFrame:PointToObjectSpace(world)
 		local dir = Vector2.new(rel.X, -rel.Y)
+		if rel.Z > 0 and math.abs(rel.X) < 0.001 then
+			dir = Vector2.new(0, 1)
+		end
 		if dir.Magnitude < 0.001 then
 			dir = Vector2.new(0, 1)
 		end
 		dir = dir.Unit
-		local cx, cy = vp.X / 2, vp.Y / 2
-		local rx, ry = cx - inset, cy - inset
+		local cx, cy = (left + right) / 2, (top + bottom) / 2
+		local rx, ry = (right - left) / 2, (bottom - top) / 2
 		local k = math.min(rx / math.max(math.abs(dir.X), 0.001), ry / math.max(math.abs(dir.Y), 0.001))
 		refs.wp.Position = UDim2.new(0, cx + dir.X * k, 0, cy + dir.Y * k)
 		refs.wpDiamond.Visible = false
 		refs.wpArrow.Visible = true
 		refs.wpArrow.Rotation = math.deg(math.atan2(dir.Y, dir.X))
-		refs.wpLabel.Visible = true
 	end
 end
 
