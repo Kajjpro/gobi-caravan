@@ -83,6 +83,13 @@ local function objective(phase, night, dist)
 		return "Regroup. The night starts again."
 	end
 	local isNav = C.Util.hasRole(player, "Navigator")
+	local step = C.Guide and C.Guide.current
+	if step then
+		if step.id == "travel" and isNav then
+			return step.text .. "  ·  " .. math.floor(dist) .. "m"
+		end
+		return step.text
+	end
 	if phase == "Travel" then
 		local where = (night == 3) and "the White Monastery" or ("Camp " .. night)
 		if isNav then

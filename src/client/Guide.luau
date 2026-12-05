@@ -1,0 +1,599 @@
+-- Guide: always tells the player what to do next.
+--  * Objectives checklist (left side): every step of the current night,
+--    done steps struck through, the current step highlighted with a
+--    "how to do it" line, upcoming steps dimmed.
+--  * Banners: "NEW OBJECTIVE" when the next step starts, "OBJECTIVE COMPLETE"
+--    when one finishes.
+--  * Waypoint: an on-screen marker on the current target (fire pit, ger site,
+--    shagai mat, camp...) with distance; it sticks to the screen edge with an
+--    arrow when the target is behind you.
+-- Travel keeps the Navigator role: only the Navigator gets a marker on the
+-- camp, everyone else gets a marker on the Navigator.
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+
+local Guide = {}
+
+local C, UI
+local player = Players.LocalPlayer
+local refs = {}
+local steps = {}
+local currentStep
+local lastCurrentId
+local lastSignature = ""
+local lastNight = 0
+
+local ROMAN = { "I", "II", "III" }
+
+local function spaced(s)
+	return (string.gsub(s, "(.)", "%1 ")):sub(1, -2)
+end
+
+---------------------------------------------------------------- world queries
+
+local function campFolder(night)
+	local map = Workspace:FindFirstChild("GobiMap")
+	if not map then
+		return nil
+	end
+	if night == 3 then
+		return map:FindFirstChild("Monastery")
+	end
+	return map:FindFirstChild("Camp" .. night)
+end
+
+local function fireLit(folder)
+	local pit = folder and folder:FindFirstChild("FirePit")
+	local fire = pit and pit:FindFirstChildOfClass("Fire")
+	return fire ~= nil and fire.Enabled
+end
+
+local function gerBuilt(folder)
+	local site = folder and folder:FindFirstChild("GerSite")
+	return site ~= nil and site.Transparency >= 0.99
+end
+
+local function navigator()
+	for _, p in ipairs(Players:GetPlayers()) do
+		if C.Util.hasRole(p, "Navigator") and not p:GetAttribute("Dead") then
+			return p
+		end
+	end
+	return nil
+end
+
+---------------------------------------------------------------- step lists
+
+-- Each step: id, text, how, done, target (Vector3 or BasePart), label
+local function buildSteps()
+	local State = C.State
+	local phase = State:GetAttribute("Phase") or "Lobby"
+	local night = State:GetAttribute("Night") or 0
+	local list = {}
+	if phase ~= "Travel" and phase ~= "Camp" then
+		return list, phase
+	end
+	local folder = campFolder(night)
+	local where = (night == 3) and "the White Monastery" or ("Camp " .. night)
+	local isNav = C.Util.hasRole(player, "Navigator")
+	local inCamp = phase == "Camp"
+	local objective = State:GetAttribute("Objective")
+	local wood = State:GetAttribute("Firewood") or 0
+
+	-- 1. reach camp
+	local nav = navigator()
+	local travel = {
+		id = "travel",
+		text = (night == 3) and "Reach the White Monastery" or ("Reach " .. where),
+		done = inCamp,
+	}
+	if isNav or not nav then
+		travel.how = "You're the Navigator: follow the compass at the top. Everyone must arrive together."
+		travel.target = objective
+		travel.label = string.upper(where)
+	else
+		travel.how = "Stay close to " .. nav.DisplayName .. " (the Navigator). Only they can see the way."
+		local hrp = C.Util.hrp(nav)
+		travel.target = hrp
+		travel.label = "NAVIGATOR"
+	end
+	table.insert(list, travel)
+
+	local pit = folder and folder:FindFirstChild("FirePit")
+	local lit = fireLit(folder)
+	local fireHow = "Hold E at the fire pit. Fire keeps you warm, but its light draws spirits."
+	if not lit and wood <= 0 then
+		fireHow = "No firewood left! Pick saxaul bushes nearby (hold E), then light the fire."
+	end
+	local fireStep = {
+		id = "fire",
+		text = "Light the fire",
+		how = fireHow,
+		done = lit,
+		target = pit,
+		label = "FIRE PIT",
+	}
+
+	if night == 3 then
+		-- get inside the walls, then the fire
+		local hrp = C.Util.hrp(player)
+		local inside = hrp ~= nil and objective ~= nil and C.Util.flatDist(hrp.Position, objective) < C.Config.Map.MonasteryRadius
+		table.insert(list, {
+			id = "walls",
+			text = "Get inside the monastery walls",
+			how = "Keep the drum inside the walls until dawn. Whoever follows you may not be your friend.",
+			done = inside and inCamp,
+			target = objective,
+			label = "MONASTERY",
+		})
+		table.insert(list, fireStep)
+	else
+		table.insert(list, fireStep)
+		-- 3. build the ger
+		local site = folder and folder:FindFirstChild("GerSite")
+		local solo = #Players:GetPlayers() <= 1
+		table.insert(list, {
+			id = "ger",
+			text = "Build the ger",
+			how = solo and "Hold E at the ger site. A ger shelters you from the cold."
+				or "Two players hold E at the ger site at the same time.",
+			done = gerBuilt(folder),
+			target = site,
+			label = "GER SITE",
+		})
+		-- 4. shagai
+		local mat = folder and folder:FindFirstChild("ShagaiMat")
+		table.insert(list, {
+			id = "shagai",
+			text = "Roll the shagai",
+			how = "Hold E at the shagai mat to see tomorrow's prophecy. On later nights, it can lie.",
+			done = C.shagaiNight == night,
+			target = mat,
+			label = "SHAGAI",
+		})
+	end
+
+	-- last: survive
+	local timeLeft = State:GetAttribute("TimeLeft") or 0
+	table.insert(list, {
+		id = "survive",
+		text = "Survive until dawn",
+		detail = C.Util.formatTime(timeLeft),
+		how = "Stay warm near the fire or in the ger. Stay quiet on sand. Don't wander off alone.",
+		done = false,
+	})
+
+	-- steps only unlock in camp
+	if not inCamp then
+		for i = 2, #list do
+			list[i].locked = true
+		end
+	end
+	return list, phase
+end
+
+---------------------------------------------------------------- tracker UI
+
+local function buildTracker(gui)
+	local t = UI.make("Frame", {
+		Name = "Objectives",
+		Position = UDim2.new(0, 26, 0, 210),
+		Size = UDim2.new(0, 330, 0, 300),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = gui,
+	})
+	refs.trackerScale = UI.responsive(t)
+	refs.tracker = t
+	-- soft shade behind it
+	refs.trackerShade = UI.shade({
+		Position = UDim2.new(0, -26, 0, -16),
+		Size = UDim2.new(0, 420, 1, 32),
+		BackgroundTransparency = 0.5,
+		ZIndex = 0,
+		Parent = t,
+	}, 0)
+	refs.trackerTitle = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 16),
+		Font = UI.FontLabel,
+		TextSize = 14,
+		TextColor3 = UI.Colors.Gold,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "",
+		Parent = t,
+	})
+	UI.textShadow(refs.trackerTitle, 0.6)
+	UI.make("Frame", {
+		Position = UDim2.new(0, 0, 0, 22),
+		Size = UDim2.new(0, 160, 0, 1),
+		BackgroundColor3 = UI.Colors.Gold,
+		BackgroundTransparency = 0.4,
+		Parent = t,
+	}, {
+		UI.make("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+	refs.list = UI.make("Frame", {
+		Position = UDim2.new(0, 0, 0, 32),
+		Size = UDim2.new(1, 0, 1, -32),
+		BackgroundTransparency = 1,
+		Parent = t,
+	})
+	UI.make("UIListLayout", {
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = refs.list,
+	})
+	refs.rows = {}
+end
+
+local function makeRow(i)
+	local row = UI.make("Frame", {
+		Size = UDim2.new(1, 0, 0, 22),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		LayoutOrder = i,
+		Parent = refs.list,
+	})
+	-- status mark: ring (todo), filled diamond (done)
+	local mark = UI.make("Frame", {
+		Position = UDim2.new(0, 3, 0, 5),
+		Size = UDim2.new(0, 11, 0, 11),
+		Rotation = 45,
+		BackgroundColor3 = UI.Colors.Gold,
+		BackgroundTransparency = 1,
+		Parent = row,
+	})
+	local markStroke = UI.make("UIStroke", { Color = UI.Colors.Gold, Thickness = 1.5, Parent = mark })
+	local text = UI.make("TextLabel", {
+		Position = UDim2.new(0, 26, 0, 0),
+		Size = UDim2.new(1, -26, 0, 22),
+		Font = UI.FontBold,
+		TextSize = 17,
+		RichText = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "",
+		Parent = row,
+	})
+	UI.textShadow(text, 0.55)
+	local how = UI.make("TextLabel", {
+		Position = UDim2.new(0, 26, 0, 22),
+		Size = UDim2.new(1, -26, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Font = UI.FontSemi,
+		TextSize = 14,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = UI.Colors.Sand,
+		Text = "",
+		Visible = false,
+		Parent = row,
+	})
+	UI.textShadow(how, 0.6)
+	return { frame = row, mark = mark, markStroke = markStroke, text = text, how = how }
+end
+
+local function renderTracker(list, phase, night)
+	local show = #list > 0
+	refs.tracker.Visible = show
+	if not show then
+		return
+	end
+	refs.trackerTitle.Text = spaced("NIGHT " .. (ROMAN[night] or tostring(night)) .. "   OBJECTIVES")
+
+	-- rebuild rows when the set of steps changes
+	local sig = ""
+	for _, s in ipairs(list) do
+		sig = sig .. s.id .. ","
+	end
+	if sig ~= lastSignature then
+		lastSignature = sig
+		for _, r in ipairs(refs.rows) do
+			r.frame:Destroy()
+		end
+		refs.rows = {}
+		for i = 1, #list do
+			refs.rows[i] = makeRow(i)
+		end
+	end
+
+	local pulse = (math.sin(os.clock() * 4) + 1) / 2
+	for i, s in ipairs(list) do
+		local r = refs.rows[i]
+		local isCurrent = currentStep == s
+		if s.done then
+			r.text.Text = "<s>" .. s.text .. "</s>"
+			r.text.TextColor3 = UI.Colors.Faint
+			r.mark.BackgroundTransparency = 0
+			r.mark.BackgroundColor3 = UI.Colors.Good
+			r.markStroke.Color = UI.Colors.Good
+			r.markStroke.Transparency = 0
+		elseif isCurrent then
+			r.text.Text = s.detail and (s.text .. '  <font color="#F6D08C">' .. s.detail .. "</font>") or s.text
+			r.text.TextColor3 = UI.Colors.Text
+			r.mark.BackgroundTransparency = 0.2 + 0.6 * pulse
+			r.mark.BackgroundColor3 = UI.Colors.Gold
+			r.markStroke.Color = UI.Colors.Gold
+			r.markStroke.Transparency = 0
+		else
+			r.text.Text = s.text
+			r.text.TextColor3 = s.locked and UI.Colors.Faint or UI.Colors.Muted
+			r.mark.BackgroundTransparency = 1
+			r.markStroke.Color = UI.Colors.Muted
+			r.markStroke.Transparency = s.locked and 0.6 or 0.2
+		end
+		r.how.Visible = isCurrent and s.how ~= nil
+		r.how.Text = s.how or ""
+	end
+end
+
+---------------------------------------------------------------- banners
+
+local function banner(kicker, title, color)
+	local b = refs.banner
+	b.Visible = true
+	refs.bannerKicker.Text = spaced(kicker)
+	refs.bannerKicker.TextColor3 = color
+	refs.bannerTitle.Text = title
+	refs.bannerRule.BackgroundColor3 = color
+	local stamp = os.clock()
+	refs.bannerStamp = stamp
+	UI.fadeTree(b, 1, 0)
+	refs.bannerScale.Scale = 1.15
+	UI.fadeTree(b, 0, 0.3)
+	UI.tween(refs.bannerScale, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
+	refs.bannerRule.Size = UDim2.new(0, 0, 0, 1)
+	UI.tween(refs.bannerRule, 0.8, { Size = UDim2.new(0, 280, 0, 1) })
+	task.delay(3.2, function()
+		if refs.bannerStamp == stamp then
+			UI.fadeTree(b, 1, 0.5)
+			task.wait(0.5)
+			if refs.bannerStamp == stamp then
+				b.Visible = false
+			end
+		end
+	end)
+end
+
+local function buildBanner(gui)
+	local b = UI.make("Frame", {
+		Name = "ObjectiveBanner",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.27, 0),
+		Size = UDim2.new(0, 700, 0, 90),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = gui,
+	})
+	UI.responsive(b)
+	refs.bannerScale = UI.make("UIScale", { Scale = 1, Parent = b })
+	refs.banner = b
+	refs.bannerKicker = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 18),
+		Font = UI.FontLabel,
+		TextSize = 15,
+		Text = "",
+		Parent = b,
+	})
+	UI.textShadow(refs.bannerKicker, 0.5)
+	refs.bannerTitle = UI.make("TextLabel", {
+		Position = UDim2.new(0, 0, 0, 22),
+		Size = UDim2.new(1, 0, 0, 40),
+		Font = UI.FontDisplay,
+		TextSize = 34,
+		Text = "",
+		Parent = b,
+	})
+	UI.textShadow(refs.bannerTitle, 0.45)
+	refs.bannerRule = UI.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 70),
+		Size = UDim2.new(0, 280, 0, 1),
+		BackgroundColor3 = UI.Colors.Gold,
+		Parent = b,
+	}, {
+		UI.make("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+end
+
+---------------------------------------------------------------- waypoint
+
+local function buildWaypoint(gui)
+	local w = UI.make("Frame", {
+		Name = "Waypoint",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.new(0, 160, 0, 64),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = gui,
+	})
+	refs.wp = w
+	refs.wpDiamond = UI.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, 16),
+		Size = UDim2.new(0, 14, 0, 14),
+		Rotation = 45,
+		BackgroundColor3 = UI.Colors.Gold,
+		Parent = w,
+	}, { UI.stroke(Color3.new(0, 0, 0), 1.5, 0.3) })
+	-- arrow shown when the target is off screen
+	refs.wpArrow = UI.make("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, 16),
+		Size = UDim2.new(0, 30, 0, 30),
+		Font = UI.FontBold,
+		TextSize = 26,
+		Text = ">",
+		TextColor3 = UI.Colors.Gold,
+		Visible = false,
+		Parent = w,
+	})
+	UI.textShadow(refs.wpArrow, 0.3)
+	refs.wpLabel = UI.make("TextLabel", {
+		Position = UDim2.new(0, 0, 0, 28),
+		Size = UDim2.new(1, 0, 0, 16),
+		Font = UI.FontLabel,
+		TextSize = 14,
+		TextColor3 = UI.Colors.Gold,
+		Text = "",
+		Parent = w,
+	})
+	UI.textShadow(refs.wpLabel, 0.35)
+	refs.wpDist = UI.make("TextLabel", {
+		Position = UDim2.new(0, 0, 0, 44),
+		Size = UDim2.new(1, 0, 0, 14),
+		Font = UI.FontLabel,
+		TextSize = 13,
+		TextColor3 = UI.Colors.Text,
+		Text = "",
+		Parent = w,
+	})
+	UI.textShadow(refs.wpDist, 0.35)
+end
+
+local function targetPosition(target)
+	if typeof(target) == "Vector3" then
+		return target
+	elseif typeof(target) == "Instance" and target:IsA("BasePart") and target.Parent then
+		return target.Position
+	end
+	return nil
+end
+
+local function updateWaypoint()
+	local step = currentStep
+	local pos = step and targetPosition(step.target)
+	local hrp = C.Util.hrp(player)
+	local cam = Workspace.CurrentCamera
+	if not pos or not hrp or not cam or cam.CameraType ~= Enum.CameraType.Custom or player:GetAttribute("Dead") then
+		refs.wp.Visible = false
+		return
+	end
+	local dist = (C.Util.flat(pos - hrp.Position)).Magnitude
+	-- close enough: the interaction prompt takes over
+	if dist < 7 and step.id ~= "travel" then
+		refs.wp.Visible = false
+		return
+	end
+	refs.wp.Visible = true
+	refs.wpLabel.Text = spaced(step.label or "")
+	refs.wpDist.Text = math.floor(dist) .. "m"
+
+	local world = pos + Vector3.new(0, 4, 0)
+	local sp, onScreen = cam:WorldToViewportPoint(world)
+	local vp = cam.ViewportSize
+	local inset = 70
+	if onScreen and sp.X > inset and sp.X < vp.X - inset and sp.Y > inset and sp.Y < vp.Y - inset then
+		refs.wp.Position = UDim2.new(0, sp.X, 0, sp.Y)
+		refs.wpDiamond.Visible = true
+		refs.wpArrow.Visible = false
+		refs.wpLabel.Visible = true
+		-- far targets get smaller and quieter
+		local a = math.clamp((dist - 40) / 300, 0, 0.5)
+		refs.wpDiamond.BackgroundTransparency = a
+	else
+		-- direction from screen centre, in camera space (works when behind too)
+		local rel = cam.CFrame:PointToObjectSpace(world)
+		local dir = Vector2.new(rel.X, -rel.Y)
+		if dir.Magnitude < 0.001 then
+			dir = Vector2.new(0, 1)
+		end
+		dir = dir.Unit
+		local cx, cy = vp.X / 2, vp.Y / 2
+		local rx, ry = cx - inset, cy - inset
+		local k = math.min(rx / math.max(math.abs(dir.X), 0.001), ry / math.max(math.abs(dir.Y), 0.001))
+		refs.wp.Position = UDim2.new(0, cx + dir.X * k, 0, cy + dir.Y * k)
+		refs.wpDiamond.Visible = false
+		refs.wpArrow.Visible = true
+		refs.wpArrow.Rotation = math.deg(math.atan2(dir.Y, dir.X))
+		refs.wpLabel.Visible = true
+	end
+end
+
+---------------------------------------------------------------- main loop
+
+local function pickCurrent(list)
+	for _, s in ipairs(list) do
+		if not s.done and not s.locked then
+			return s
+		end
+	end
+	return nil
+end
+
+local function tick()
+	local list, phase = buildSteps()
+	local night = C.State:GetAttribute("Night") or 0
+	steps = list
+	currentStep = pickCurrent(list)
+	Guide.current = currentStep
+
+	if night ~= lastNight then
+		lastNight = night
+		lastCurrentId = nil
+	end
+
+	local id = currentStep and currentStep.id or nil
+	if id ~= lastCurrentId then
+		local prevId = lastCurrentId
+		lastCurrentId = id
+		-- wait for the night title card to finish before announcing
+		if currentStep and C.gui.Enabled then
+			local prevDone = false
+			for _, s in ipairs(list) do
+				if s.id == prevId and s.done then
+					prevDone = true
+				end
+			end
+			if prevDone then
+				banner("OBJECTIVE COMPLETE", "Next: " .. currentStep.text, UI.Colors.Good)
+				UI.sfx("click")
+			else
+				banner("NEW OBJECTIVE", currentStep.text, UI.Colors.Gold)
+				UI.sfx("open")
+			end
+		elseif currentStep then
+			-- title card is up: retry once it's gone
+			lastCurrentId = prevId
+		end
+	end
+	renderTracker(list, phase, night)
+end
+
+function Guide.init(ctx)
+	C = ctx
+	UI = ctx.UI
+	ctx.Guide = Guide
+	buildTracker(ctx.gui)
+	buildBanner(ctx.gui)
+	buildWaypoint(ctx.gui)
+
+	task.spawn(function()
+		while true do
+			local ok, err = pcall(tick)
+			if not ok then
+				warn("[Guide] " .. tostring(err))
+			end
+			task.wait(0.2)
+		end
+	end)
+	RunService.RenderStepped:Connect(function()
+		local ok, err = pcall(updateWaypoint)
+		if not ok then
+			warn("[Guide] " .. tostring(err))
+		end
+	end)
+end
+
+return Guide
