@@ -12,6 +12,7 @@
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
+local GuiService = game:GetService("GuiService")
 
 local Guide = {}
 
@@ -663,8 +664,10 @@ local function updateWaypoint()
 	refs.wpDist.Text = math.floor(dist) .. "m"
 
 	local world = pos + Vector3.new(0, 4, 0)
-	local sp, onScreen = cam:WorldToViewportPoint(world)
-	local vp = cam.ViewportSize
+	-- screen coords (minus the top bar inset), matching the HUD ScreenGui
+	local sp, onScreen = cam:WorldToScreenPoint(world)
+	local inset = GuiService:GetGuiInset()
+	local vp = cam.ViewportSize - Vector2.new(0, inset.Y)
 	-- safe area: keep the marker clear of the top HUD and the bottom panels
 	local left, right = 110, vp.X - 110
 	if refs.tracker.Visible then
