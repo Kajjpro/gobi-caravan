@@ -54,7 +54,7 @@ local NIGHT_LOOK = {
 local function lightingNight(time, night)
 	local look = NIGHT_LOOK[math.clamp(night or 1, 1, 3)]
 	tweenLighting({
-		ClockTime = 0,
+		ClockTime = 1.6,
 		Brightness = look.bright,
 		Ambient = look.ambient,
 		OutdoorAmbient = look.outdoor,
@@ -414,8 +414,38 @@ function GameManager.init(services)
 		atmosphere.Parent = Lighting
 	end
 	Lighting.GlobalShadows = true
-	Lighting.EnvironmentDiffuseScale = 0.3
-	Lighting.EnvironmentSpecularScale = 0.3
+	Lighting.EnvironmentDiffuseScale = 0.45
+	Lighting.EnvironmentSpecularScale = 0.5
+	Lighting.ShadowSoftness = 0.2
+
+	-- colour grade: richer colours and stronger contrast, so warm firelight pops
+	-- against cold moonlit blues instead of everything melting into grey-brown
+	local grade = Lighting:FindFirstChild("GobiGrade") or Instance.new("ColorCorrectionEffect")
+	grade.Name = "GobiGrade"
+	grade.Saturation = 0.28
+	grade.Contrast = 0.2
+	grade.Brightness = -0.02
+	grade.TintColor = Color3.fromRGB(246, 245, 255)
+	grade.Parent = Lighting
+	local bloom = Lighting:FindFirstChild("GobiBloom") or Instance.new("BloomEffect")
+	bloom.Name = "GobiBloom"
+	bloom.Intensity = 0.55
+	bloom.Size = 28
+	bloom.Threshold = 1.2
+	bloom.Parent = Lighting
+	local rays = Lighting:FindFirstChild("GobiRays") or Instance.new("SunRaysEffect")
+	rays.Name = "GobiRays"
+	rays.Intensity = 0.04
+	rays.Spread = 0.6
+	rays.Parent = Lighting
+
+	-- terrain palette: golden sand, blue-slate rock
+	local terrain = workspace.Terrain
+	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(214, 170, 104))
+	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(88, 100, 128))
+	terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(96, 108, 136))
+	terrain:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(62, 68, 90))
+	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(150, 112, 72))
 end
 
 function GameManager.start()
