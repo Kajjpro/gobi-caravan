@@ -208,21 +208,27 @@ local function buildSteps()
 				{ "house3", "Find the 4-digit code", "Look behind the four paintings in the study. The note in the living-room fireplace tells you their order. Enter it on the bookshelf lock.", 3 },
 				{ "house4", "Lay the 3 relics on the pedestal", "Take the relics from the altars in the hidden room and place them on the stone pedestal.", 4 },
 			}
-			for _, h in ipairs(houseSteps) do
-				local step = { id = h[1], text = h[2], how = h[3], done = stage > h[4], target = nil }
-				if h[4] == 4 then
-					step.detail = (State:GetAttribute("HouseRelics") or 0) .. " / 3"
-				end
-				if lockedOut and not step.done then
-					step.locked = true
-					step.how = "Your friends are locked inside. Keep the fire going until they get out."
-				end
-				if h[4] == 0 then
-					step.target = C.House and C.House.doorPosition()
-					step.label = "MERCHANT'S HOUSE"
-				end
-				table.insert(list, step)
+			-- one compact row for the whole house: the current puzzle and how far along you are
+			local cur = houseSteps[math.min(stage + 1, #houseSteps)]
+			local step = {
+				id = "house",
+				text = (stage >= 5) and "Escape the merchant's house" or cur[2],
+				detail = (stage >= 5) and "done" or ("step " .. math.min(stage + 1, 5) .. " of 5"),
+				how = cur[3],
+				done = stage >= 5,
+			}
+			if stage == 4 then
+				step.detail = (State:GetAttribute("HouseRelics") or 0) .. " / 3 relics"
 			end
+			if lockedOut and not step.done then
+				step.locked = true
+				step.how = "Your friends are locked inside. Keep the fire going until they get out."
+			end
+			if stage == 0 then
+				step.target = C.House and C.House.doorPosition()
+				step.label = "MERCHANT'S HOUSE"
+			end
+			table.insert(list, step)
 			-- trapped inside: the camp tasks out there are for the others
 			if insideHouse and stage >= 1 and stage < 5 then
 				for _, s in ipairs(list) do
@@ -549,9 +555,13 @@ local function renderTracker(list, phase, night)
 	local clues = C.State:GetAttribute("HouseClues") or ""
 	refs.clues.Visible = (not travelling) and night == 2 and clues ~= ""
 	if refs.clues.Visible then
-		local lines = {}
+		local all = {}
 		for line in string.gmatch(clues, "[^\n]+") do
-			table.insert(lines, "·  " .. line)
+			table.insert(all, line)
+		end
+		local lines = {}
+		for i = math.max(1, #all - 3), #all do
+			table.insert(lines, "·  " .. all[i])
 		end
 		refs.clueText.Text = table.concat(lines, "\n")
 	end

@@ -126,10 +126,27 @@ local function prompt(parent, action, object, hold, key, onTrigger)
 	return pr
 end
 
-local function addClue(text)
+-- clues with a key replace the earlier clue of the same key (so the list stays short)
+local function addClue(text, key)
 	state.clues = state.clues or {}
-	table.insert(state.clues, text)
-	S.State:SetAttribute("HouseClues", table.concat(state.clues, "\n"))
+	local replaced = false
+	if key then
+		for _, c in ipairs(state.clues) do
+			if c.key == key then
+				c.text = text
+				replaced = true
+				break
+			end
+		end
+	end
+	if not replaced then
+		table.insert(state.clues, { key = key, text = text })
+	end
+	local lines = {}
+	for _, c in ipairs(state.clues) do
+		table.insert(lines, c.text)
+	end
+	S.State:SetAttribute("HouseClues", table.concat(lines, "\n"))
 end
 
 local function setStage(n)
@@ -800,7 +817,9 @@ function HouseService.liftPainting(i, player)
 	glide(p.model, p.hinge * CFrame.Angles(math.rad(-75), 0, 0) * rel, 0.6)
 	sound(Config.Sounds.Creak, frame, 0.6)
 	local animal = state.paintingAnimal[i]
-	addClue("Behind the " .. animal .. ": " .. state.digits[animal])
+	state.foundDigits = state.foundDigits or {}
+	table.insert(state.foundDigits, animal .. " " .. state.digits[animal])
+	addClue("Behind the paintings: " .. table.concat(state.foundDigits, ", "), "digits")
 	notifyAll(player.DisplayName .. " found a number behind the " .. animal .. " painting: " .. state.digits[animal], "good")
 end
 
@@ -1160,7 +1179,6 @@ function HouseService.init(services)
 	study.key = "brass"
 	study.lockName = "study"
 	study.onUnlock = function()
-		addClue("The study is open. Four crooked paintings hang inside.")
 		setStage(3)
 	end
 	house.model.Parent = camp.folder
