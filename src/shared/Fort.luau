@@ -136,6 +136,8 @@ local WOOD = Color3.fromRGB(122, 86, 52)
 local WOOD_DARK = Color3.fromRGB(78, 54, 34)
 local STONE = Color3.fromRGB(132, 126, 114)
 local STONE_DARK = Color3.fromRGB(96, 94, 96)
+-- the upper storey matches the sandstone of the wall meshes below it
+local SANDSTONE = Color3.fromRGB(206, 150, 118)
 local IRON = Color3.fromRGB(54, 56, 64)
 local IRON_LIGHT = Color3.fromRGB(110, 114, 124)
 local FELT = Color3.fromRGB(196, 74, 38)
@@ -369,7 +371,7 @@ local function buildFloor2(model, origin)
 	-- stair rail
 	mk(model, origin * CFrame.new(-IW + 3.95, FY / 2 + 1.2, (-ID + 6.4) / 2), Vector3.new(0.25, 0.25, ID + 6.4), WOOD_DARK, Enum.Material.Wood, { CFrame = origin * CFrame.new(-IW + 3.95, 6.6, (-ID + 6.4) / 2) * CFrame.Angles(math.atan2(-FY, ID + 6.4) * -1, 0, 0) })
 	-- upper walls: arrow slits, open corners (the platforms attach there)
-	local wallColor, wallMat = STONE, Enum.Material.Cobblestone
+	local wallColor, wallMat = SANDSTONE, Enum.Material.Sandstone
 	local y0 = FY
 	local function run(cf, length, openings)
 		wallRun(model, cf, length, Fort.H2, 1.2, wallColor, wallMat, openings, 0)
@@ -421,9 +423,9 @@ local function buildRoof(model, origin)
 		local n = math.floor(length / 3.2)
 		for i = 1, n do
 			local x = -length / 2 + (length / n) * (i - 0.5)
-			mk(model, cf * CFrame.new(x, 1.3, 0), Vector3.new(length / n * 0.6, 2.6, 1), STONE, Enum.Material.Cobblestone)
+			mk(model, cf * CFrame.new(x, 1.3, 0), Vector3.new(length / n * 0.6, 2.6, 1), SANDSTONE, Enum.Material.Sandstone)
 		end
-		mk(model, cf * CFrame.new(0, 0.3, 0), Vector3.new(length, 0.6, 1.2), tint(STONE, 0.15), Enum.Material.Cobblestone)
+		mk(model, cf * CFrame.new(0, 0.3, 0), Vector3.new(length, 0.6, 1.2), tint(SANDSTONE, 0.15), Enum.Material.Sandstone)
 	end
 	merlons(origin * CFrame.new(0, RY, D2 - 0.5), W2 * 2)
 	merlons(origin * CFrame.new(0, RY, -D2 + 0.5), W2 * 2)
