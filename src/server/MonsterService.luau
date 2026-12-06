@@ -36,6 +36,19 @@ function MonsterService.list()
 	return monsters
 end
 
+-- Studio playtests only (called through ServerStorage.DebugCall): hurt a monster by id
+function MonsterService.debugDamage(id, amount, player)
+	if not game:GetService("RunService"):IsStudio() then
+		return
+	end
+	for _, m in ipairs(monsters) do
+		if m.id == id then
+			MonsterService.damage(m, amount, player)
+			return m.hp
+		end
+	end
+end
+
 function MonsterService.fromModel(model)
 	return byModel[model]
 end

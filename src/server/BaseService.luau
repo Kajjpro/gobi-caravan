@@ -561,7 +561,8 @@ function BaseService.repair(player, id)
 		return
 	end
 	if e.broken then
-		-- repairing a broken piece is rebuilding it
+		-- repairing a broken piece is rebuilding it (playerOk already stamped the cooldown, so release it first)
+		lastAction[player] = nil
 		return BaseService.build(player, id)
 	end
 	local cost = BaseService.repairCost(e)
