@@ -786,6 +786,28 @@ function BaseService.blockedBy(from, to, radius)
 	return nil
 end
 
+-- Does a standing wall or gate stop a shot from a to b? Unlike blockedBy this looks at height:
+-- a shot that crosses the wall line above its top (from the floor above, a platform or the roof)
+-- goes over it.
+function BaseService.shotBlocked(a, b)
+	if not built then
+		return false
+	end
+	for _, e in ipairs(blockers) do
+		if standing(e) and segBox(e, a, b, 0.2) then
+			local la, lb = e.cf:PointToObjectSpace(a), e.cf:PointToObjectSpace(b)
+			local dz = lb.Z - la.Z
+			local t = math.abs(dz) > 1e-4 and math.clamp(-la.Z / dz, 0, 1) or 0
+			local y = la.Y + (lb.Y - la.Y) * t
+			local top = e.kind == "Door" and 8.4 or Fort.H
+			if y < top + 0.3 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 function BaseService.nearestIntactWall(pos)
 	if not built then
 		return nil

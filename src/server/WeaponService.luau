@@ -283,6 +283,10 @@ end
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
 
+-- Ranged hits are worked out from the monsters' real positions (their server models are only
+-- placeholders; clients draw them where the "Pose" attribute says). Each monster is a vertical
+-- capsule. Terrain, map solids and standing fort walls stop arrows; firing over a wall from the
+-- second floor, a platform or the roof is the whole point of climbing up there.
 local function rangedAttack(player, def, id, dir, origin)
 	local dmg = WeaponService.damageOf(player, id)
 	local include = { Workspace.Terrain }
@@ -290,39 +294,50 @@ local function rangedAttack(player, def, id, dir, origin)
 	if solid then
 		table.insert(include, solid)
 	end
-	local monsters = Workspace:FindFirstChild("Monsters")
-	if monsters then
-		table.insert(include, monsters)
-	end
 	rayParams.FilterDescendantsInstances = include
+	local range = def.Range
+	local block = Workspace:Raycast(origin, dir * range, rayParams)
+	local maxT = block and (block.Position - origin).Magnitude or range
+	local dflat = Vector3.new(dir.X, 0, dir.Z)
+	local hits = {}
+	for _, m in ipairs(S.MonsterService.list()) do
+		if m.alive then
+			local base = m.pos + Vector3.new(0, m.hover or 0, 0)
+			local rel = base - origin
+			local t
+			if dflat.Magnitude < 1e-3 then
+				t = rel:Dot(dir)
+			else
+				t = Vector3.new(rel.X, 0, rel.Z):Dot(dflat) / dflat:Dot(dflat)
+			end
+			t = math.clamp(t, 0, maxT)
+			local p = origin + dir * t
+			local flatD = Vector3.new(p.X - base.X, 0, p.Z - base.Z).Magnitude
+			local h = m.def.Height
+			if flatD <= m.def.Radius * 0.85 + 0.9 and p.Y >= base.Y - 1.2 and p.Y <= base.Y + h + 1.2 then
+				table.insert(hits, { m = m, t = t, pos = p, head = p.Y > base.Y + h * 0.72 })
+			end
+		end
+	end
+	table.sort(hits, function(a, b)
+		return a.t < b.t
+	end)
+	local endPoint = origin + dir * maxT
 	local pierce = def.Pierce or 1
-	local from = origin
-	local remaining = def.Range
-	local endPoint = origin + dir * def.Range
-	local seen = {}
-	for _ = 1, pierce + 2 do
-		local res = Workspace:Raycast(from, dir * remaining, rayParams)
-		if not res then
+	for _, hit in ipairs(hits) do
+		if S.BaseService and S.BaseService.shotBlocked and S.BaseService.shotBlocked(origin, hit.pos) then
+			endPoint = hit.pos
 			break
 		end
-		endPoint = res.Position
-		local model = res.Instance:FindFirstAncestorOfClass("Model")
-		local m = model and S.MonsterService.fromModel(model)
-		if m and m.alive and not seen[m] then
-			seen[m] = true
-			local mult = S.MonsterService.hitMultiplier(m, res.Instance)
-			S.MonsterService.damage(m, dmg * mult, player, { pos = res.Position, crit = mult > 1 })
-			pierce = pierce - 1
-			if pierce <= 0 then
-				break
-			end
-			from = res.Position + dir * 0.6
-			remaining = def.Range - (from - origin).Magnitude
-			if remaining <= 1 then
-				break
-			end
-		else
-			break -- terrain, or a model that is not a monster
+		local mult = hit.head and 1.5 or 1
+		if hit.m.hitMult then
+			mult = hit.m.hitMult(hit.m, nil)
+		end
+		S.MonsterService.damage(hit.m, dmg * mult, player, { pos = hit.pos, crit = mult > 1 })
+		endPoint = hit.pos
+		pierce = pierce - 1
+		if pierce <= 0 then
+			break
 		end
 	end
 	S.Remotes.get("Combat"):FireAllClients("Shot", player.UserId, id, origin, endPoint)
