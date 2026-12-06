@@ -40,6 +40,7 @@ local C = {
 local house -- { model, cf, zones = {}, ... }
 local state = {}
 local doors = {}
+local handlers = {} -- "Action|Object" -> handler (used by the Studio test hook)
 
 ---------------------------------------------------------------- building helpers
 
@@ -119,6 +120,9 @@ local function prompt(parent, action, object, hold, key, onTrigger)
 			onTrigger(player, pr)
 		end
 	end)
+	handlers[action .. "|" .. (object or "")] = function(player)
+		onTrigger(player, pr)
+	end
 	return pr
 end
 
@@ -1184,6 +1188,35 @@ function HouseService.init(services)
 		end
 	end)
 	S.Remotes.get("House").OnServerEvent:Connect(onRemote)
+	-- Studio only: ServerStorage.HouseDebug:Invoke(cmd, arg) drives the puzzles for testing
+	if game:GetService("RunService"):IsStudio() then
+		local bf = Instance.new("BindableFunction")
+		bf.Name = "HouseDebug"
+		bf.OnInvoke = function(cmd, arg)
+			local player = game:GetService("Players"):GetPlayers()[1]
+			if cmd == "state" then
+				return string.format("stage %d  answer %d:%02d  clock %d:%02d  code %s  carried %d placed %d", state.stage or -1, state.answerHour or 0, state.answerMinute or 0, state.hour or 0, state.minute or 0, tostring(state.code), state.carried or 0, state.placed or 0)
+			elseif cmd == "press" then
+				local h = handlers[arg]
+				if not h then
+					return "no handler " .. tostring(arg)
+				end
+				h(player)
+				return "ok"
+			elseif cmd == "painting" then
+				HouseService.liftPainting(arg, player)
+				return "ok"
+			elseif cmd == "door" then
+				HouseService.useDoor(doors[arg], player)
+				return "ok"
+			elseif cmd == "code" then
+				onRemote(player, "code", arg)
+				return "sent"
+			end
+			return "?"
+		end
+		bf.Parent = game:GetService("ServerStorage")
+	end
 	state = { stage = 0, loot = {}, keys = {}, carried = 0, placed = 0, hour = 12, minute = 0 }
 	S.State:SetAttribute("HouseStage", 0)
 	S.State:SetAttribute("HouseActive", false)

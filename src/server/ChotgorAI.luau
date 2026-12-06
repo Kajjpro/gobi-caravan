@@ -201,6 +201,10 @@ local function tick(dt)
 	if not active then
 		return
 	end
+	-- Studio test switch: ServerStorage:SetAttribute("NoMonsters", true)
+	if game:GetService("ServerStorage"):GetAttribute("NoMonsters") then
+		return
+	end
 	local C = Config.Chotgor
 	local now = os.clock()
 	local sources = lightSources()

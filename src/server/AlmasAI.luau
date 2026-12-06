@@ -160,6 +160,10 @@ local function isIsolated(p, active)
 	if not hrp then
 		return false
 	end
+	-- the merchant's house is locked from outside: the Almas can't get in
+	if S.HouseService.inside(hrp.Position) then
+		return false
+	end
 	local R = Config.Almas.IsolationRadius
 	if #active >= 2 then
 		for _, other in ipairs(active) do
@@ -318,6 +322,10 @@ end
 
 local function tick(dt)
 	if state == "Off" then
+		return
+	end
+	-- Studio test switch: ServerStorage:SetAttribute("NoMonsters", true)
+	if game:GetService("ServerStorage"):GetAttribute("NoMonsters") then
 		return
 	end
 	local A = Config.Almas
