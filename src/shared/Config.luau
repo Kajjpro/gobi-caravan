@@ -181,6 +181,9 @@ Config.Sounds = {
 	SlowSteps = "rbxassetid://9114496277",
 	ShelfSlide = "rbxassetid://9114154737",
 	Howl = "rbxassetid://9120052193",
+	Hammer = "rbxassetid://9114753510", -- Pro Sound Effects: hammer hits wood
+	Bow = "rbxassetid://9114156934", -- no bow-shot sound found; the whoosh, pitched in code, stands in
+	open = "rbxassetid://17582213219", -- panel-open tick (same asset as UIClick)
 }
 
 -- 3D models (AI-generated meshes). The server uses ServerStorage.Assets.<Name>

@@ -115,6 +115,7 @@ end
 ---------------------------------------------------------------- helpers
 
 local function stopMonsters()
+	S.MonsterService.clearAll()
 	S.WormAI.stop()
 	S.ChotgorAI.stop()
 	S.AlmasAI.stop()
@@ -202,6 +203,42 @@ local function partyInCamp(camp)
 		end
 	end
 	return false
+end
+
+---------------------------------------------------------------- journey ambushes (chapter 1)
+
+-- On the way to Camp One the pack that has been following the caravan strikes twice: small, fair
+-- fights well before the siege. Fractions are how far along the road the lead player has got.
+local AMBUSH_AT = { 0.34, 0.68 }
+local AMBUSH_SIZE = { 3, 4 }
+
+local function ambush(index, target, from)
+	local lead, best
+	for _, p in ipairs(S.PlayerService.alivePlayers()) do
+		local hrp = Util.hrp(p)
+		if hrp then
+			local d = Util.flatDist(hrp.Position, target.center)
+			if not best or d < best then
+				best, lead = d, hrp
+			end
+		end
+	end
+	if not lead then
+		return
+	end
+	local dir = Util.flat(target.center - lead.Position)
+	if dir.Magnitude < 1 then
+		return
+	end
+	dir = dir.Unit
+	local side = Vector3.new(-dir.Z, 0, dir.X)
+	local n = math.max(1, math.ceil(AMBUSH_SIZE[index] * S.MonsterService.countScale()))
+	notifyAll(index == 1 and "Something has been following the caravan. Weapons out." or "Eyes in the dunes ahead. Stay close to the camels.", "warn")
+	for i = 1, n do
+		local offset = (i - (n + 1) / 2) * 9
+		local pos = lead.Position + dir * (62 + (i % 2) * 8) + side * offset
+		S.MonsterService.spawn("Stalker", pos, { hunt = true })
+	end
 end
 
 ---------------------------------------------------------------- nights
@@ -387,6 +424,8 @@ runNight = function(night, isRetry)
 
 	local timeLeft = Config.NightLength
 	local reached = false
+	local ambushed = {}
+	local routeLength = Util.flatDist(S.MapBuilder.camps[fromCamp].center, target.center)
 	while my == token do
 		local dt = task.wait(0.25)
 		if my ~= token then
@@ -402,6 +441,24 @@ runNight = function(night, isRetry)
 		if #Players:GetPlayers() == 0 then
 			toLobby()
 			return
+		end
+
+		if night == 1 and not reached then
+			-- how far along the road is the front of the caravan?
+			local nearest = math.huge
+			for _, p in ipairs(S.PlayerService.alivePlayers()) do
+				local hrp = Util.hrp(p)
+				if hrp then
+					nearest = math.min(nearest, Util.flatDist(hrp.Position, target.center))
+				end
+			end
+			local progress = nearest < math.huge and (1 - nearest / routeLength) or 0
+			for i, at in ipairs(AMBUSH_AT) do
+				if not ambushed[i] and progress >= at then
+					ambushed[i] = true
+					ambush(i, target)
+				end
+			end
 		end
 
 		if not reached and partyInCamp(target) then
