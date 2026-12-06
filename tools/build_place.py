@@ -18,8 +18,8 @@ def ref():
     return "RBX%08X" % ref_counter[0]
 
 
-def item(cls, name, children="", source=None):
-    props = '<string name="Name">%s</string>' % escape(name)
+def item(cls, name, children="", source=None, extra=""):
+    props = '<string name="Name">%s</string>' % escape(name) + extra
     if source is not None:
         if "]]>" in source:
             sys.exit("']]>' кодод байна: " + name)
@@ -54,7 +54,8 @@ def main():
 
     body = ""
     body += item("Workspace", "Workspace")
-    body += item("Lighting", "Lighting")
+    # Future lighting: real shadows from lanterns, candles and lamps indoors
+    body += item("Lighting", "Lighting", extra='<token name="Technology">4</token>')
     body += item("ReplicatedStorage", "ReplicatedStorage", children=shared)
     body += item("ServerScriptService", "ServerScriptService", children=server)
     body += item("StarterPlayer", "StarterPlayer", children=item("StarterPlayerScripts", "StarterPlayerScripts", children=client))

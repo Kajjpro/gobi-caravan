@@ -11,6 +11,7 @@ local NAMES = {
 	"Ping", -- server -> client: navigator marker
 	"Jumpscare", -- server -> one client
 	"WormVision", -- server -> client: worm position (rare Vision prophecy)
+	"House", -- merchant's house: keypad, scares (both directions; the server validates everything)
 }
 
 local Remotes = {}

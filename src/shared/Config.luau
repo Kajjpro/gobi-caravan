@@ -173,6 +173,13 @@ Config.Sounds = {
 	UIHover = "rbxassetid://113085021060403",
 	Whoosh = "rbxassetid://9114156934",
 	NightSting = "rbxassetid://9113435763",
+	Creak = "rbxassetid://9125563505",
+	ClockChime = "rbxassetid://108664309636345",
+	DoorSlam = "rbxassetid://121982576409852",
+	Screech = "rbxassetid://120080200131565",
+	Thunder = "rbxassetid://91467741639547",
+	SlowSteps = "rbxassetid://9114496277",
+	ShelfSlide = "rbxassetid://9114154737",
 	Howl = "rbxassetid://9120052193",
 }
 

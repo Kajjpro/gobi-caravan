@@ -207,7 +207,8 @@ local function tick(dt)
 
 	if now >= nextSpawn then
 		trySpawn(sources)
-		nextSpawn = now + rng:NextNumber(C.SpawnMin, C.SpawnMax) * (night == 3 and 0.7 or 1)
+		local mirror = (night == 3 and S.State:GetAttribute("HasMirror")) and 1.8 or 1
+		nextSpawn = now + rng:NextNumber(C.SpawnMin, C.SpawnMax) * (night == 3 and 0.7 or 1) * mirror
 	end
 
 	for i = #spirits, 1, -1 do

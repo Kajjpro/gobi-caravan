@@ -434,7 +434,7 @@ local function tickPlayer(player, dt, night, mods)
 	end
 	local pos = hrp.Position
 	local gain = S.FireService.warmthGainAt(pos)
-	local drain = W.BaseDrain[math.clamp(S.State:GetAttribute("Night"), 1, 3)] * (mods.ColdMult or 1) * S.EventService.coldMult()
+	local drain = W.BaseDrain[math.clamp(S.State:GetAttribute("Night"), 1, 3)] * (mods.ColdMult or 1) * S.EventService.coldMult() * S.HouseService.shelterMult(hrp.Position)
 	if S.WindService.isGust() then
 		drain = drain * W.GustDrainMult
 	end

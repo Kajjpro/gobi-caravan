@@ -194,6 +194,36 @@ local function buildSteps()
 			target = site,
 			label = "GER SITE",
 		})
+		-- night 2: the merchant's house, three linked puzzles
+		if night == 2 and State:GetAttribute("HouseActive") then
+			local stage = State:GetAttribute("HouseStage") or 0
+			local mine = C.Util.hrp(player)
+			local insideHouse = mine and C.House and C.House.inside(mine.Position)
+			-- locked out while friends are trapped inside: keep the camp alive instead
+			local lockedOut = stage >= 1 and stage < 5 and not insideHouse
+			local houseSteps = {
+				{ "house0", "Enter the merchant's house", "The old trader's house east of camp. The shaman's mirror is hidden inside. You'll need it tomorrow night.", 0 },
+				{ "house1", "Set the grandfather clock", "Read the torn diary page in the foyer for the hour the house died. Turn the clock's hands (E: hour, R: minute).", 1 },
+				{ "house2", "Open the study", "Take the brass key the clock dropped, then open the locked door off the hallway.", 2 },
+				{ "house3", "Find the 4-digit code", "Look behind the four paintings in the study. The note in the living-room fireplace tells you their order. Enter it on the bookshelf lock.", 3 },
+				{ "house4", "Lay the 3 relics on the pedestal", "Take the relics from the altars in the hidden room and place them on the stone pedestal.", 4 },
+			}
+			for _, h in ipairs(houseSteps) do
+				local step = { id = h[1], text = h[2], how = h[3], done = stage > h[4], target = nil }
+				if h[4] == 4 then
+					step.detail = (State:GetAttribute("HouseRelics") or 0) .. " / 3"
+				end
+				if lockedOut and not step.done then
+					step.locked = true
+					step.how = "Your friends are locked inside. Keep the fire going until they get out."
+				end
+				if h[4] == 0 then
+					step.target = C.House and C.House.doorPosition()
+					step.label = "MERCHANT'S HOUSE"
+				end
+				table.insert(list, step)
+			end
+		end
 		-- 4. the haunted ruin: search the dark rooms
 		local total = State:GetAttribute("RuinTotal") or 0
 		if total > 0 then
@@ -370,6 +400,42 @@ local function buildTracker(gui)
 		UI.textShadow(l, 0.3)
 		refs.ruleLabels[i] = l
 	end
+
+	-- clues collected in the merchant's house
+	refs.clues = UI.make("Frame", {
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		LayoutOrder = 101,
+		Visible = false,
+		Parent = refs.list,
+	})
+	UI.make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder, Parent = refs.clues })
+	local ch = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 26),
+		Font = UI.FontLabel,
+		TextSize = 14,
+		TextYAlignment = Enum.TextYAlignment.Bottom,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = UI.Colors.Gold,
+		Text = "CLUES",
+		LayoutOrder = 0,
+		Parent = refs.clues,
+	})
+	UI.textShadow(ch, 0.3)
+	refs.clueText = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Font = UI.FontJournal,
+		TextSize = 14,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = UI.Colors.Paper,
+		Text = "",
+		LayoutOrder = 1,
+		Parent = refs.clues,
+	})
+	UI.textShadow(refs.clueText, 0.3)
 end
 
 local function ruleList()
@@ -472,6 +538,15 @@ local function renderTracker(list, phase, night)
 
 	local travelling = phase == "Travel"
 	refs.rules.Visible = travelling
+	local clues = C.State:GetAttribute("HouseClues") or ""
+	refs.clues.Visible = (not travelling) and night == 2 and clues ~= ""
+	if refs.clues.Visible then
+		local lines = {}
+		for line in string.gmatch(clues, "[^\n]+") do
+			table.insert(lines, "·  " .. line)
+		end
+		refs.clueText.Text = table.concat(lines, "\n")
+	end
 	if travelling then
 		local rl = ruleList()
 		for i, l in ipairs(refs.ruleLabels) do

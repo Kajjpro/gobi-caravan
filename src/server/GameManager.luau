@@ -96,6 +96,7 @@ local function stopMonsters()
 	S.ChotgorAI.stop()
 	S.AlmasAI.stop()
 	S.EventService.stop()
+	S.HouseService.release()
 	S.WindService.setActive(false)
 	S.NoiseService.clear()
 end
@@ -172,6 +173,10 @@ local function partyInCamp(camp)
 		if hrp and Util.flatDist(hrp.Position, camp.center) < camp.radius then
 			return true
 		end
+		-- the merchant's house counts as part of the second camp
+		if hrp and camp.index == 2 and S.HouseService.inside(hrp.Position) then
+			return true
+		end
 	end
 	return false
 end
@@ -192,6 +197,7 @@ local function toLobby()
 	S.ShagaiService.reset()
 	S.EventService.resetRun()
 	S.RuinService.stop()
+	S.HouseService.resetRun()
 	currentMods = {}
 	for _, p in ipairs(Players:GetPlayers()) do
 		p:SetAttribute("Roles", "")
@@ -311,6 +317,7 @@ runNight = function(night, isRetry)
 
 	spawnAll(fromCamp)
 	S.RuinService.begin(night)
+	S.HouseService.begin(night)
 	if not rolesStillCovered() then
 		assignRoles()
 	end
@@ -334,6 +341,11 @@ runNight = function(night, isRetry)
 	S.ChotgorAI.begin(night)
 	S.AlmasAI.begin(night, currentMods)
 	S.EventService.begin(night)
+	if night == 3 and S.State:GetAttribute("HasMirror") then
+		task.delay(6, function()
+			notifyAll("The shaman's mirror is with you. Fewer spirits will come tonight.", "good")
+		end)
+	end
 
 	local timeLeft = Config.NightLength
 	local reached = false
