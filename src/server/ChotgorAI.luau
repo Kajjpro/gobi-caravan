@@ -43,8 +43,43 @@ local function buildSpirit(at)
 		})
 		eye:SetAttribute("Offset", CFrame.new(side * 0.6, 0.4, -1.45))
 	end
+	-- cold ghost light and a pale wisp trail so it reads across the dunes
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(120, 170, 255)
+	glow.Brightness = 1.4
+	glow.Range = 20
+	glow.Parent = core
 	local att = Instance.new("Attachment")
 	att.Parent = core
+	local wisp = Instance.new("ParticleEmitter")
+	wisp.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	wisp.Color = ColorSequence.new(Color3.fromRGB(150, 190, 255))
+	wisp.LightEmission = 0.8
+	wisp.LightInfluence = 0
+	wisp.Rate = 14
+	wisp.Lifetime = NumberRange.new(1.4, 2.4)
+	wisp.Speed = NumberRange.new(0.5, 2)
+	wisp.SpreadAngle = Vector2.new(25, 25)
+	wisp.EmissionDirection = Enum.NormalId.Back
+	wisp.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.2), NumberSequenceKeypoint.new(1, 0.4) })
+	wisp.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) })
+	wisp.Parent = att
+	-- hanging tatters: a ragged cloak below the core
+	for i = 1, 4 do
+		local rag = Util.part({
+			Name = "Rag",
+			Size = Vector3.new(1.4 - i * 0.2, 2.2, 0.15),
+			Color = Color3.fromRGB(14, 14, 22),
+			Material = Enum.Material.Fabric,
+			Transparency = 0.35 + i * 0.1,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CFrame = CFrame.new(at),
+			Parent = m,
+		})
+		rag:SetAttribute("Index", i)
+	end
 	local smoke = Instance.new("ParticleEmitter")
 	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
 	smoke.Color = ColorSequence.new(Color3.fromRGB(5, 5, 10))
@@ -64,12 +99,20 @@ end
 
 local function moveModel(sp)
 	local core = sp.model.PrimaryPart
-	local look = sp.facing
-	local cf = CFrame.lookAt(sp.pos, sp.pos + look)
+	local t = os.clock()
+	-- drifting hover, a slow turn of the body, eyes that pulse
+	local hover = Vector3.new(0, math.sin(t * 1.7 + sp.pos.X) * 0.5, 0)
+	local cf = CFrame.lookAt(sp.pos + hover, sp.pos + hover + sp.facing) * CFrame.Angles(0, 0, math.sin(t * 0.9) * 0.12)
 	core.CFrame = cf
+	local pulse = 0.5 + 0.5 * math.sin(t * 5)
 	for _, child in ipairs(sp.model:GetChildren()) do
 		if child.Name == "Eye" then
 			child.CFrame = cf * child:GetAttribute("Offset")
+			child.Size = Vector3.new(0.4, 0.4, 0.4) * (0.8 + pulse * 0.5)
+		elseif child.Name == "Rag" then
+			local i = child:GetAttribute("Index")
+			local swing = math.sin(t * 2.4 + i * 1.3) * 0.35
+			child.CFrame = cf * CFrame.new((i - 2.5) * 0.7, -2.2, 0.4 + i * 0.1) * CFrame.Angles(swing, 0, swing * 0.5)
 		end
 	end
 end

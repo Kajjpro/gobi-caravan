@@ -468,6 +468,79 @@ local function buildMonastery(center, parent)
 	glow.Range = 16
 	glow.Brightness = 1
 	glow.Parent = altar
+
+	---- the details that make it read as a monastery from far away
+	local red = Color3.fromRGB(170, 40, 35)
+	local gold = Color3.fromRGB(235, 185, 70)
+	local function add(props)
+		props.Parent = m
+		return Util.part(props)
+	end
+	-- gold roof ornaments on the temple
+	add({ Name = "RoofGold", Position = center + Vector3.new(0, 17.2, 18), Size = Vector3.new(4, 2, 4), Color = gold, Material = Enum.Material.Metal })
+	add({ Name = "Spire", Shape = Enum.PartType.Ball, Position = center + Vector3.new(0, 19, 18), Size = Vector3.new(2.6, 2.6, 2.6), Color = gold, Material = Enum.Material.Metal })
+	add({ Name = "SpireTip", Position = center + Vector3.new(0, 21, 18), Size = Vector3.new(0.5, 3, 0.5), Color = gold, Material = Enum.Material.Metal })
+	for side = -1, 1, 2 do
+		add({ Name = "RoofEnd", Position = center + Vector3.new(side * 13, 14.8, 18), Size = Vector3.new(1.2, 1.2, 1.2), Color = gold, Material = Enum.Material.Metal })
+	end
+	-- temple door, steps and red columns
+	add({ Name = "TempleDoor", Position = center + Vector3.new(0, 4, 10.9), Size = Vector3.new(6, 8, 0.6), Color = Color3.fromRGB(110, 25, 22), Material = Enum.Material.Wood })
+	for i = 1, 3 do
+		add({ Name = "Step", Position = center + Vector3.new(0, 0.5 * i - 0.2, 9.8 - i * 0.2 - (3 - i) * 0.0), Size = Vector3.new(10 - i, 1, 1.6), Color = Color3.fromRGB(205, 200, 190), Material = Enum.Material.Cobblestone })
+	end
+	for _, x in ipairs({ -8, -4, 4, 8 }) do
+		add({ Name = "Column", Shape = Enum.PartType.Cylinder, CFrame = CFrame.new(center + Vector3.new(x, 5, 10.2)) * CFrame.Angles(0, 0, math.pi / 2), Size = Vector3.new(10, 1.2, 1.2), Color = red, Material = Enum.Material.Wood })
+	end
+	-- gate pillars with gold caps
+	for side = -1, 1, 2 do
+		add({ Name = "GatePillar", Position = center + Vector3.new(side * 8.2, 6, -36), Size = Vector3.new(2.4, 12, 2.6), Color = red, Material = Enum.Material.Wood })
+		add({ Name = "GateCap", Shape = Enum.PartType.Ball, Position = center + Vector3.new(side * 8.2, 13.2, -36), Size = Vector3.new(2.2, 2.2, 2.2), Color = gold, Material = Enum.Material.Metal })
+	end
+	-- corner stupas
+	for _, c in ipairs({ { -36, -36 }, { 36, -36 }, { -36, 36 }, { 36, 36 } }) do
+		local base = center + Vector3.new(c[1], 0, c[2])
+		add({ Name = "StupaBase", Position = base + Vector3.new(0, 1.5, 0), Size = Vector3.new(6, 3, 6), Color = white, Material = Enum.Material.Plaster })
+		add({ Name = "StupaDome", Shape = Enum.PartType.Ball, Position = base + Vector3.new(0, 5.5, 0), Size = Vector3.new(5.2, 5.2, 5.2), Color = white, Material = Enum.Material.Plaster })
+		add({ Name = "StupaTop", Shape = Enum.PartType.Cylinder, CFrame = CFrame.new(base + Vector3.new(0, 9.2, 0)) * CFrame.Angles(0, 0, math.pi / 2), Size = Vector3.new(4, 1.2, 1.2), Color = gold, Material = Enum.Material.Metal })
+	end
+	-- stone path from the gate to the temple, flanked by lanterns
+	for z = -32, 6, 4 do
+		add({ Name = "Path", Position = center + Vector3.new(0, 0.12, z), Size = Vector3.new(5, 0.3, 3.4), Color = Color3.fromRGB(176, 170, 160), Material = Enum.Material.Cobblestone })
+	end
+	for i, z in ipairs({ -26, -14, -2 }) do
+		for side = -1, 1, 2 do
+			local post = add({ Name = "LanternPost", Position = center + Vector3.new(side * 5, 2.4, z), Size = Vector3.new(0.4, 4.8, 0.4), Color = Color3.fromRGB(60, 40, 30), Material = Enum.Material.Wood })
+			local lamp = add({ Name = "Lantern", Shape = Enum.PartType.Ball, Position = center + Vector3.new(side * 5, 5.2, z), Size = Vector3.new(1.4, 1.4, 1.4), Color = Color3.fromRGB(255, 190, 90), Material = Enum.Material.Neon, CanCollide = false })
+			local pl = Instance.new("PointLight")
+			pl.Color = Color3.fromRGB(255, 190, 110)
+			pl.Range = 14
+			pl.Brightness = 1.2
+			pl.Parent = lamp
+		end
+	end
+	-- prayer flags: five colours strung between poles
+	local flagColors = {
+		Color3.fromRGB(60, 110, 200), Color3.fromRGB(240, 240, 240), Color3.fromRGB(200, 50, 45),
+		Color3.fromRGB(60, 150, 80), Color3.fromRGB(235, 200, 60),
+	}
+	for _, row in ipairs({ { -20, -10, 12 }, { 20, -10, 12 } }) do
+		local x = row[1]
+		for _, z in ipairs({ row[2], row[3] }) do
+			add({ Name = "FlagPole", Position = center + Vector3.new(x, 5, z), Size = Vector3.new(0.5, 10, 0.5), Color = Color3.fromRGB(90, 62, 40), Material = Enum.Material.Wood })
+		end
+		for k = 1, 10 do
+			local z = row[2] + (row[3] - row[2]) * (k - 0.5) / 10
+			local sag = math.sin((k - 0.5) / 10 * math.pi) * 2.2
+			add({
+				Name = "Flag",
+				Position = center + Vector3.new(x, 9 - sag, z),
+				Size = Vector3.new(0.12, 1.6, 1.5),
+				Color = flagColors[(k - 1) % 5 + 1],
+				Material = Enum.Material.Fabric,
+				CanCollide = false,
+			})
+		end
+	end
 	m.Parent = parent
 	return m
 end

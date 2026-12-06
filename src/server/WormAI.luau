@@ -1,6 +1,7 @@
 -- Death Worm: moves under the sand and hunts by sound. Cannot surface through rock.
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
+local Debris = game:GetService("Debris")
 
 local WormAI = {}
 
@@ -17,6 +18,7 @@ local lockPos
 local stateUntil = 0
 local marker
 local mods = {}
+local W -- worm numbers for the current night (base config plus per-night overrides)
 
 local function setState(s)
 	state = s
@@ -126,7 +128,6 @@ local function sourceOnRock(src)
 end
 
 local function listen()
-	local W = Config.Worm
 	local best, bestScore = nil, 0
 	for _, src in ipairs(S.NoiseService.getSources()) do
 		if not sourceOnRock(src) then
@@ -243,16 +244,59 @@ local function emergeVisual(at)
 	chunks:Emit(40)
 	Util.playSound(Config.Sounds.WormEmerge, burst, 1)
 
-	local up = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	for _, p in ipairs(parts) do
-		TweenService:Create(p, up, { CFrame = p.CFrame + Vector3.new(0, 30, 0) }):Play()
+	-- shockwave ring racing outward over the sand
+	local ring = Util.part({
+		Name = "Shockwave",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.4, 6, 6),
+		CFrame = CFrame.new(at + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = Color3.fromRGB(200, 165, 115),
+		Material = Enum.Material.Sand,
+		Transparency = 0.3,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		Parent = Workspace,
+	})
+	TweenService:Create(ring, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.4, 70, 70),
+		Transparency = 1,
+	}):Play()
+	Debris:AddItem(ring, 1.2)
+
+	-- the body whips up from the base to the head in a wave, not all at once
+	local n = #parts
+	for i, p in ipairs(parts) do
+		local delay = (i - 1) * 0.045
+		task.delay(delay, function()
+			if p.Parent then
+				TweenService:Create(p, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+					CFrame = p.CFrame + Vector3.new(0, 30, 0),
+				}):Play()
+			end
+		end)
 	end
-	task.delay(1.4, function()
-		local down = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		for _, p in ipairs(parts) do
-			TweenService:Create(p, down, { CFrame = p.CFrame - Vector3.new(0, 34, 0) }):Play()
+	-- the head snaps down toward its prey at the top of the rise
+	if head then
+		task.delay(0.85, function()
+			if head.Parent then
+				TweenService:Create(head, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+					CFrame = head.CFrame * CFrame.Angles(math.rad(-50), 0, 0) + Vector3.new(0, -2, 0),
+				}):Play()
+			end
+		end)
+	end
+	task.delay(1.5, function()
+		for i, p in ipairs(parts) do
+			task.delay((n - i) * 0.035, function()
+				if p.Parent then
+					TweenService:Create(p, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+						CFrame = p.CFrame - Vector3.new(0, 40, 0),
+					}):Play()
+				end
+			end)
 		end
-		task.wait(0.7)
+		task.wait(1.1)
 		folder:Destroy()
 		task.wait(2)
 		burst:Destroy()
@@ -261,7 +305,7 @@ end
 
 local function emerge(at)
 	emergeVisual(at)
-	local R = Config.Worm.KillRadius
+	local R = W.KillRadius
 	for _, p in ipairs(S.PlayerService.alivePlayers()) do
 		local hrp = Util.hrp(p)
 		if hrp and Util.flatDist(hrp.Position, at) < R and not p:GetAttribute("OnRock") and not Util.isSafeAt(hrp.Position) then
@@ -293,13 +337,22 @@ local function tick(dt)
 	if state == "Off" then
 		return
 	end
-	local W = Config.Worm
 	local now = os.clock()
 
 	if state == "Telegraph" then
 		-- ground is shaking: players can still escape
 		pos = pos:Lerp(lockPos, math.min(1, dt * 4))
 		placeMarker()
+		-- the mound swells and churns as the strike gets closer
+		if marker and marker.Parent then
+			local t = 1 - math.clamp((stateUntil - now) / W.TelegraphTime, 0, 1)
+			local s = 10 + t * 8 + math.sin(now * 28) * 0.8
+			marker.Size = Vector3.new(0.6 + t * 1.4, s, s)
+			local dust = marker:FindFirstChild("Attachment") and marker.Attachment:FindFirstChild("Dust")
+			if dust then
+				dust.Rate = 12 + t * 90
+			end
+		end
 		if now >= stateUntil then
 			emerge(lockPos)
 			setState("Cooldown")
@@ -318,6 +371,13 @@ local function tick(dt)
 			target = nil
 			pickWanderGoal()
 			setState("Wander")
+		end
+		if marker then
+			marker.Size = Vector3.new(0.6, 10, 10)
+			local dust = marker:FindFirstChild("Attachment") and marker.Attachment:FindFirstChild("Dust")
+			if dust then
+				dust.Rate = 12
+			end
 		end
 		placeMarker()
 		return
@@ -373,9 +433,16 @@ end
 
 function WormAI.begin(night, modifiers)
 	mods = modifiers or {}
+	W = {}
+	for k, v in pairs(Config.Worm) do
+		W[k] = v
+	end
+	for k, v in pairs(Config.WormByNight[night] or {}) do
+		W[k] = v
+	end
 	local c = partyCenter() or S.MapBuilder.camps[math.max(night - 1, 0)].center
 	-- start ahead of the party, on the route
-	local start = clampToMap(c + Vector3.new(rng:NextNumber(-60, 60), 0, Config.Worm.StartDistance))
+	local start = clampToMap(c + Vector3.new(rng:NextNumber(-60, 60), 0, W.StartDistance))
 	pos = Util.ground(start)
 	target = nil
 	pickWanderGoal()
@@ -407,6 +474,7 @@ function WormAI.init(services)
 	S = services
 	Config = S.Config
 	Util = S.Util
+	W = Config.Worm
 	marker = makeMarker()
 end
 

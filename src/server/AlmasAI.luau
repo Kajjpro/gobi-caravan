@@ -79,12 +79,28 @@ local function buildModel()
 	return m, mesh.Size.Y / 2
 end
 
+local lastPlacePos, lastPlaceTime, strideT = nil, 0, 0
+local leanSmooth = 0
+
 local function placeModel()
 	if model and model.Parent then
+		local now = os.clock()
+		local dt = math.clamp(now - lastPlaceTime, 0.001, 0.2)
+		local speed = 0
+		if lastPlacePos then
+			speed = Util.flatDist(pos, lastPlacePos) / dt
+		end
+		lastPlacePos, lastPlaceTime = pos, now
+		-- lean into a run, lurch with each heavy stride, otherwise a slow menacing sway
+		local run = math.clamp(speed / 14, 0, 1.3)
+		leanSmooth = leanSmooth + (run - leanSmooth) * math.min(1, dt * 6)
+		strideT = strideT + speed * dt * 0.45
+		local bob = math.abs(math.sin(strideT)) * 0.5 * leanSmooth
+		local lean = -0.28 * leanSmooth + math.sin(now * 1.3) * 0.02
+		local roll = math.sin(strideT) * 0.07 * leanSmooth + math.sin(now * 2.2) * 0.04 * (1 - leanSmooth)
+		local twitch = (math.sin(now * 17) > 0.97) and 0.06 or 0
 		local cf = CFrame.lookAt(pos, pos + facing)
-		-- slow menacing sway
-		local sway = math.sin(os.clock() * 2.2) * 0.04
-		model:PivotTo(cf * CFrame.new(0, modelLift, 0) * CFrame.Angles(0, 0, sway))
+		model:PivotTo(cf * CFrame.new(0, modelLift + bob, 0) * CFrame.Angles(lean + twitch, 0, roll))
 	end
 end
 

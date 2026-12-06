@@ -21,7 +21,7 @@ Config.CarrySpeed = 8
 -- Warmth
 Config.Warmth = {
 	Max = 100,
-	BaseDrain = { 1.0, 1.25, 1.5 }, -- warmth lost per second, per night
+	BaseDrain = { 0.8, 1.1, 1.5 }, -- warmth lost per second, per night
 	FireRadius = 18,
 	FireGain = 6,
 	StoveRadius = 7.5,
@@ -36,9 +36,9 @@ Config.Warmth = {
 	GustDrainMult = 1.5,
 	ChotgorDrain = 2.0, -- extra loss near a Chotgor spirit
 	ChotgorDrainRadius = 25,
-	DownedTime = 45,
+	DownedTime = 60,
 	ReviveTime = 3,
-	ReviveWarmth = 30,
+	ReviveWarmth = 40,
 }
 
 -- Noise (0-100)
@@ -50,7 +50,7 @@ Config.Noise = {
 	Build = 50,
 	Drum = 100,
 	VoiceMax = 80,
-	Camel = 30,
+	Camel = 20,
 	GustMult = 0.25,
 	VoiceThreshold = 0.015, -- mic RmsLevel below this counts as silent
 	VoiceFull = 0.25, -- mic level that produces VoiceMax noise
@@ -77,6 +77,13 @@ Config.Worm = {
 	Cooldown = 6,
 	MemoryTime = 4,
 	StartDistance = 110,
+}
+
+-- Night 1 teaches the rules: a slower, shorter-eared worm that gives you time
+-- to react. Night 2 is in between. Night 3 uses the base numbers above.
+Config.WormByNight = {
+	[1] = { Speed = 13, WanderSpeed = 5, HearRange = 90, TelegraphTime = 2.0, Cooldown = 10, StartDistance = 140 },
+	[2] = { Speed = 16, WanderSpeed = 6, HearRange = 115, TelegraphTime = 1.6, Cooldown = 8, StartDistance = 120 },
 }
 
 -- Chotgor spirit

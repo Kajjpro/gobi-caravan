@@ -21,7 +21,7 @@ Config.CarrySpeed = 8
 -- Warmth
 Config.Warmth = {
 	Max = 100,
-	BaseDrain = { 1.0, 1.25, 1.5 }, -- warmth lost per second, per night
+	BaseDrain = { 0.8, 1.1, 1.5 }, -- warmth lost per second, per night
 	FireRadius = 18,
 	FireGain = 6,
 	StoveRadius = 7.5,
@@ -36,9 +36,9 @@ Config.Warmth = {
 	GustDrainMult = 1.5,
 	ChotgorDrain = 2.0, -- extra loss near a Chotgor spirit
 	ChotgorDrainRadius = 25,
-	DownedTime = 45,
+	DownedTime = 60,
 	ReviveTime = 3,
-	ReviveWarmth = 30,
+	ReviveWarmth = 40,
 }
 
 -- Noise (0-100)
@@ -50,7 +50,7 @@ Config.Noise = {
 	Build = 50,
 	Drum = 100,
 	VoiceMax = 80,
-	Camel = 30,
+	Camel = 20,
 	GustMult = 0.25,
 	VoiceThreshold = 0.015, -- mic RmsLevel below this counts as silent
 	VoiceFull = 0.25, -- mic level that produces VoiceMax noise
@@ -77,6 +77,13 @@ Config.Worm = {
 	Cooldown = 6,
 	MemoryTime = 4,
 	StartDistance = 110,
+}
+
+-- Night 1 teaches the rules: a slower, shorter-eared worm that gives you time
+-- to react. Night 2 is in between. Night 3 uses the base numbers above.
+Config.WormByNight = {
+	[1] = { Speed = 13, WanderSpeed = 5, HearRange = 90, TelegraphTime = 2.0, Cooldown = 10, StartDistance = 140 },
+	[2] = { Speed = 16, WanderSpeed = 6, HearRange = 115, TelegraphTime = 1.6, Cooldown = 8, StartDistance = 120 },
 }
 
 -- Chotgor spirit
@@ -625,12 +632,28 @@ local function buildModel()
 	return m, mesh.Size.Y / 2
 end
 
+local lastPlacePos, lastPlaceTime, strideT = nil, 0, 0
+local leanSmooth = 0
+
 local function placeModel()
 	if model and model.Parent then
+		local now = os.clock()
+		local dt = math.clamp(now - lastPlaceTime, 0.001, 0.2)
+		local speed = 0
+		if lastPlacePos then
+			speed = Util.flatDist(pos, lastPlacePos) / dt
+		end
+		lastPlacePos, lastPlaceTime = pos, now
+		-- lean into a run, lurch with each heavy stride, otherwise a slow menacing sway
+		local run = math.clamp(speed / 14, 0, 1.3)
+		leanSmooth = leanSmooth + (run - leanSmooth) * math.min(1, dt * 6)
+		strideT = strideT + speed * dt * 0.45
+		local bob = math.abs(math.sin(strideT)) * 0.5 * leanSmooth
+		local lean = -0.28 * leanSmooth + math.sin(now * 1.3) * 0.02
+		local roll = math.sin(strideT) * 0.07 * leanSmooth + math.sin(now * 2.2) * 0.04 * (1 - leanSmooth)
+		local twitch = (math.sin(now * 17) > 0.97) and 0.06 or 0
 		local cf = CFrame.lookAt(pos, pos + facing)
-		-- slow menacing sway
-		local sway = math.sin(os.clock() * 2.2) * 0.04
-		model:PivotTo(cf * CFrame.new(0, modelLift, 0) * CFrame.Angles(0, 0, sway))
+		model:PivotTo(cf * CFrame.new(0, modelLift + bob, 0) * CFrame.Angles(lean + twitch, 0, roll))
 	end
 end
 
@@ -1180,17 +1203,33 @@ local function buildCamelModel()
 	return m, mesh.Size.Y / 2
 end
 
-local function setPose(camel)
-	local kneel = camel.kneeling and -camel.lift * 0.42 or 0
-	local bob, roll = 0, 0
-	if camel.speed > 1 and not camel.kneeling then
-		local t = os.clock() * 7 + camel.index
-		bob = math.abs(math.sin(t)) * 0.18
-		roll = math.sin(t) * 0.03
+-- Procedural gait: a camel paces (both legs on one side), so the body rolls
+-- side to side while it bobs and the neck end nods. Phase follows distance
+-- walked, so the stride matches the ground speed instead of the clock.
+local function setPose(camel, dt)
+	dt = dt or 0.05
+	local target = camel.kneeling and 1 or 0
+	camel.kneelAmt = (camel.kneelAmt or 0) + (target - (camel.kneelAmt or 0)) * math.min(1, dt * 4)
+	local kneel = -camel.lift * 0.42 * camel.kneelAmt
+
+	local moving = camel.speed > 1 and not camel.kneeling
+	camel.gait = (camel.gait or 0) + ((moving and 1 or 0) - (camel.gait or 0)) * math.min(1, dt * 6)
+	camel.phase = (camel.phase or camel.index) + camel.speed * dt * 0.62
+
+	local g = camel.gait
+	local bob = math.abs(math.sin(camel.phase)) * 0.28 * g
+	local roll = math.sin(camel.phase) * 0.055 * g
+	local pitch = math.sin(camel.phase * 2 + 1.2) * 0.035 * g
+	local yaw = math.sin(camel.phase) * 0.025 * g
+	-- idle breathing so a standing camel never looks frozen
+	local breathe = math.sin(os.clock() * 1.6 + camel.index * 2) * 0.05 * (1 - g) * (1 - camel.kneelAmt)
+
+	local cf = CFrame.lookAt(camel.position, camel.position + camel.facing)
+	camel.model:PivotTo(cf * CFrame.new(0, camel.lift + kneel + bob + breathe, 0) * CFrame.Angles(pitch, yaw, roll))
+
+	if camel.dust then
+		camel.dust.Rate = (moving and not Util.isSafeAt(camel.position)) and 14 or 0
 	end
-	local look = camel.facing
-	local cf = CFrame.lookAt(camel.position, camel.position + look)
-	camel.model:PivotTo(cf * CFrame.new(0, camel.lift + kneel + bob, 0) * CFrame.Angles(0, 0, roll))
 end
 
 function CamelService.clear()
@@ -1221,6 +1260,22 @@ function CamelService.spawn(campIndex, loads)
 			speed = 0,
 		}
 		camel.model.Parent = folder
+		-- sand kicked up by the feet
+		local body = camel.model.PrimaryPart
+		local att = Instance.new("Attachment")
+		att.Position = Vector3.new(0, -lift + 0.4, 0)
+		att.Parent = body
+		local dust = Instance.new("ParticleEmitter")
+		dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		dust.Color = ColorSequence.new(Color3.fromRGB(170, 140, 100))
+		dust.Rate = 0
+		dust.Lifetime = NumberRange.new(0.6, 1.2)
+		dust.Speed = NumberRange.new(1, 3)
+		dust.SpreadAngle = Vector2.new(50, 50)
+		dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 2.6) })
+		dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+		dust.Parent = att
+		camel.dust = dust
 		setPose(camel)
 		table.insert(camels, camel)
 	end
@@ -1385,9 +1440,12 @@ local function tick(dt)
 					local turned = camel.facing:Lerp(dir, math.min(1, dt * 6))
 					camel.facing = turned.Magnitude > 0.01 and turned.Unit or dir
 					camel.speed = step / dt
-					setPose(camel)
+					setPose(camel, dt)
 				end
 			end
+		end
+		if camel.speed == 0 then
+			setPose(camel, dt)
 		end
 	end
 end
@@ -1457,8 +1515,43 @@ local function buildSpirit(at)
 		})
 		eye:SetAttribute("Offset", CFrame.new(side * 0.6, 0.4, -1.45))
 	end
+	-- cold ghost light and a pale wisp trail so it reads across the dunes
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(120, 170, 255)
+	glow.Brightness = 1.4
+	glow.Range = 20
+	glow.Parent = core
 	local att = Instance.new("Attachment")
 	att.Parent = core
+	local wisp = Instance.new("ParticleEmitter")
+	wisp.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	wisp.Color = ColorSequence.new(Color3.fromRGB(150, 190, 255))
+	wisp.LightEmission = 0.8
+	wisp.LightInfluence = 0
+	wisp.Rate = 14
+	wisp.Lifetime = NumberRange.new(1.4, 2.4)
+	wisp.Speed = NumberRange.new(0.5, 2)
+	wisp.SpreadAngle = Vector2.new(25, 25)
+	wisp.EmissionDirection = Enum.NormalId.Back
+	wisp.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.2), NumberSequenceKeypoint.new(1, 0.4) })
+	wisp.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) })
+	wisp.Parent = att
+	-- hanging tatters: a ragged cloak below the core
+	for i = 1, 4 do
+		local rag = Util.part({
+			Name = "Rag",
+			Size = Vector3.new(1.4 - i * 0.2, 2.2, 0.15),
+			Color = Color3.fromRGB(14, 14, 22),
+			Material = Enum.Material.Fabric,
+			Transparency = 0.35 + i * 0.1,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CFrame = CFrame.new(at),
+			Parent = m,
+		})
+		rag:SetAttribute("Index", i)
+	end
 	local smoke = Instance.new("ParticleEmitter")
 	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
 	smoke.Color = ColorSequence.new(Color3.fromRGB(5, 5, 10))
@@ -1478,12 +1571,20 @@ end
 
 local function moveModel(sp)
 	local core = sp.model.PrimaryPart
-	local look = sp.facing
-	local cf = CFrame.lookAt(sp.pos, sp.pos + look)
+	local t = os.clock()
+	-- drifting hover, a slow turn of the body, eyes that pulse
+	local hover = Vector3.new(0, math.sin(t * 1.7 + sp.pos.X) * 0.5, 0)
+	local cf = CFrame.lookAt(sp.pos + hover, sp.pos + hover + sp.facing) * CFrame.Angles(0, 0, math.sin(t * 0.9) * 0.12)
 	core.CFrame = cf
+	local pulse = 0.5 + 0.5 * math.sin(t * 5)
 	for _, child in ipairs(sp.model:GetChildren()) do
 		if child.Name == "Eye" then
 			child.CFrame = cf * child:GetAttribute("Offset")
+			child.Size = Vector3.new(0.4, 0.4, 0.4) * (0.8 + pulse * 0.5)
+		elseif child.Name == "Rag" then
+			local i = child:GetAttribute("Index")
+			local swing = math.sin(t * 2.4 + i * 1.3) * 0.35
+			child.CFrame = cf * CFrame.new((i - 2.5) * 0.7, -2.2, 0.4 + i * 0.1) * CFrame.Angles(swing, 0, swing * 0.5)
 		end
 	end
 end
@@ -2339,9 +2440,9 @@ end
 
 -- Moonlit nights: readable at first, darker and foggier each night
 local NIGHT_LOOK = {
-	{ ambient = Color3.fromRGB(105, 112, 145), outdoor = Color3.fromRGB(128, 136, 172), fog = 380, density = 0.26, bright = 2.2, exposure = 0.5 },
-	{ ambient = Color3.fromRGB(86, 90, 122), outdoor = Color3.fromRGB(104, 110, 144), fog = 300, density = 0.31, bright = 1.8, exposure = 0.3 },
-	{ ambient = Color3.fromRGB(70, 66, 96), outdoor = Color3.fromRGB(84, 80, 112), fog = 230, density = 0.36, bright = 1.5, exposure = 0.15 },
+	{ ambient = Color3.fromRGB(116, 124, 160), outdoor = Color3.fromRGB(140, 150, 188), fog = 420, density = 0.24, bright = 2.5, exposure = 0.65 },
+	{ ambient = Color3.fromRGB(96, 100, 134), outdoor = Color3.fromRGB(116, 122, 158), fog = 340, density = 0.29, bright = 2.1, exposure = 0.45 },
+	{ ambient = Color3.fromRGB(80, 76, 108), outdoor = Color3.fromRGB(96, 92, 126), fog = 270, density = 0.34, bright = 1.8, exposure = 0.3 },
 }
 
 local function lightingNight(time, night)
@@ -3197,6 +3298,79 @@ local function buildMonastery(center, parent)
 	glow.Range = 16
 	glow.Brightness = 1
 	glow.Parent = altar
+
+	---- the details that make it read as a monastery from far away
+	local red = Color3.fromRGB(170, 40, 35)
+	local gold = Color3.fromRGB(235, 185, 70)
+	local function add(props)
+		props.Parent = m
+		return Util.part(props)
+	end
+	-- gold roof ornaments on the temple
+	add({ Name = "RoofGold", Position = center + Vector3.new(0, 17.2, 18), Size = Vector3.new(4, 2, 4), Color = gold, Material = Enum.Material.Metal })
+	add({ Name = "Spire", Shape = Enum.PartType.Ball, Position = center + Vector3.new(0, 19, 18), Size = Vector3.new(2.6, 2.6, 2.6), Color = gold, Material = Enum.Material.Metal })
+	add({ Name = "SpireTip", Position = center + Vector3.new(0, 21, 18), Size = Vector3.new(0.5, 3, 0.5), Color = gold, Material = Enum.Material.Metal })
+	for side = -1, 1, 2 do
+		add({ Name = "RoofEnd", Position = center + Vector3.new(side * 13, 14.8, 18), Size = Vector3.new(1.2, 1.2, 1.2), Color = gold, Material = Enum.Material.Metal })
+	end
+	-- temple door, steps and red columns
+	add({ Name = "TempleDoor", Position = center + Vector3.new(0, 4, 10.9), Size = Vector3.new(6, 8, 0.6), Color = Color3.fromRGB(110, 25, 22), Material = Enum.Material.Wood })
+	for i = 1, 3 do
+		add({ Name = "Step", Position = center + Vector3.new(0, 0.5 * i - 0.2, 9.8 - i * 0.2 - (3 - i) * 0.0), Size = Vector3.new(10 - i, 1, 1.6), Color = Color3.fromRGB(205, 200, 190), Material = Enum.Material.Cobblestone })
+	end
+	for _, x in ipairs({ -8, -4, 4, 8 }) do
+		add({ Name = "Column", Shape = Enum.PartType.Cylinder, CFrame = CFrame.new(center + Vector3.new(x, 5, 10.2)) * CFrame.Angles(0, 0, math.pi / 2), Size = Vector3.new(10, 1.2, 1.2), Color = red, Material = Enum.Material.Wood })
+	end
+	-- gate pillars with gold caps
+	for side = -1, 1, 2 do
+		add({ Name = "GatePillar", Position = center + Vector3.new(side * 8.2, 6, -36), Size = Vector3.new(2.4, 12, 2.6), Color = red, Material = Enum.Material.Wood })
+		add({ Name = "GateCap", Shape = Enum.PartType.Ball, Position = center + Vector3.new(side * 8.2, 13.2, -36), Size = Vector3.new(2.2, 2.2, 2.2), Color = gold, Material = Enum.Material.Metal })
+	end
+	-- corner stupas
+	for _, c in ipairs({ { -36, -36 }, { 36, -36 }, { -36, 36 }, { 36, 36 } }) do
+		local base = center + Vector3.new(c[1], 0, c[2])
+		add({ Name = "StupaBase", Position = base + Vector3.new(0, 1.5, 0), Size = Vector3.new(6, 3, 6), Color = white, Material = Enum.Material.Plaster })
+		add({ Name = "StupaDome", Shape = Enum.PartType.Ball, Position = base + Vector3.new(0, 5.5, 0), Size = Vector3.new(5.2, 5.2, 5.2), Color = white, Material = Enum.Material.Plaster })
+		add({ Name = "StupaTop", Shape = Enum.PartType.Cylinder, CFrame = CFrame.new(base + Vector3.new(0, 9.2, 0)) * CFrame.Angles(0, 0, math.pi / 2), Size = Vector3.new(4, 1.2, 1.2), Color = gold, Material = Enum.Material.Metal })
+	end
+	-- stone path from the gate to the temple, flanked by lanterns
+	for z = -32, 6, 4 do
+		add({ Name = "Path", Position = center + Vector3.new(0, 0.12, z), Size = Vector3.new(5, 0.3, 3.4), Color = Color3.fromRGB(176, 170, 160), Material = Enum.Material.Cobblestone })
+	end
+	for i, z in ipairs({ -26, -14, -2 }) do
+		for side = -1, 1, 2 do
+			local post = add({ Name = "LanternPost", Position = center + Vector3.new(side * 5, 2.4, z), Size = Vector3.new(0.4, 4.8, 0.4), Color = Color3.fromRGB(60, 40, 30), Material = Enum.Material.Wood })
+			local lamp = add({ Name = "Lantern", Shape = Enum.PartType.Ball, Position = center + Vector3.new(side * 5, 5.2, z), Size = Vector3.new(1.4, 1.4, 1.4), Color = Color3.fromRGB(255, 190, 90), Material = Enum.Material.Neon, CanCollide = false })
+			local pl = Instance.new("PointLight")
+			pl.Color = Color3.fromRGB(255, 190, 110)
+			pl.Range = 14
+			pl.Brightness = 1.2
+			pl.Parent = lamp
+		end
+	end
+	-- prayer flags: five colours strung between poles
+	local flagColors = {
+		Color3.fromRGB(60, 110, 200), Color3.fromRGB(240, 240, 240), Color3.fromRGB(200, 50, 45),
+		Color3.fromRGB(60, 150, 80), Color3.fromRGB(235, 200, 60),
+	}
+	for _, row in ipairs({ { -20, -10, 12 }, { 20, -10, 12 } }) do
+		local x = row[1]
+		for _, z in ipairs({ row[2], row[3] }) do
+			add({ Name = "FlagPole", Position = center + Vector3.new(x, 5, z), Size = Vector3.new(0.5, 10, 0.5), Color = Color3.fromRGB(90, 62, 40), Material = Enum.Material.Wood })
+		end
+		for k = 1, 10 do
+			local z = row[2] + (row[3] - row[2]) * (k - 0.5) / 10
+			local sag = math.sin((k - 0.5) / 10 * math.pi) * 2.2
+			add({
+				Name = "Flag",
+				Position = center + Vector3.new(x, 9 - sag, z),
+				Size = Vector3.new(0.12, 1.6, 1.5),
+				Color = flagColors[(k - 1) % 5 + 1],
+				Material = Enum.Material.Fabric,
+				CanCollide = false,
+			})
+		end
+	end
 	m.Parent = parent
 	return m
 end
@@ -4100,6 +4274,7 @@ return WindService
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000013"><Properties><string name="Name">WormAI</string><ProtectedString name="Source"><![CDATA[-- Death Worm: moves under the sand and hunts by sound. Cannot surface through rock.
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
+local Debris = game:GetService("Debris")
 
 local WormAI = {}
 
@@ -4116,6 +4291,7 @@ local lockPos
 local stateUntil = 0
 local marker
 local mods = {}
+local W -- worm numbers for the current night (base config plus per-night overrides)
 
 local function setState(s)
 	state = s
@@ -4225,7 +4401,6 @@ local function sourceOnRock(src)
 end
 
 local function listen()
-	local W = Config.Worm
 	local best, bestScore = nil, 0
 	for _, src in ipairs(S.NoiseService.getSources()) do
 		if not sourceOnRock(src) then
@@ -4342,16 +4517,59 @@ local function emergeVisual(at)
 	chunks:Emit(40)
 	Util.playSound(Config.Sounds.WormEmerge, burst, 1)
 
-	local up = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	for _, p in ipairs(parts) do
-		TweenService:Create(p, up, { CFrame = p.CFrame + Vector3.new(0, 30, 0) }):Play()
+	-- shockwave ring racing outward over the sand
+	local ring = Util.part({
+		Name = "Shockwave",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.4, 6, 6),
+		CFrame = CFrame.new(at + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = Color3.fromRGB(200, 165, 115),
+		Material = Enum.Material.Sand,
+		Transparency = 0.3,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		Parent = Workspace,
+	})
+	TweenService:Create(ring, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.4, 70, 70),
+		Transparency = 1,
+	}):Play()
+	Debris:AddItem(ring, 1.2)
+
+	-- the body whips up from the base to the head in a wave, not all at once
+	local n = #parts
+	for i, p in ipairs(parts) do
+		local delay = (i - 1) * 0.045
+		task.delay(delay, function()
+			if p.Parent then
+				TweenService:Create(p, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+					CFrame = p.CFrame + Vector3.new(0, 30, 0),
+				}):Play()
+			end
+		end)
 	end
-	task.delay(1.4, function()
-		local down = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		for _, p in ipairs(parts) do
-			TweenService:Create(p, down, { CFrame = p.CFrame - Vector3.new(0, 34, 0) }):Play()
+	-- the head snaps down toward its prey at the top of the rise
+	if head then
+		task.delay(0.85, function()
+			if head.Parent then
+				TweenService:Create(head, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+					CFrame = head.CFrame * CFrame.Angles(math.rad(-50), 0, 0) + Vector3.new(0, -2, 0),
+				}):Play()
+			end
+		end)
+	end
+	task.delay(1.5, function()
+		for i, p in ipairs(parts) do
+			task.delay((n - i) * 0.035, function()
+				if p.Parent then
+					TweenService:Create(p, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+						CFrame = p.CFrame - Vector3.new(0, 40, 0),
+					}):Play()
+				end
+			end)
 		end
-		task.wait(0.7)
+		task.wait(1.1)
 		folder:Destroy()
 		task.wait(2)
 		burst:Destroy()
@@ -4360,7 +4578,7 @@ end
 
 local function emerge(at)
 	emergeVisual(at)
-	local R = Config.Worm.KillRadius
+	local R = W.KillRadius
 	for _, p in ipairs(S.PlayerService.alivePlayers()) do
 		local hrp = Util.hrp(p)
 		if hrp and Util.flatDist(hrp.Position, at) < R and not p:GetAttribute("OnRock") and not Util.isSafeAt(hrp.Position) then
@@ -4392,13 +4610,22 @@ local function tick(dt)
 	if state == "Off" then
 		return
 	end
-	local W = Config.Worm
 	local now = os.clock()
 
 	if state == "Telegraph" then
 		-- ground is shaking: players can still escape
 		pos = pos:Lerp(lockPos, math.min(1, dt * 4))
 		placeMarker()
+		-- the mound swells and churns as the strike gets closer
+		if marker and marker.Parent then
+			local t = 1 - math.clamp((stateUntil - now) / W.TelegraphTime, 0, 1)
+			local s = 10 + t * 8 + math.sin(now * 28) * 0.8
+			marker.Size = Vector3.new(0.6 + t * 1.4, s, s)
+			local dust = marker:FindFirstChild("Attachment") and marker.Attachment:FindFirstChild("Dust")
+			if dust then
+				dust.Rate = 12 + t * 90
+			end
+		end
 		if now >= stateUntil then
 			emerge(lockPos)
 			setState("Cooldown")
@@ -4417,6 +4644,13 @@ local function tick(dt)
 			target = nil
 			pickWanderGoal()
 			setState("Wander")
+		end
+		if marker then
+			marker.Size = Vector3.new(0.6, 10, 10)
+			local dust = marker:FindFirstChild("Attachment") and marker.Attachment:FindFirstChild("Dust")
+			if dust then
+				dust.Rate = 12
+			end
 		end
 		placeMarker()
 		return
@@ -4472,9 +4706,16 @@ end
 
 function WormAI.begin(night, modifiers)
 	mods = modifiers or {}
+	W = {}
+	for k, v in pairs(Config.Worm) do
+		W[k] = v
+	end
+	for k, v in pairs(Config.WormByNight[night] or {}) do
+		W[k] = v
+	end
 	local c = partyCenter() or S.MapBuilder.camps[math.max(night - 1, 0)].center
 	-- start ahead of the party, on the route
-	local start = clampToMap(c + Vector3.new(rng:NextNumber(-60, 60), 0, Config.Worm.StartDistance))
+	local start = clampToMap(c + Vector3.new(rng:NextNumber(-60, 60), 0, W.StartDistance))
 	pos = Util.ground(start)
 	target = nil
 	pickWanderGoal()
@@ -4506,6 +4747,7 @@ function WormAI.init(services)
 	S = services
 	Config = S.Config
 	Util = S.Util
+	W = Config.Worm
 	marker = makeMarker()
 end
 

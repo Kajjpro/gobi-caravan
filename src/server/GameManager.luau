@@ -46,9 +46,9 @@ end
 
 -- Moonlit nights: readable at first, darker and foggier each night
 local NIGHT_LOOK = {
-	{ ambient = Color3.fromRGB(105, 112, 145), outdoor = Color3.fromRGB(128, 136, 172), fog = 380, density = 0.26, bright = 2.2, exposure = 0.5 },
-	{ ambient = Color3.fromRGB(86, 90, 122), outdoor = Color3.fromRGB(104, 110, 144), fog = 300, density = 0.31, bright = 1.8, exposure = 0.3 },
-	{ ambient = Color3.fromRGB(70, 66, 96), outdoor = Color3.fromRGB(84, 80, 112), fog = 230, density = 0.36, bright = 1.5, exposure = 0.15 },
+	{ ambient = Color3.fromRGB(116, 124, 160), outdoor = Color3.fromRGB(140, 150, 188), fog = 420, density = 0.24, bright = 2.5, exposure = 0.65 },
+	{ ambient = Color3.fromRGB(96, 100, 134), outdoor = Color3.fromRGB(116, 122, 158), fog = 340, density = 0.29, bright = 2.1, exposure = 0.45 },
+	{ ambient = Color3.fromRGB(80, 76, 108), outdoor = Color3.fromRGB(96, 92, 126), fog = 270, density = 0.34, bright = 1.8, exposure = 0.3 },
 }
 
 local function lightingNight(time, night)

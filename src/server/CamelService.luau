@@ -55,17 +55,33 @@ local function buildCamelModel()
 	return m, mesh.Size.Y / 2
 end
 
-local function setPose(camel)
-	local kneel = camel.kneeling and -camel.lift * 0.42 or 0
-	local bob, roll = 0, 0
-	if camel.speed > 1 and not camel.kneeling then
-		local t = os.clock() * 7 + camel.index
-		bob = math.abs(math.sin(t)) * 0.18
-		roll = math.sin(t) * 0.03
+-- Procedural gait: a camel paces (both legs on one side), so the body rolls
+-- side to side while it bobs and the neck end nods. Phase follows distance
+-- walked, so the stride matches the ground speed instead of the clock.
+local function setPose(camel, dt)
+	dt = dt or 0.05
+	local target = camel.kneeling and 1 or 0
+	camel.kneelAmt = (camel.kneelAmt or 0) + (target - (camel.kneelAmt or 0)) * math.min(1, dt * 4)
+	local kneel = -camel.lift * 0.42 * camel.kneelAmt
+
+	local moving = camel.speed > 1 and not camel.kneeling
+	camel.gait = (camel.gait or 0) + ((moving and 1 or 0) - (camel.gait or 0)) * math.min(1, dt * 6)
+	camel.phase = (camel.phase or camel.index) + camel.speed * dt * 0.62
+
+	local g = camel.gait
+	local bob = math.abs(math.sin(camel.phase)) * 0.28 * g
+	local roll = math.sin(camel.phase) * 0.055 * g
+	local pitch = math.sin(camel.phase * 2 + 1.2) * 0.035 * g
+	local yaw = math.sin(camel.phase) * 0.025 * g
+	-- idle breathing so a standing camel never looks frozen
+	local breathe = math.sin(os.clock() * 1.6 + camel.index * 2) * 0.05 * (1 - g) * (1 - camel.kneelAmt)
+
+	local cf = CFrame.lookAt(camel.position, camel.position + camel.facing)
+	camel.model:PivotTo(cf * CFrame.new(0, camel.lift + kneel + bob + breathe, 0) * CFrame.Angles(pitch, yaw, roll))
+
+	if camel.dust then
+		camel.dust.Rate = (moving and not Util.isSafeAt(camel.position)) and 14 or 0
 	end
-	local look = camel.facing
-	local cf = CFrame.lookAt(camel.position, camel.position + look)
-	camel.model:PivotTo(cf * CFrame.new(0, camel.lift + kneel + bob, 0) * CFrame.Angles(0, 0, roll))
 end
 
 function CamelService.clear()
@@ -96,6 +112,22 @@ function CamelService.spawn(campIndex, loads)
 			speed = 0,
 		}
 		camel.model.Parent = folder
+		-- sand kicked up by the feet
+		local body = camel.model.PrimaryPart
+		local att = Instance.new("Attachment")
+		att.Position = Vector3.new(0, -lift + 0.4, 0)
+		att.Parent = body
+		local dust = Instance.new("ParticleEmitter")
+		dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		dust.Color = ColorSequence.new(Color3.fromRGB(170, 140, 100))
+		dust.Rate = 0
+		dust.Lifetime = NumberRange.new(0.6, 1.2)
+		dust.Speed = NumberRange.new(1, 3)
+		dust.SpreadAngle = Vector2.new(50, 50)
+		dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 2.6) })
+		dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+		dust.Parent = att
+		camel.dust = dust
 		setPose(camel)
 		table.insert(camels, camel)
 	end
@@ -260,9 +292,12 @@ local function tick(dt)
 					local turned = camel.facing:Lerp(dir, math.min(1, dt * 6))
 					camel.facing = turned.Magnitude > 0.01 and turned.Unit or dir
 					camel.speed = step / dt
-					setPose(camel)
+					setPose(camel, dt)
 				end
 			end
+		end
+		if camel.speed == 0 then
+			setPose(camel, dt)
 		end
 	end
 end
