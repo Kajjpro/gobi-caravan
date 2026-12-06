@@ -4433,6 +4433,11 @@ local function prop(name, localCf, opts)
 	m.CanCollide = opts.collide ~= false
 	m.CanQuery = true
 	m.Parent = opts.parent or house.model
+	if name == "Candelabra" then
+		-- the mesh carries no light of its own: a warm candle glow just above it
+		local glow = P("CandleGlow", localCf * CFrame.new(0, m.Size.Y + 0.2 + (opts.lift or 0), 0), Vector3.new(0.2, 0.2, 0.2), Color3.fromRGB(255, 170, 80), Enum.Material.Neon, { CanCollide = false, CanQuery = false, Transparency = 1 })
+		light(glow, Color3.fromRGB(255, 160, 80), 16, 1.1, true)
+	end
 	return m
 end
 
