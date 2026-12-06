@@ -88,9 +88,9 @@ local function toast(text, kind)
 		AutomaticSize = Enum.AutomaticSize.Y,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Text = text,
-		Font = UI.FontSemi,
-		TextSize = 16,
-		TextColor3 = (kind == "danger") and Color3.fromRGB(255, 190, 180) or UI.Colors.Text,
+		Font = (kind == "lore") and UI.FontJournal or UI.FontSemi,
+		TextSize = (kind == "lore") and 15 or 16,
+		TextColor3 = (kind == "danger") and Color3.fromRGB(255, 190, 180) or ((kind == "lore") and UI.Colors.Paper or UI.Colors.Text),
 		TextWrapped = true,
 		Parent = item,
 	})
@@ -101,7 +101,7 @@ local function toast(text, kind)
 	if kind == "danger" then
 		UI.sfx("whoosh")
 	end
-	task.delay(4.5, function()
+	task.delay((kind == "lore") and 8 or 4.5, function()
 		if item.Parent then
 			UI.fadeTree(item, 1, 0.5)
 			task.wait(0.55)
@@ -878,6 +878,7 @@ function Panels.init(ctx)
 		warn = UI.Colors.Warn,
 		good = UI.Colors.Good,
 		info = UI.Colors.Info,
+		lore = UI.Colors.Paper,
 	}
 
 	refs.fullGui = UI.make("ScreenGui", {

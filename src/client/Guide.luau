@@ -772,6 +772,10 @@ function Guide.init(ctx)
 	buildTracker(ctx.gui)
 	buildBanner(ctx.gui)
 	buildWaypoint(ctx.gui)
+	Guide.banner = banner
+	Guide.tracker = refs.tracker
+	Guide.waypoint = refs.wp
+	Guide.bannerFrame = refs.banner
 
 	task.spawn(function()
 		while true do

@@ -293,6 +293,22 @@ function ChotgorAI.banishNear(pos, radius)
 	return count
 end
 
+-- Event trap: a spirit rises at this spot
+function ChotgorAI.spawnAt(at)
+	if not active then
+		return false
+	end
+	local p = Util.ground(at) + Vector3.new(0, 3.5, 0)
+	table.insert(spirits, {
+		pos = p,
+		facing = Vector3.new(0, 0, 1),
+		model = buildSpirit(p),
+		noLightSince = nil,
+		atFireSince = nil,
+	})
+	return true
+end
+
 function ChotgorAI.revealables()
 	local list = {}
 	for _, sp in ipairs(spirits) do

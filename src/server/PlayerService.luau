@@ -421,6 +421,7 @@ local function tickPlayer(player, dt, night, mods)
 	if (player:GetAttribute("Carrying") or 0) ~= 0 and not onRock then
 		noise = noise + N.Carry
 	end
+	noise = noise * S.EventService.noiseMult()
 	if S.WindService.isGust() then
 		noise = noise * N.GustMult
 	end
@@ -433,7 +434,7 @@ local function tickPlayer(player, dt, night, mods)
 	end
 	local pos = hrp.Position
 	local gain = S.FireService.warmthGainAt(pos)
-	local drain = W.BaseDrain[math.clamp(S.State:GetAttribute("Night"), 1, 3)] * (mods.ColdMult or 1)
+	local drain = W.BaseDrain[math.clamp(S.State:GetAttribute("Night"), 1, 3)] * (mods.ColdMult or 1) * S.EventService.coldMult()
 	if S.WindService.isGust() then
 		drain = drain * W.GustDrainMult
 	end

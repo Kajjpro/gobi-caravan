@@ -288,7 +288,7 @@ local function buildRight(gui)
 		Name = "Right",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -22, 0, 12),
-		Size = UDim2.new(0, 240, 0, 96),
+		Size = UDim2.new(0, 260, 0, 126),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	})
@@ -320,6 +320,8 @@ local function buildRight(gui)
 	refs.wood = row("FIREWOOD")
 	refs.prophecy = row("PROPHECY")
 	refs.prophecy.TextColor3 = UI.Colors.Sand
+	refs.blessing, refs.blessingRow = row("BLESSING")
+	refs.blessing.TextColor3 = UI.Colors.Cold
 	refs.right = right
 end
 
@@ -750,6 +752,9 @@ function HUD.update(dt)
 	refs.wood.Text = tostring(State:GetAttribute("Firewood") or 0)
 	local res = C.Prophecy.Results[State:GetAttribute("Prophecy") or "Calm"]
 	refs.prophecy.Text = string.upper(res and res.Title or "Calm")
+	local blessText = State:GetAttribute("Blessing") or ""
+	refs.blessingRow.Visible = blessText ~= ""
+	refs.blessing.Text = string.upper(blessText)
 
 	-- vitals
 	refs.vitals.Visible = inGame

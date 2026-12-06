@@ -134,6 +134,9 @@ local function listen()
 			local d = Util.flatDist(src.pos, pos)
 			if d < W.HearRange then
 				local perceived = src.level * (1 - d / W.HearRange)
+				if src.kind ~= "event" then
+					perceived = perceived * S.EventService.wormHearMult()
+				end
 				if perceived >= W.HearThreshold and perceived > bestScore then
 					best, bestScore = src, perceived
 				end

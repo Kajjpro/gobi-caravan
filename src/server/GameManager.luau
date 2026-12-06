@@ -95,6 +95,7 @@ local function stopMonsters()
 	S.WormAI.stop()
 	S.ChotgorAI.stop()
 	S.AlmasAI.stop()
+	S.EventService.stop()
 	S.WindService.setActive(false)
 	S.NoiseService.clear()
 end
@@ -189,6 +190,7 @@ local function toLobby()
 	S.FireService.resetSaxauls()
 	S.FireService.pack = 0
 	S.ShagaiService.reset()
+	S.EventService.resetRun()
 	currentMods = {}
 	for _, p in ipairs(Players:GetPlayers()) do
 		p:SetAttribute("Roles", "")
@@ -328,6 +330,7 @@ runNight = function(night, isRetry)
 	S.WormAI.begin(night, currentMods)
 	S.ChotgorAI.begin(night)
 	S.AlmasAI.begin(night, currentMods)
+	S.EventService.begin(night)
 
 	local timeLeft = Config.NightLength
 	local reached = false

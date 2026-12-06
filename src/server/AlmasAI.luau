@@ -441,6 +441,25 @@ function AlmasAI.onWatched(at, radius)
 	end
 end
 
+-- Event trap: the Almas was waiting at this spot. Returns false on nights it doesn't hunt.
+function AlmasAI.ambush(at)
+	if state == "Off" then
+		return false
+	end
+	local a = rng:NextNumber(0, math.pi * 2)
+	pos = Util.ground(at + Vector3.new(math.cos(a) * 22, 0, math.sin(a) * 22))
+	local f = Util.flat(at - pos)
+	if f.Magnitude > 0.1 then
+		facing = f.Unit
+	end
+	isoTime = {}
+	target = nil
+	state = "Stalk"
+	show(true)
+	Util.playSound(Config.Sounds.Almas, model and model.PrimaryPart, 1)
+	return true
+end
+
 function AlmasAI.revealables()
 	local list = {}
 	if model and model.Parent and (state == "Stalk" or state == "Approach") then

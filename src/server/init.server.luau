@@ -50,6 +50,7 @@ local ORDER = {
 	"AlmasAI",
 	"ShagaiService",
 	"DrumService",
+	"EventService",
 	"GameManager",
 }
 

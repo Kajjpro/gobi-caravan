@@ -93,45 +93,88 @@ function CamelService.clear()
 	camels = {}
 end
 
+local function makeCamel(index, pos, load)
+	local model, lift = buildCamelModel()
+	local camel = {
+		index = index,
+		model = model,
+		lift = lift,
+		position = pos,
+		facing = Vector3.new(0, 0, 1),
+		load = load,
+		kneeling = false,
+		lastAttended = os.clock(),
+		speed = 0,
+	}
+	camel.model.Parent = folder
+	-- sand kicked up by the feet
+	local body = camel.model.PrimaryPart
+	local att = Instance.new("Attachment")
+	att.Position = Vector3.new(0, -lift + 0.4, 0)
+	att.Parent = body
+	local dust = Instance.new("ParticleEmitter")
+	dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	dust.Color = ColorSequence.new(Color3.fromRGB(170, 140, 100))
+	dust.Rate = 0
+	dust.Lifetime = NumberRange.new(0.6, 1.2)
+	dust.Speed = NumberRange.new(1, 3)
+	dust.SpreadAngle = Vector2.new(50, 50)
+	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 2.6) })
+	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+	dust.Parent = att
+	camel.dust = dust
+	setPose(camel)
+	return camel
+end
+
 -- loads: firewood per camel, e.g. {3, 3}
 function CamelService.spawn(campIndex, loads)
 	CamelService.clear()
 	local camp = S.MapBuilder.camps[campIndex]
 	for i, load in ipairs(loads) do
 		local pos = Util.ground(camp.center + Vector3.new(14 + i * 7, 0, 8))
-		local model, lift = buildCamelModel()
-		local camel = {
-			index = i,
-			model = model,
-			lift = lift,
-			position = pos,
-			facing = Vector3.new(0, 0, 1),
-			load = load,
-			kneeling = false,
-			lastAttended = os.clock(),
-			speed = 0,
-		}
-		camel.model.Parent = folder
-		-- sand kicked up by the feet
-		local body = camel.model.PrimaryPart
-		local att = Instance.new("Attachment")
-		att.Position = Vector3.new(0, -lift + 0.4, 0)
-		att.Parent = body
-		local dust = Instance.new("ParticleEmitter")
-		dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
-		dust.Color = ColorSequence.new(Color3.fromRGB(170, 140, 100))
-		dust.Rate = 0
-		dust.Lifetime = NumberRange.new(0.6, 1.2)
-		dust.Speed = NumberRange.new(1, 3)
-		dust.SpreadAngle = Vector2.new(50, 50)
-		dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 2.6) })
-		dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
-		dust.Parent = att
-		camel.dust = dust
-		setPose(camel)
-		table.insert(camels, camel)
+		table.insert(camels, makeCamel(i, pos, load))
 	end
 	S.FireService.updateFirewood()
+end
+
+-- Event: a camel from another caravan, alone in the dark. It groans (noise) until
+-- someone calms it, then it joins the caravan with its load.
+function CamelService.addLost(pos, load)
+	local camel = makeCamel(#camels + 1, Util.ground(pos), 0)
+	camel.lost = true
+	camel.lostLoad = load or 2
+	camel.facing = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5).Unit
+	setPose(camel)
+	table.insert(camels, camel)
+	return camel
+end
+
+function CamelService.rescue(camel)
+	if not camel.lost then
+		return false
+	end
+	camel.lost = false
+	camel.load = camel.lostLoad or 2
+	local n = 0
+	for _, c in ipairs(camels) do
+		if not c.lost then
+			n = n + 1
+		end
+	end
+	camel.index = n
+	camel.lastAttended = os.clock()
+	S.FireService.updateFirewood()
+	return true
+end
+
+function CamelService.isAlive(camel)
+	for _, c in ipairs(camels) do
+		if c == camel then
+			return true
+		end
+	end
+	return false
 end
 
 -- Returns a copy (safe to remove camels while iterating)
@@ -146,7 +189,9 @@ end
 function CamelService.loads()
 	local l = {}
 	for _, c in ipairs(camels) do
-		table.insert(l, c.load)
+		if not c.lost then
+			table.insert(l, c.load)
+		end
 	end
 	return l
 end
@@ -185,7 +230,9 @@ function CamelService.kill(camel, reason)
 	end
 	S.FireService.updateFirewood()
 	local text = "A camel is gone, and its load with it!"
-	if reason == "worm" then
+	if camel.lost then
+		text = (reason == "almas") and "The Almas took the lost camel." or "The worm took the lost camel."
+	elseif reason == "worm" then
 		text = "The worm swallowed a camel! Lost " .. camel.load .. " firewood."
 	elseif reason == "almas" then
 		text = "The Almas stole a camel! Lost " .. camel.load .. " firewood."
@@ -194,6 +241,13 @@ function CamelService.kill(camel, reason)
 end
 
 function CamelService.noiseOf(camel)
+	if camel.lost then
+		-- frightened groans every few seconds
+		if Util.isSafeAt(camel.position) then
+			return 0
+		end
+		return (math.sin(os.clock() * 0.9 + camel.index) > 0.55) and 32 or 0
+	end
 	if camel.kneeling or camel.speed < 1 then
 		return 0
 	end
@@ -222,12 +276,17 @@ function CamelService.toggleKneel(player)
 		return
 	end
 	local kneel = true
-	if camels[1] then
-		kneel = not camels[1].kneeling
+	for _, c in ipairs(camels) do
+		if not c.lost then
+			kneel = not c.kneeling
+			break
+		end
 	end
 	for _, c in ipairs(camels) do
-		c.kneeling = kneel
-		setPose(c)
+		if not c.lost then
+			c.kneeling = kneel
+			setPose(c)
+		end
 	end
 	S.Remotes.get("Notify"):FireClient(player, kneel and "The camels kneel (silent)." or "The camels stand up.", "info")
 end
@@ -265,7 +324,7 @@ local function tick(dt)
 		end
 
 		camel.speed = 0
-		if not camel.kneeling then
+		if not camel.kneeling and not camel.lost then
 			local leader = leaderFor(camel)
 			local hrp = Util.hrp(leader)
 			if hrp then
