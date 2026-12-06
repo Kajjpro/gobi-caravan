@@ -8383,6 +8383,15 @@ local function updateWaypoint()
 		refs.wpDiamond.Visible = false
 		refs.wpArrow.Visible = true
 		refs.wpArrow.Rotation = math.deg(math.atan2(dir.Y, dir.X))
+		-- the edge arrow also gives way to any text it would cover
+		local ax, ay = cx + dir.X * k, cy + dir.Y * k
+		local zones = (C.Panels and C.Panels.textZones) and C.Panels.textZones() or {}
+		table.insert(zones, refs.banner)
+		for _, g in ipairs(zones) do
+			if g.Visible and overlaps(ax - 14, ay - 14, 28, 28, g) then
+				refs.wpArrow.Visible = false
+			end
+		end
 	end
 end
 
