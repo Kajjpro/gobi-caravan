@@ -208,6 +208,15 @@ local function buildSteps()
 				{ "house3", "Find the 4-digit code", "Look behind the 4 study paintings. The fireplace note gives their order. Enter the code on the bookshelf.", 3 },
 				{ "house4", "Lay the 3 relics on the pedestal", "Take the relics from the altars and place them on the stone pedestal.", 4 },
 			}
+			-- the clock step says exactly what to do, and what time to set once the diary is read
+			local target = State:GetAttribute("HouseTarget") or ""
+			if target ~= "" then
+				houseSteps[2][2] = "Set the clock to " .. target
+				houseSteps[2][3] = "Turn the grandfather clock's hands until it shows " .. target .. ". E steps the hour hand, R steps the minute hand. A small number on the dial shows the time you've set."
+			else
+				houseSteps[2][2] = "Find the diary page, then set the clock"
+				houseSteps[2][3] = "A torn diary page lies on the small round table in the foyer. Read it (hold E): it tells you what time the grandfather clock must show."
+			end
 			-- one compact row for the whole house: the current puzzle and how far along you are
 			local cur = houseSteps[math.min(stage + 1, #houseSteps)]
 			local step = {
@@ -520,7 +529,13 @@ local function renderTracker(list, phase, night)
 	if not show then
 		return
 	end
-	refs.trackerTitle.Text = "NIGHT " .. (ROMAN[night] or tostring(night)) .. " OF III  ·  TONIGHT'S TASKS"
+	local doneCount = 0
+	for _, s in ipairs(list) do
+		if s.done then
+			doneCount = doneCount + 1
+		end
+	end
+	refs.trackerTitle.Text = "NIGHT " .. (ROMAN[night] or tostring(night)) .. " OF III  ·  " .. doneCount .. " OF " .. #list .. " DONE"
 	local stops = { "Camp 1", "Camp 2", "White Monastery" }
 	local parts = {}
 	for i, name in ipairs(stops) do
@@ -567,9 +582,11 @@ local function renderTracker(list, phase, night)
 	end
 	if travelling then
 		local rl = ruleList()
+		-- one rule at a time, rotating, instead of a wall of five
+		local shownRule = (math.floor(os.clock() / 14) % #rl) + 1
 		for i, l in ipairs(refs.ruleLabels) do
-			l.Text = rl[i] and ("·  " .. rl[i]) or ""
-			l.Visible = rl[i] ~= nil
+			l.Text = (i == shownRule) and ("·  " .. rl[i]) or ""
+			l.Visible = i == shownRule
 		end
 	end
 
@@ -607,6 +624,8 @@ local function renderTracker(list, phase, night)
 		end
 		r.how.Visible = isCurrent and s.how ~= nil
 		r.how.Text = s.how or ""
+		-- only the task you are doing right now; finished and upcoming ones stay out of sight
+		r.frame.Visible = isCurrent or s.urgent == true
 	end
 end
 

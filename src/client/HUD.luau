@@ -318,7 +318,7 @@ local function buildRight(gui)
 	end
 	refs.wind, refs.windRow = row("WIND")
 	refs.wood = row("FIREWOOD")
-	refs.prophecy = row("PROPHECY")
+	refs.prophecy, refs.prophecyRow = row("PROPHECY")
 	refs.prophecy.TextColor3 = UI.Colors.Sand
 	refs.blessing, refs.blessingRow = row("BLESSING")
 	refs.blessing.TextColor3 = UI.Colors.Cold
@@ -742,6 +742,7 @@ function HUD.update(dt)
 	refs.right.Visible = inGame
 	local windKey = State:GetAttribute("Wind") or "Calm"
 	local wind = WIND[windKey] or WIND.Calm
+	refs.windRow.Visible = windKey ~= "Calm"
 	refs.wind.Text = wind[1]
 	refs.wind.TextColor3 = wind[2]
 	if windKey ~= lastWind then
@@ -753,6 +754,7 @@ function HUD.update(dt)
 	refs.wood.Text = tostring(State:GetAttribute("Firewood") or 0) .. "   ·   " .. camelsLeft .. (camelsLeft == 1 and " CAMEL" or " CAMELS")
 	local res = C.Prophecy.Results[State:GetAttribute("Prophecy") or "Calm"]
 	refs.prophecy.Text = string.upper(res and res.Title or "Calm")
+	refs.prophecyRow.Visible = (State:GetAttribute("Prophecy") or "Calm") ~= "Calm"
 	local blessText = State:GetAttribute("Blessing") or ""
 	refs.blessingRow.Visible = blessText ~= ""
 	refs.blessing.Text = string.upper(blessText)

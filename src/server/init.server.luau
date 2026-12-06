@@ -53,6 +53,7 @@ local ORDER = {
 	"EventService",
 	"RuinService",
 	"HouseService",
+	"GhostService",
 	"GameManager",
 }
 

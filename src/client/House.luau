@@ -22,6 +22,11 @@ local seenHallway, seenSecret = false, false
 local firstPerson = false
 local lastNight = -1
 local dimmed = false
+local flashCC
+local ghostNear = false
+local ghostSeen = false
+local ghostBeat
+local nextDread = 0
 
 ---------------------------------------------------------------- helpers
 
@@ -281,6 +286,76 @@ local function wardrobeScare()
 	end)
 end
 
+-- The Merchant appears: every lamp dies, and when they come back it is standing there.
+local function ghostAppears()
+	local hrp = C.Util.hrp(player)
+	blackout(1.2, true)
+	shake(0.35, 0.5)
+	if hrp then
+		play(C.Config.Sounds.NightSting, hrp.Position, 0.8)
+		play(C.Config.Sounds.Creak, hrp.Position - hrp.CFrame.LookVector * 5, 0.9, 0.6)
+	end
+end
+
+-- It recoils from your light.
+local function ghostRepelled()
+	local hrp = C.Util.hrp(player)
+	if hrp then
+		play(C.Config.Sounds.Screech, hrp.Position, 0.7, 0.55)
+	end
+	shake(0.6, 0.5)
+	blackout(0.5, false)
+end
+
+-- It grabs you: a red flash, a scream, a violent shake.
+local function ghostGrabs()
+	local hrp = C.Util.hrp(player)
+	if hrp then
+		play(C.Config.Sounds.Screech, hrp.Position, 1, 0.9)
+	end
+	shake(1.8, 0.9)
+	blackout(1.4, true)
+	C.fovPunch = -18
+	task.delay(0.5, function()
+		C.fovPunch = 0
+	end)
+	if flashCC then
+		flashCC.TintColor = Color3.fromRGB(255, 70, 70)
+		flashCC.Brightness = -0.15
+		TweenService:Create(flashCC, TweenInfo.new(1.2), { TintColor = Color3.fromRGB(255, 255, 255), Brightness = 0 }):Play()
+	end
+end
+
+-- Quiet dread while you work: lights that die, a knock, something breathing behind you.
+local function dreadTick()
+	local hrp = C.Util.hrp(player)
+	local stage = C.State:GetAttribute("HouseStage") or 0
+	if not hrp or C.State:GetAttribute("Night") ~= 2 or not C.State:GetAttribute("HouseActive") or stage < 1 or stage > 4 or not House.inside(hrp.Position) then
+		nextDread = 0
+		return
+	end
+	if nextDread == 0 then
+		nextDread = os.clock() + 25 + math.random() * 25
+	end
+	if os.clock() < nextDread then
+		return
+	end
+	nextDread = os.clock() + 35 + math.random() * 35
+	local back = hrp.Position - hrp.CFrame.LookVector * 7
+	local pick = math.random(3)
+	if pick == 1 then
+		blackout(0.9 + math.random() * 0.8, false)
+		play(C.Config.Sounds.SlowSteps, back, 0.8, 0.9)
+	elseif pick == 2 then
+		local a = math.random() * math.pi * 2
+		play(C.Config.Sounds.Creak, hrp.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * 14, 1, 0.5)
+		shake(0.2, 0.3)
+	else
+		play(C.Config.Sounds.Wind, back, 0.9, 0.4)
+		play(C.Config.Sounds.Howl, hrp.Position + hrp.CFrame.LookVector * 20, 0.35, 0.5)
+	end
+end
+
 -- Scare 3: the hidden room. Lights out for 2s, lantern flickers, a heartbeat,
 -- and footsteps that keep coming from just behind you while you stay in there.
 local function secretScare()
@@ -407,6 +482,44 @@ end
 
 ---------------------------------------------------------------- per-frame details
 
+-- The Merchant, as you feel it: a heartbeat that quickens as it nears, a sting the moment
+-- you first see it, and a shiver in the camera when it is close.
+local function ghostEffects(cam)
+	local ghost = Workspace:FindFirstChild("MerchantGhost")
+	if not ghostBeat then
+		ghostBeat = Instance.new("Sound")
+		ghostBeat.SoundId = C.Config.Sounds.Heartbeat
+		ghostBeat.Looped = true
+		ghostBeat.Volume = 0
+		ghostBeat.Parent = cam
+		ghostBeat:Play()
+	end
+	local root = ghost and ghost.PrimaryPart
+	if not root then
+		ghostBeat.Volume = ghostBeat.Volume * 0.9
+		ghostNear = false
+		ghostSeen = false
+		return
+	end
+	local to = root.Position - cam.CFrame.Position
+	local d = to.Magnitude
+	ghostBeat.Volume = math.clamp((34 - d) / 34, 0, 1) * 1.1
+	ghostBeat.PlaybackSpeed = 0.9 + math.clamp((20 - d) / 20, 0, 1) * 0.7
+	ghostNear = d < 26
+	local seen = d < 60 and to.Unit:Dot(cam.CFrame.LookVector) > 0.5
+	if seen and not ghostSeen then
+		play(C.Config.Sounds.NightSting, root.Position, 1)
+		shake(0.5, 0.4)
+	end
+	ghostSeen = seen
+	if d < 9 then
+		local hum = C.Util.humanoid(player)
+		if hum then
+			hum.CameraOffset = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * 0.12 * (9 - d) / 9
+		end
+	end
+end
+
 local rockT = 0
 local function tickDetails(dt)
 	local cam = Workspace.CurrentCamera
@@ -418,6 +531,7 @@ local function tickDetails(dt)
 	if not near then
 		return
 	end
+	ghostEffects(cam)
 	-- eyes that follow you
 	for _, pupil in ipairs(CollectionService:GetTagged("HousePupil")) do
 		local home = pupil:GetAttribute("Home")
@@ -449,7 +563,7 @@ local function tickDetails(dt)
 		for _, l in ipairs(CollectionService:GetTagged("HouseFlicker")) do
 			local base = l:GetAttribute("Base") or 1
 			local r = math.random()
-			l.Brightness = base * ((r < 0.03) and 0.15 or (0.85 + math.random() * 0.25))
+			l.Brightness = base * ((r < (ghostNear and 0.3 or 0.03)) and 0.08 or (0.85 + math.random() * 0.25))
 		end
 	end
 end
@@ -473,6 +587,7 @@ local function weatherLoop()
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "GobiLightning"
 	cc.Parent = Lighting
+	flashCC = cc
 	while true do
 		task.wait(35 + math.random() * 40)
 		local hrp = C.Util.hrp(player)
@@ -561,6 +676,12 @@ function House.init(ctx)
 			shake(0.8, 0.45)
 		elseif kind == "wardrobe" then
 			wardrobeScare()
+		elseif kind == "ghost_appear" then
+			ghostAppears()
+		elseif kind == "ghost_repel" then
+			ghostRepelled()
+		elseif kind == "ghost_hit" then
+			ghostGrabs()
 		end
 	end)
 	task.spawn(function()
@@ -584,6 +705,7 @@ function House.init(ctx)
 		while true do
 			task.wait(0.2)
 			pcall(updateCamera)
+			pcall(dreadTick)
 			local ok, err = pcall(checkTriggers)
 			if not ok then
 				warn("[House] " .. tostring(err))

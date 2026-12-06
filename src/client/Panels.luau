@@ -1005,9 +1005,7 @@ function Panels.init(ctx)
 		task.spawn(showShagai, faces, key, hint, roller)
 	end)
 
-	player:GetAttributeChangedSignal("Roles"):Connect(function()
-		task.spawn(showRoleCard)
-	end)
+	-- no big role card: the key list shows your roles and tips teach each one when it matters
 	ctx.Panels = Panels
 
 	RunService.Heartbeat:Connect(updateOverlays)

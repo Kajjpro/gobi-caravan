@@ -1,5 +1,6 @@
 -- Builds the whole map in code: desert, rocks, camps, monastery.
 local Workspace = game:GetService("Workspace")
+local CollectionService = game:GetService("CollectionService")
 
 local MapBuilder = {}
 
@@ -615,6 +616,150 @@ function MapBuilder.spawnCFrame(campIndex, slot)
 	return CFrame.new(g)
 end
 
+---------------------------------------------------------------- horror dressing
+-- The desert should not be empty. Along the route the players pass things that make them
+-- wonder what happened to the caravans before them.
+
+local BONE = Color3.fromRGB(214, 204, 182)
+
+local function bp(parent, props)
+	props.Parent = parent
+	props.Color = props.Color or BONE
+	props.Material = props.Material or Enum.Material.Slate
+	props.CanCollide = props.CanCollide == true
+	return Util.part(props)
+end
+
+local function eerieLight(part, color, range, brightness)
+	local l = Instance.new("PointLight")
+	l.Color = color
+	l.Range = range
+	l.Brightness = brightness
+	l.Shadows = true
+	l.Parent = part
+	CollectionService:AddTag(l, "EerieFlicker")
+	l:SetAttribute("Base", brightness)
+	return l
+end
+
+-- a stake hung with skulls and rags; a dull red glow in the eye sockets
+local function buildSkullTotem(pos, parent)
+	local yaw = rng:NextNumber(0, math.pi * 2)
+	local base = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
+	bp(parent, { Name = "TotemPole", Size = Vector3.new(0.6, 8, 0.6), CFrame = base * CFrame.new(0, 4, 0), Color = Color3.fromRGB(58, 42, 30), Material = Enum.Material.Wood, CanCollide = true })
+	bp(parent, { Name = "TotemArm", Size = Vector3.new(4.2, 0.4, 0.4), CFrame = base * CFrame.new(0, 6.4, 0) * CFrame.Angles(0, 0, 0.08), Color = Color3.fromRGB(58, 42, 30), Material = Enum.Material.Wood })
+	local glowPart
+	for i, h in ipairs({ 7.4, 5.6, 3.8, 2.2 }) do
+		local s = 1.1 - i * 0.08
+		local skull = bp(parent, { Name = "Skull", Shape = Enum.PartType.Ball, Size = Vector3.new(s, s * 1.1, s), CFrame = base * CFrame.new(0.1 * (i % 2 == 0 and 1 or -1), h, -0.2), Material = Enum.Material.Slate })
+		for side = -1, 1, 2 do
+			local eye = bp(parent, { Name = "SkullEye", Shape = Enum.PartType.Ball, Size = Vector3.new(0.28, 0.28, 0.28), CFrame = skull.CFrame * CFrame.new(side * 0.2, 0.1, -s * 0.42), Color = Color3.fromRGB(150, 15, 10), Material = Enum.Material.Neon })
+			glowPart = eye
+		end
+	end
+	for _, x in ipairs({ -1.9, 1.9 }) do
+		bp(parent, { Name = "Rag", Size = Vector3.new(0.7, 2.2, 0.06), CFrame = base * CFrame.new(x, 5.2, 0) * CFrame.Angles(0, 0, x * 0.05), Color = Color3.fromRGB(110, 28, 24), Material = Enum.Material.Fabric })
+	end
+	-- skulls on the ground around the foot
+	for k = 1, 5 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		bp(parent, { Name = "Skull", Shape = Enum.PartType.Ball, Size = Vector3.new(0.8, 0.9, 0.8), CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 2, 0.35, math.sin(a) * 2)) })
+	end
+	if glowPart then
+		eerieLight(glowPart, Color3.fromRGB(255, 50, 30), 16, 0.7)
+	end
+end
+
+-- the ribcage and skull of a camel that never reached the other side
+local function buildCamelBones(pos, parent)
+	local yaw = rng:NextNumber(0, math.pi * 2)
+	local base = CFrame.new(pos + Vector3.new(0, 0.35, 0)) * CFrame.Angles(0, yaw, rng:NextNumber(-0.06, 0.06))
+	bp(parent, { Name = "Spine", Size = Vector3.new(0.4, 0.4, 7), CFrame = base * CFrame.new(0, 2.3, 0) })
+	for i = -2, 2 do
+		for side = -1, 1, 2 do
+			bp(parent, { Name = "Rib", Size = Vector3.new(0.22, 2.6, 0.22), CFrame = base * CFrame.new(side * 1.0, 1.3, i * 1.1) * CFrame.Angles(0, 0, side * 0.55) })
+		end
+	end
+	bp(parent, { Name = "CamelSkull", Size = Vector3.new(0.9, 1, 2), CFrame = base * CFrame.new(0.4, 0.8, -5.2) * CFrame.Angles(0.2, 0.3, 0.1) })
+	bp(parent, { Name = "Neck", Size = Vector3.new(0.35, 0.35, 3), CFrame = base * CFrame.new(0.2, 1.5, -3.8) * CFrame.Angles(-0.35, 0.15, 0) })
+	for _, z in ipairs({ -2, 2.4 }) do
+		bp(parent, { Name = "Leg", Size = Vector3.new(0.3, 2.6, 0.3), CFrame = base * CFrame.new(rng:NextNumber(-1.8, 1.8), 0.3, z) * CFrame.Angles(0, 0, rng:NextNumber(1.1, 1.5)) })
+	end
+end
+
+-- a ring of standing stones around a dark stain, with red candles burning in it
+local function buildRitualCircle(pos, parent)
+	local n = 9
+	for i = 1, n do
+		local a = (i / n) * math.pi * 2
+		local h = rng:NextNumber(3.2, 5.4)
+		bp(parent, { Name = "CircleStone", Size = Vector3.new(1.4, h, 1), CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 7, h / 2 - 0.3, math.sin(a) * 7)) * CFrame.Angles(rng:NextNumber(-0.1, 0.1), -a, rng:NextNumber(-0.1, 0.1)), Color = STONE, Material = Enum.Material.Slate, CanCollide = true })
+	end
+	bp(parent, { Name = "Stain", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.12, 9, 9), CFrame = CFrame.new(pos + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(36, 6, 6), Material = Enum.Material.Slate })
+	local last
+	for i = 1, 4 do
+		local a = (i / 4) * math.pi * 2 + 0.4
+		bp(parent, { Name = "RedCandle", Size = Vector3.new(0.3, 0.9, 0.3), CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 2.6, 0.55, math.sin(a) * 2.6)), Color = Color3.fromRGB(120, 12, 12), Material = Enum.Material.SmoothPlastic })
+		last = bp(parent, { Name = "RedFlame", Size = Vector3.new(0.2, 0.34, 0.2), CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 2.6, 1.15, math.sin(a) * 2.6)), Color = Color3.fromRGB(255, 70, 40), Material = Enum.Material.Neon })
+		if i % 2 == 0 then
+			eerieLight(last, Color3.fromRGB(255, 60, 30), 14, 0.9)
+		end
+	end
+	-- a small bundle in the middle
+	bp(parent, { Name = "Bundle", Size = Vector3.new(1.6, 0.9, 1), CFrame = CFrame.new(pos + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0.7, 0), Color = Color3.fromRGB(70, 60, 48), Material = Enum.Material.Fabric })
+end
+
+-- a row of leaning stones, each with a ribbon: where a caravan stopped for good
+local function buildGraves(pos, parent)
+	local yaw = rng:NextNumber(0, math.pi * 2)
+	local base = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
+	for i = -3, 3 do
+		local h = rng:NextNumber(1.6, 2.6)
+		bp(parent, { Name = "Grave", Size = Vector3.new(1.1, h, 0.35), CFrame = base * CFrame.new(i * 2.2, h / 2 - 0.2, rng:NextNumber(-0.5, 0.5)) * CFrame.Angles(rng:NextNumber(-0.18, 0.18), 0, rng:NextNumber(-0.22, 0.22)), Color = Color3.fromRGB(120, 124, 132), Material = Enum.Material.Slate, CanCollide = true })
+		if i % 2 == 0 then
+			bp(parent, { Name = "GraveRibbon", Size = Vector3.new(0.1, 1.1, 0.35), CFrame = base * CFrame.new(i * 2.2 + 0.5, h * 0.8, -0.3), Color = Color3.fromRGB(40, 90, 170), Material = Enum.Material.Fabric })
+		end
+	end
+	bp(parent, { Name = "GraveMound", Size = Vector3.new(15, 0.5, 4), CFrame = base * CFrame.new(0, 0, 0.9), Color = Color3.fromRGB(150, 120, 80), Material = Enum.Material.Sand })
+end
+
+local function buildHorrorProps(parent)
+	local folder = Instance.new("Folder")
+	folder.Name = "Horror"
+	folder.Parent = parent
+	local function spot(seg, tMin, tMax, offMin, offMax)
+		local p = MapBuilder.routePoint(seg, rng:NextNumber(tMin, tMax))
+		local off = rng:NextNumber(offMin, offMax) * (rng:NextNumber() < 0.5 and -1 or 1)
+		local x, z = p.X + off, p.Y
+		if nearCamp(x, z, 20) then
+			return nil
+		end
+		return Util.ground(Vector3.new(x, 0, z))
+	end
+	for seg = 0, 2 do
+		for _ = 1, 2 do
+			local pos = spot(seg, 0.12, 0.9, 14, 34)
+			if pos then
+				buildSkullTotem(pos, folder)
+			end
+		end
+		for _ = 1, 3 do
+			local pos = spot(seg, 0.08, 0.92, 10, 42)
+			if pos then
+				buildCamelBones(pos, folder)
+			end
+		end
+		local circle = spot(seg, 0.3, 0.7, 40, 70)
+		if circle then
+			buildRitualCircle(circle, folder)
+		end
+		local graves = spot(seg, 0.2, 0.8, 22, 48)
+		if graves then
+			buildGraves(graves, folder)
+		end
+	end
+end
+
 function MapBuilder.init(services)
 	S = services
 	Config = S.Config
@@ -668,6 +813,8 @@ function MapBuilder.init(services)
 			table.insert(MapBuilder.saxauls, m)
 		end
 	end
+
+	buildHorrorProps(deco)
 
 	-- journal pages
 	for _, lore in ipairs(S.Lore) do

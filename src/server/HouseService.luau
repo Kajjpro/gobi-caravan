@@ -670,6 +670,32 @@ local function furnish()
 		P("Chest", at(-8.6, 1, 16.4), Vector3.new(3, 2, 1.8), Color3.fromRGB(62, 44, 30), Enum.Material.WoodPlanks)
 	end
 
+	---- Dread: words in blood on the walls, and a trail of bare footprints through the foyer and hall
+	local function bloodWords(text, localCf, w, h)
+		local plate = P("BloodWords", localCf, Vector3.new(w, h, 0.1), Color3.fromRGB(0, 0, 0), Enum.Material.SmoothPlastic, { CanCollide = false, CanQuery = false, Transparency = 1 })
+		local g = Instance.new("SurfaceGui")
+		g.Face = Enum.NormalId.Front
+		g.CanvasSize = Vector2.new(600, 150)
+		g.LightInfluence = 0.6
+		g.Parent = plate
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundTransparency = 1
+		l.TextScaled = true
+		l.Font = Enum.Font.Creepster
+		l.TextColor3 = Color3.fromRGB(150, 14, 14)
+		l.Text = text
+		l.Parent = g
+	end
+	bloodWords("HE WATCHES", at(-9.5, 6.5, 5.55, 0), 6, 1.6)
+	bloodWords("DON'T LOOK BACK", at(13, 6.5, -3.55, 0), 9, 1.8)
+	bloodWords("LET ME OUT", at(19.45, 6, 12, math.pi / 2), 7, 1.8)
+	for i = 0, 17 do
+		local z = -15 + i * 1.75
+		local x = (i % 2 == 0) and -0.45 or 0.45
+		P("Footprint", at(x, 0.43, z, 0.12 * ((i % 2 == 0) and 1 or -1)), Vector3.new(0.5, 0.03, 1.1), Color3.fromRGB(70, 6, 6), Enum.Material.SmoothPlastic, { CanCollide = false, CanQuery = false })
+	end
+
 	---- Study: two bookshelves, a desk with a green lamp and its chair, the rocking chair
 	for _, x in ipairs({ 9, 17 }) do
 		if not onWall("Bookshelf", x, -3.5, math.pi) then
@@ -747,6 +773,10 @@ local function timeWords(h, m)
 		return "half past " .. NUMBER_WORDS[h]
 	end
 	return "a quarter to " .. NUMBER_WORDS[h % 12 + 1]
+end
+
+local function timeDigits(h, m)
+	return string.format("%d:%02d", h, m)
 end
 
 local function surfaceText(part, text, color, font, face)
@@ -846,6 +876,18 @@ local function buildClock()
 	hub.Size = UDim2.fromOffset(12, 12)
 	hub.BackgroundColor3 = C.brass
 	hub.Parent = g
+	-- a small brass readout so players can see exactly what the clock is set to
+	local readout = Instance.new("TextLabel")
+	readout.AnchorPoint = Vector2.new(0.5, 0.5)
+	readout.Position = UDim2.fromOffset(100, 150)
+	readout.Size = UDim2.fromOffset(70, 22)
+	readout.BackgroundTransparency = 1
+	readout.Font = Enum.Font.Merriweather
+	readout.TextSize = 18
+	readout.TextColor3 = Color3.fromRGB(110, 40, 30)
+	readout.Text = ""
+	readout.Parent = g
+	house.clockReadout = readout
 	house.clockFace = face
 	local hourBtn = P("ClockHourKnob", at(-5.3, dialY - dialSize / 2 - 0.5, frontZ - 0.1), Vector3.new(0.35, 0.35, 0.25), C.brass, Enum.Material.Metal, { CanCollide = false })
 	local minBtn = P("ClockMinuteKnob", at(-3.7, dialY - dialSize / 2 - 0.5, frontZ - 0.1), Vector3.new(0.35, 0.35, 0.25), C.brass, Enum.Material.Metal, { CanCollide = false })
@@ -860,6 +902,9 @@ end
 local function showClock()
 	house.hourHand.Rotation = (state.hour % 12) * 30 + state.minute * 0.5
 	house.minuteHand.Rotation = state.minute * 6
+	if house.clockReadout then
+		house.clockReadout.Text = timeDigits(state.hour, state.minute)
+	end
 end
 
 function HouseService.turnClock(player, which)
@@ -1057,6 +1102,10 @@ local function inside(pos)
 	return math.abs(rel.X) < W2 and rel.Z > -D2 and rel.Z < D2 and rel.Y > -2 and rel.Y < WALL_H + 2
 end
 
+function HouseService.frame()
+	return house and house.cf
+end
+
 function HouseService.inside(pos)
 	return inside(pos)
 end
@@ -1150,12 +1199,13 @@ local function resetPuzzle()
 	-- the notes
 	local diary = P("DiaryPage", house.diaryAt * CFrame.Angles(0, 0.3, 0), Vector3.new(1, 0.05, 1.4), Color3.fromRGB(226, 214, 180), Enum.Material.SmoothPlastic, { CanCollide = false })
 	table.insert(state.loot, diary)
-	local diaryText = "Torn diary page: \"Every clock in this house stopped at the hour he died, " .. timeWords(state.answerHour, state.answerMinute) .. ". Set them right, and the house will let you pass.\""
+	local diaryText = "Torn diary page: \"Every clock in this house stopped the moment he died: " .. timeDigits(state.answerHour, state.answerMinute) .. " (" .. timeWords(state.answerHour, state.answerMinute) .. "). Set the grandfather clock to that time, and the house will let you pass.\""
 	prompt(diary, "Read", "Torn diary page", 0.3, nil, function(player)
 		S.Remotes.get("Notify"):FireClient(player, diaryText, "lore")
 		if not state.readDiary then
 			state.readDiary = true
-			addClue("The hour the house died: " .. timeWords(state.answerHour, state.answerMinute) .. ".")
+			addClue("Set the grandfather clock to " .. timeDigits(state.answerHour, state.answerMinute) .. ".")
+			S.State:SetAttribute("HouseTarget", timeDigits(state.answerHour, state.answerMinute))
 		end
 	end)
 	local note = P("AshNote", house.grateAt * CFrame.Angles(0, 0.8, 0.1), Vector3.new(0.9, 0.05, 1.1), Color3.fromRGB(190, 170, 130), Enum.Material.SmoothPlastic, { CanCollide = false })
@@ -1182,6 +1232,7 @@ local function resetPuzzle()
 	table.insert(state.loot, wp)
 	placeRelics()
 	S.State:SetAttribute("HouseClues", "")
+	S.State:SetAttribute("HouseTarget", "")
 	S.State:SetAttribute("HouseRelics", 0)
 	setStage(0)
 end
