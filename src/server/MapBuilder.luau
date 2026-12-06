@@ -642,28 +642,37 @@ local function eerieLight(part, color, range, brightness)
 	return l
 end
 
--- a stake hung with skulls and rags; a dull red glow in the eye sockets
+-- a stake topped with a horned skull, hung with bones and rags; a dull red glow in the eyes
 local function buildSkullTotem(pos, parent)
 	local yaw = rng:NextNumber(0, math.pi * 2)
 	local base = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
-	bp(parent, { Name = "TotemPole", Size = Vector3.new(0.6, 8, 0.6), CFrame = base * CFrame.new(0, 4, 0), Color = Color3.fromRGB(96, 74, 54), Material = Enum.Material.Wood, CanCollide = true })
-	bp(parent, { Name = "TotemArm", Size = Vector3.new(4.2, 0.4, 0.4), CFrame = base * CFrame.new(0, 6.4, 0) * CFrame.Angles(0, 0, 0.08), Color = Color3.fromRGB(58, 42, 30), Material = Enum.Material.Wood })
+	local wood = Color3.fromRGB(88, 66, 48)
+	local bone = Color3.fromRGB(196, 186, 164)
+	bp(parent, { Name = "TotemPole", Size = Vector3.new(0.7, 8, 0.7), CFrame = base * CFrame.new(0, 4, 0), Color = wood, Material = Enum.Material.Wood, CanCollide = true })
+	bp(parent, { Name = "TotemArm", Size = Vector3.new(4.6, 0.4, 0.4), CFrame = base * CFrame.new(0, 5.8, 0) * CFrame.Angles(0, 0, 0.06), Color = wood, Material = Enum.Material.Wood })
+	-- the horned skull on top, facing the way you will come from
+	local top = base * CFrame.new(0, 8.7, 0)
+	local skull = bp(parent, { Name = "Skull", Shape = Enum.PartType.Ball, Size = Vector3.new(1.5, 1.8, 1.6), CFrame = top, Color = bone, Material = Enum.Material.Slate })
+	bp(parent, { Name = "SkullJaw", Size = Vector3.new(0.9, 0.5, 1), CFrame = top * CFrame.new(0, -1.0, -0.3), Color = bone, Material = Enum.Material.Slate })
 	local glowPart
-	for i, h in ipairs({ 7.4, 5.6, 3.8, 2.2 }) do
-		local s = 1.9 - i * 0.1
-		local skull = bp(parent, { Name = "Skull", Shape = Enum.PartType.Ball, Size = Vector3.new(s, s * 1.1, s), CFrame = base * CFrame.new(0.1 * (i % 2 == 0 and 1 or -1), h, -0.2), Material = Enum.Material.Plaster, Color = Color3.fromRGB(236, 228, 208) })
-		for side = -1, 1, 2 do
-			local eye = bp(parent, { Name = "SkullEye", Shape = Enum.PartType.Ball, Size = Vector3.new(0.5, 0.5, 0.3), CFrame = skull.CFrame * CFrame.new(side * 0.3, 0.1, -s * 0.4), Color = Color3.fromRGB(150, 15, 10), Material = Enum.Material.Neon })
-			glowPart = eye
-		end
+	for side = -1, 1, 2 do
+		bp(parent, { Name = "SkullSocket", Shape = Enum.PartType.Ball, Size = Vector3.new(0.5, 0.6, 0.3), CFrame = top * CFrame.new(side * 0.38, 0.1, -0.72), Color = Color3.fromRGB(8, 4, 4), Material = Enum.Material.SmoothPlastic })
+		glowPart = bp(parent, { Name = "SkullEye", Shape = Enum.PartType.Ball, Size = Vector3.new(0.2, 0.2, 0.15), CFrame = top * CFrame.new(side * 0.38, 0.1, -0.84), Color = Color3.fromRGB(255, 30, 20), Material = Enum.Material.Neon })
+		bp(parent, { Name = "Horn", Size = Vector3.new(0.4, 2.6, 0.4), CFrame = top * CFrame.new(side * 1.5, 0.9, 0) * CFrame.Angles(0, 0, -side * 0.85), Color = Color3.fromRGB(150, 138, 116), Material = Enum.Material.Slate })
 	end
-	for _, x in ipairs({ -1.9, 1.9 }) do
-		bp(parent, { Name = "Rag", Size = Vector3.new(0.7, 2.2, 0.06), CFrame = base * CFrame.new(x, 5.2, 0) * CFrame.Angles(0, 0, x * 0.05), Color = Color3.fromRGB(110, 28, 24), Material = Enum.Material.Fabric })
+	-- long bones and rags swaying from the crossbar
+	for _, x in ipairs({ -2.0, -0.9, 0.9, 2.0 }) do
+		bp(parent, { Name = "HangingBone", Size = Vector3.new(0.2, 1.9, 0.2), CFrame = base * CFrame.new(x, 4.6, 0) * CFrame.Angles(0, 0, x * 0.03), Color = bone })
 	end
-	-- skulls on the ground around the foot
-	for k = 1, 5 do
+	for _, x in ipairs({ -1.5, 0, 1.5 }) do
+		bp(parent, { Name = "Rag", Size = Vector3.new(0.7, 2.4, 0.06), CFrame = base * CFrame.new(x, 4.4, 0.1) * CFrame.Angles(0, 0.3, x * 0.04), Color = Color3.fromRGB(100, 24, 20), Material = Enum.Material.Fabric })
+	end
+	-- skulls half-buried around the foot
+	for k = 1, 4 do
 		local a = rng:NextNumber(0, math.pi * 2)
-		bp(parent, { Name = "Skull", Shape = Enum.PartType.Ball, Size = Vector3.new(1.2, 1.3, 1.2), CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 2.4, 0.5, math.sin(a) * 2.4)), Material = Enum.Material.Plaster, Color = Color3.fromRGB(230, 222, 200) })
+		local c = CFrame.new(pos + Vector3.new(math.cos(a) * 2.2, 0.3, math.sin(a) * 2.2)) * CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, 6), 0)
+		bp(parent, { Name = "Skull", Shape = Enum.PartType.Ball, Size = Vector3.new(0.9, 1, 1), CFrame = c, Color = bone, Material = Enum.Material.Slate })
+		bp(parent, { Name = "SkullSocket", Shape = Enum.PartType.Ball, Size = Vector3.new(0.3, 0.3, 0.2), CFrame = c * CFrame.new(0.2, 0.1, -0.42), Color = Color3.fromRGB(8, 4, 4), Material = Enum.Material.SmoothPlastic })
 	end
 	if glowPart then
 		eerieLight(glowPart, Color3.fromRGB(255, 50, 30), 22, 1.2)
