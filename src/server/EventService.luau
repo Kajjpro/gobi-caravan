@@ -169,7 +169,7 @@ DEFS.Wreck = {
 		end
 		-- scattered bundles
 		for i = 1, 5 do
-			part(ev, { Name = "Bundle", Size = Vector3.new(1.4, 1, 1.8), CFrame = CFrame.new(at + Vector3.new(rng:NextNumber(-6, 6), 0.5, rng:NextNumber(-5, 5))) * CFrame.Angles(0, rng:NextNumber(0, 6), 0.2), Color = Color3.fromRGB(150, 70 + i * 8, 40), Material = Enum.Material.Fabric })
+			part(ev, { Name = "Bundle", Size = Vector3.new(1.4, 1, 1.8), CFrame = CFrame.new(at + Vector3.new(rng:NextNumber(-6, 6), 0.5, rng:NextNumber(-5, 5))) * CFrame.Angles(0, rng:NextNumber(0, 6), 0.2), Color = Color3.fromRGB(214, 150 - i * 12, 90), Material = Enum.Material.Fabric })
 		end
 		local anchor = ev.anchor
 		addPrompt(anchor, "Search the wreck", "Abandoned caravan", 3, function(player)
@@ -460,7 +460,16 @@ DEFS.Mirage = {
 		for i = 1, 3 do
 			local a = i * 2.1
 			local c = at + Vector3.new(math.cos(a) * 8, 0, math.sin(a) * 8)
-			part(ev, { Name = "Shape", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4, 9, 9), CFrame = CFrame.new(c + Vector3.new(0, 2, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(40, 34, 30), Material = Enum.Material.Fabric, Transparency = 0.25 })
+			-- ghostly gers: almost real, a little see-through
+			local ger = S.Assets.mesh("Ger")
+			if ger then
+				ger.Size = ger.Size * 0.8
+				ger.Transparency = 0.35
+				ger.CFrame = CFrame.new(c + Vector3.new(0, ger.Size.Y / 2 - 0.2, 0)) * CFrame.Angles(0, a, 0)
+				ger.Parent = ev.model
+			else
+				part(ev, { Name = "Shape", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4, 9, 9), CFrame = CFrame.new(c + Vector3.new(0, 2, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(40, 34, 30), Material = Enum.Material.Fabric, Transparency = 0.25 })
+			end
 			local fire = part(ev, { Name = "Flame", Shape = Enum.PartType.Ball, Size = Vector3.new(1.6, 1.6, 1.6), Position = c + Vector3.new(4.5, 0.9, 0), Color = Color3.fromRGB(255, 150, 60), Material = Enum.Material.Neon })
 			local pl = Instance.new("PointLight")
 			pl.Color = Color3.fromRGB(255, 150, 70)
@@ -511,7 +520,7 @@ DEFS.Cliffs = {
 	build = function(ev, at)
 		local solid = solidFolder()
 		ev.solid = {}
-		local reds = { Color3.fromRGB(176, 78, 46), Color3.fromRGB(196, 96, 54), Color3.fromRGB(160, 66, 40) }
+		local reds = { Color3.fromRGB(226, 112, 58), Color3.fromRGB(240, 132, 70), Color3.fromRGB(214, 98, 50) }
 		local layers = { { 30, 3, 24, 0 }, { 22, 3, 17, 3 }, { 14, 2.5, 11, 6 } }
 		local top = at.Y
 		for i, l in ipairs(layers) do

@@ -177,9 +177,11 @@ local function update()
 					ui.label.TextColor3 = color
 					ui.label.Text = string.upper(title)
 					ui.dist.Text = math.floor(d) .. "m"
-					local showText = not clashes(x - 75, y - 50, 150, 50)
-					ui.label.Visible = showText
-					ui.dist.Visible = showText
+					-- never on top of any text: the top HUD, the objectives card, banners, toasts
+					local topSafe = math.min(260, cam.ViewportSize.Y * 0.3)
+					if y < topSafe or clashes(x - 75, y - 50, 150, 50) then
+						ui.frame.Visible = false
+					end
 				else
 					ui.frame.Visible = false
 				end
