@@ -724,6 +724,16 @@ function EventService.init(services)
 	folder.Name = "GobiEvents"
 	folder.Parent = Workspace
 	S.State:SetAttribute("Blessing", "")
+	-- Studio only: lets a tester spawn chosen events (ServerStorage.ForceEvents:Invoke({...}))
+	if game:GetService("RunService"):IsStudio() then
+		local bf = Instance.new("BindableFunction")
+		bf.Name = "ForceEvents"
+		bf.OnInvoke = function(ids)
+			EventService.force(ids)
+			return true
+		end
+		bf.Parent = game:GetService("ServerStorage")
+	end
 end
 
 function EventService.start()
