@@ -152,7 +152,7 @@ local function build(prompt, inputType)
 		Position = UDim2.new(0, 70, 0.5, 3),
 		Size = UDim2.new(1, -74, 0, 16),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = UI.Colors.Sand,
 		Text = string.upper(prompt.ObjectText),

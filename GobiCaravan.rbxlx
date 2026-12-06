@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000023"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="Lighting" referent="RBX00000024"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000025"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000006"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Gobi Caravan: every tunable number lives here.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000024"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="Lighting" referent="RBX00000025"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000026"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000006"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Gobi Caravan: every tunable number lives here.
 -- If the game is too hard or too easy, tweak it here.
 
 local Config = {}
@@ -440,7 +440,7 @@ function Util.formatTime(t)
 end
 
 return Util
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000026"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000015"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[-- Gobi Caravan: server entry point.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000027"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000015"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[-- Gobi Caravan: server entry point.
 -- Loads every module, calls init(S), then start().
 
 local Players = game:GetService("Players")
@@ -658,7 +658,9 @@ local function placeModel()
 		local roll = math.sin(strideT) * 0.07 * leanSmooth + math.sin(now * 2.2) * 0.04 * (1 - leanSmooth)
 		local twitch = (math.sin(now * 17) > 0.97) and 0.06 or 0
 		local cf = CFrame.lookAt(pos, pos + facing)
-		model:PivotTo(cf * CFrame.new(0, modelLift + bob, 0) * CFrame.Angles(lean + twitch, 0, roll))
+		local pose = cf * CFrame.new(0, modelLift + bob, 0) * CFrame.Angles(lean + twitch, 0, roll)
+		model:SetAttribute("Pose", pose)
+		model:PivotTo(pose)
 	end
 end
 
@@ -1058,6 +1060,7 @@ function AlmasAI.init(services)
 	Config = S.Config
 	Util = S.Util
 	model, modelLift = buildModel()
+	game:GetService("CollectionService"):AddTag(model, "SmoothPose")
 end
 
 function AlmasAI.start()
@@ -1236,9 +1239,11 @@ local function setPose(camel, dt)
 	camel.kneelAmt = (camel.kneelAmt or 0) + (target - (camel.kneelAmt or 0)) * math.min(1, dt * 4)
 	local kneel = -camel.lift * 0.42 * camel.kneelAmt
 
-	local moving = camel.speed > 1 and not camel.kneeling
+	-- smoothed speed: no flicker between walking and standing
+	camel.smoothSpeed = (camel.smoothSpeed or 0) + (camel.speed - (camel.smoothSpeed or 0)) * math.min(1, dt * 5)
+	local moving = camel.smoothSpeed > 1.5 and not camel.kneeling
 	camel.gait = (camel.gait or 0) + ((moving and 1 or 0) - (camel.gait or 0)) * math.min(1, dt * 6)
-	camel.phase = (camel.phase or camel.index) + camel.speed * dt * 0.62
+	camel.phase = (camel.phase or camel.index) + camel.smoothSpeed * dt * 0.62
 
 	local g = camel.gait
 	local bob = math.abs(math.sin(camel.phase)) * 0.28 * g
@@ -1249,7 +1254,13 @@ local function setPose(camel, dt)
 	local breathe = math.sin(os.clock() * 1.6 + camel.index * 2) * 0.05 * (1 - g) * (1 - camel.kneelAmt)
 
 	local cf = CFrame.lookAt(camel.position, camel.position + camel.facing)
-	camel.model:PivotTo(cf * CFrame.new(0, camel.lift + kneel + bob + breathe, 0) * CFrame.Angles(pitch, yaw, roll))
+	local pose = cf * CFrame.new(0, camel.lift + kneel + bob + breathe, 0) * CFrame.Angles(pitch, yaw, roll)
+	-- clients glide the model to this pose every frame (see client Smooth.luau)
+	camel.model:SetAttribute("Pose", pose)
+	if not camel.placed then
+		camel.placed = true
+		camel.model:PivotTo(pose)
+	end
 
 	if camel.dust then
 		camel.dust.Rate = (moving and not Util.isSafeAt(camel.position)) and 14 or 0
@@ -1278,6 +1289,7 @@ local function makeCamel(index, pos, load)
 		lastAttended = os.clock(),
 		speed = 0,
 	}
+	game:GetService("CollectionService"):AddTag(camel.model, "SmoothPose")
 	camel.model.Parent = folder
 	-- sand kicked up by the feet
 	local body = camel.model.PrimaryPart
@@ -1571,7 +1583,8 @@ local function tick(dt)
 				local diff = Util.flat(target - camel.position)
 				local dist = diff.Magnitude
 				if dist > arrive and not afraid then
-					local step = math.min(Config.Camel.MaxSpeed * dt, dist - arrive)
+					local ease = math.clamp((dist - arrive) / 5, 0.3, 1)
+					local step = math.min(Config.Camel.MaxSpeed * ease * dt, dist - arrive)
 					-- catch up faster when far behind
 					if dist > 40 then
 						step = math.min(Config.Camel.MaxSpeed * 1.6 * dt, dist - arrive)
@@ -3644,7 +3657,8 @@ runNight = function(night, isRetry)
 		title = title .. " (retry)"
 	end
 	notifyAll(title, "title")
-	task.wait(4)
+	-- the very first night opens with the story card
+	task.wait((night == 1 and not isRetry) and 11.6 or 4)
 	if my ~= token then
 		return
 	end
@@ -3765,6 +3779,12 @@ function GameManager.init(services)
 	rays.Intensity = 0.04
 	rays.Spread = 0.6
 	rays.Parent = Lighting
+
+	-- a big moon and a dense starfield: the Gobi sky is the show at night
+	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
+	sky.MoonAngularSize = 16
+	sky.StarCount = 5000
+	sky.Parent = Lighting
 
 	-- terrain palette: golden sand, blue-slate rock
 	local terrain = workspace.Terrain
@@ -5734,7 +5754,7 @@ function WormAI.start()
 end
 
 return WormAI
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000028"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000027"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000022"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Gobi Caravan: client entry point.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000029"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000028"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000023"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Gobi Caravan: client entry point.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
@@ -5762,7 +5782,7 @@ gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 ctx.gui = gui
 
-local modules = { "Audio", "HUD", "Panels", "Cinematic", "Guide", "Events", "Effects", "Tips", "Input", "Prompts", "Voice" }
+local modules = { "Audio", "HUD", "Panels", "Cinematic", "Smooth", "Guide", "Events", "Effects", "Tips", "Input", "Prompts", "Voice" }
 for _, name in ipairs(modules) do
 	local mod = require(script:WaitForChild(name))
 	local ok, err = pcall(mod.init, ctx)
@@ -5954,14 +5974,15 @@ local fov = 70
 local roll = 0
 
 local NUMBERS = { "ONE", "TWO", "THREE" }
+-- Under each night's title: where you're going tonight, and why it matters.
 local OMENS = {
-	"The sand is listening.",
-	"Something walks behind the caravan.",
-	"Not everyone who follows you is a friend.",
+	"Tonight: reach the first camp, light a fire, survive until dawn.\nThe White Monastery is three nights away.",
+	"Tonight: reach the second camp in the Stone Valley.\nOne more night after this, and the drum is home.",
+	"Tonight: carry the drum inside the White Monastery walls and hold them until dawn.\nThen the worm sleeps for another hundred years.",
 }
 
 local function spaced(s)
-	return (string.gsub(s, "(.)", "%1 ")):sub(1, -2)
+	return s
 end
 
 ---------------------------------------------------------------- letterbox + black
@@ -6025,6 +6046,21 @@ function Cinematic.title(text)
 		name = string.gsub(name, "%s+$", "")
 		local retry = string.find(text, "retry", 1, true) ~= nil
 		Cinematic.black(0, 1.6)
+		if n == 1 and not retry then
+			-- the story, once, before the first night
+			showCard(
+				"THE SHAMAN'S DRUM",
+				"WHY YOU ARE HERE",
+				"Old Shaman Oyuun is dead, and under the Gobi the Death Worm is waking.\n"
+					.. "Only her drum, beaten inside the White Monastery, can put it back to sleep.\n"
+					.. "Carry it there: three nights across the desert. Make camp each night. Keep the fire alive.",
+				7
+			)
+			task.wait(7.6)
+			if C.State:GetAttribute("Night") ~= 1 then
+				return
+			end
+		end
 		showCard(
 			spaced("NIGHT " .. (NUMBERS[n] or tostring(n))),
 			spaced(string.upper(name)),
@@ -6296,11 +6332,14 @@ function Cinematic.init(ctx)
 		}),
 	})
 	refs.cardOmen = UI.make("TextLabel", {
-		Position = UDim2.new(0, 0, 0, 146),
-		Size = UDim2.new(1, 0, 0, 30),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 146),
+		Size = UDim2.new(0, 760, 0, 30),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		TextWrapped = true,
 		Font = UI.FontDisplay,
 		TextSize = 22,
-		TextColor3 = UI.Colors.Muted,
+		TextColor3 = Color3.fromRGB(214, 206, 192),
 		Text = "",
 		ZIndex = 6,
 		Parent = card,
@@ -6941,7 +6980,7 @@ local function makeMarker()
 		Size = UDim2.new(1, 0, 0, 14),
 		BackgroundTransparency = 1,
 		Font = UI.FontLabel,
-		TextSize = 12,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Text,
 		Text = "",
 		Parent = m,
@@ -6987,6 +7026,91 @@ local function tintMirage(model)
 	end
 end
 
+---------------------------------------------------------------- monastery beacon
+-- A pale pillar of light rising from the White Monastery, drawn on screen so the
+-- fog never hides it: the final destination is always visible on the horizon.
+local MONASTERY = Vector3.new(0, 14, 1260)
+local beacon = {}
+
+local function buildBeacon()
+	beacon.root = UI.make("Frame", {
+		Name = "Beacon",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Size = UDim2.new(0, 60, 0, 300),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 0,
+		Parent = layer,
+	})
+	local function shaft(width, alpha)
+		local f = UI.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 0),
+			Size = UDim2.new(0, width, 1, 0),
+			BackgroundColor3 = Color3.fromRGB(255, 226, 160),
+			BorderSizePixel = 0,
+			ZIndex = 0,
+			Parent = beacon.root,
+		}, {
+			UI.make("UIGradient", {
+				Rotation = 90,
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1),
+					NumberSequenceKeypoint.new(0.6, alpha + (1 - alpha) * 0.5),
+					NumberSequenceKeypoint.new(1, alpha),
+				}),
+			}),
+		})
+		return f
+	end
+	beacon.glow = shaft(46, 0.82)
+	beacon.core = shaft(4, 0.25)
+	beacon.label = UI.make("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 1, 4),
+		Size = UDim2.new(0, 220, 0, 18),
+		BackgroundTransparency = 1,
+		Font = UI.FontBold,
+		TextSize = 14,
+		TextColor3 = Color3.fromRGB(255, 226, 160),
+		Text = "",
+		ZIndex = 0,
+		Parent = beacon.root,
+	})
+	UI.textShadow(beacon.label, 0.4)
+end
+
+local function updateBeacon(inNight, hrp, cam)
+	local root = beacon.root
+	if not root then
+		return
+	end
+	if not inNight or not hrp or not cam then
+		root.Visible = false
+		return
+	end
+	local d = C.Util.flatDist(MONASTERY, hrp.Position)
+	if d < 70 then
+		root.Visible = false
+		return
+	end
+	local sp, onScreen = cam:WorldToScreenPoint(MONASTERY)
+	if not onScreen or sp.Z <= 0 then
+		root.Visible = false
+		return
+	end
+	local inset = GuiService:GetGuiInset()
+	local y = math.clamp(sp.Y - inset.Y, 120, cam.ViewportSize.Y * 0.6)
+	root.Position = UDim2.fromOffset(sp.X, y)
+	root.Size = UDim2.new(0, 60, 0, math.max(80, y))
+	local pulse = 0.5 + 0.5 * math.sin(os.clock() * 1.4)
+	beacon.core.BackgroundTransparency = 0.1 * pulse
+	root.Visible = true
+	beacon.label.Text = "WHITE MONASTERY  " .. string.format("%.1f", d / 1000) .. " km"
+	local lx, ly = sp.X - 110, y + 4
+	beacon.label.Visible = not clashes(lx, ly, 220, 18)
+end
+
 local function update()
 	local phase = C.State:GetAttribute("Phase")
 	local inNight = phase == "Travel" or phase == "Camp"
@@ -6994,6 +7118,7 @@ local function update()
 	local cam = Workspace.CurrentCamera
 	local cards = (not C.gui.Enabled) or (C.Panels and C.Panels.busy and C.Panels.busy())
 	local hideAll = (not inNight) or not hrp or not cam or cards or player:GetAttribute("Dead")
+	updateBeacon(inNight and not cards and not player:GetAttribute("Dead"), hrp, cam)
 
 	local seen = {}
 	for _, model in ipairs(folder:GetChildren()) do
@@ -7070,6 +7195,7 @@ function Events.init(ctx)
 		ZIndex = 0,
 		Parent = ctx.gui,
 	})
+	buildBeacon()
 	task.spawn(function()
 		folder = Workspace:WaitForChild("GobiEvents")
 		RunService.RenderStepped:Connect(function()
@@ -7114,7 +7240,7 @@ local lastSafe = -100
 local ROMAN = { "I", "II", "III" }
 
 local function spaced(s)
-	return (string.gsub(s, "(.)", "%1 ")):sub(1, -2)
+	return s
 end
 
 ---------------------------------------------------------------- world queries
@@ -7238,7 +7364,7 @@ local function buildSteps()
 
 	local pit = folder and folder:FindFirstChild("FirePit")
 	local lit = fireLit(folder)
-	local fireHow = "Hold E at the fire pit. Fire keeps you warm, but its light draws spirits."
+	local fireHow = "Hold E at the fire pit (1 firewood). Without fire you freeze before dawn. Its light draws spirits, though."
 	if not lit and wood <= 0 then
 		fireHow = "No firewood left! Pick saxaul bushes nearby (hold E), then light the fire."
 	end
@@ -7272,8 +7398,8 @@ local function buildSteps()
 		table.insert(list, {
 			id = "ger",
 			text = "Build the ger",
-			how = solo and "Hold E at the ger site. A ger shelters you from the cold."
-				or "Two players hold E at the ger site at the same time.",
+			how = solo and "Hold E at the ger site. Its stove keeps you warm all night, even if the fire dies."
+				or "Two players hold E at the ger site together. Its stove keeps you warm all night.",
 			done = gerBuilt(folder),
 			target = site,
 			label = "GER SITE",
@@ -7283,7 +7409,7 @@ local function buildSteps()
 		table.insert(list, {
 			id = "shagai",
 			text = "Roll the shagai",
-			how = "Hold E at the shagai mat to see tomorrow's prophecy. On later nights, it can lie.",
+			how = "Hold E at the shagai mat. The ankle bones warn you what tomorrow night brings. Later on, they can lie.",
 			done = C.shagaiNight == night,
 			target = mat,
 			label = "SHAGAI",
@@ -7296,7 +7422,8 @@ local function buildSteps()
 		id = "survive",
 		text = "Survive until dawn",
 		detail = C.Util.formatTime(timeLeft),
-		how = "Stay warm near the fire or in the ger. Stay quiet on sand. Don't wander off alone.",
+		how = (night == 3) and "At dawn the drum is home and the worm sleeps. Stay inside the walls, warm and together."
+			or "At dawn the caravan moves on. Stay warm by the fire or in the ger, quiet, and together.",
 		done = false,
 	})
 
@@ -7360,8 +7487,21 @@ local function buildTracker(gui)
 		Parent = t,
 	})
 	UI.textShadow(refs.trackerTitle, 0.3)
+	-- the whole journey at a glance: where you've been, where you're going tonight
+	refs.journey = UI.make("TextLabel", {
+		Position = UDim2.new(0, 0, 0, 20),
+		Size = UDim2.new(1, 0, 0, 18),
+		Font = UI.FontSemi,
+		TextSize = 14,
+		RichText = true,
+		TextColor3 = UI.Colors.Muted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "",
+		Parent = t,
+	})
+	UI.textShadow(refs.journey, 0.3)
 	UI.make("Frame", {
-		Position = UDim2.new(0, 0, 0, 22),
+		Position = UDim2.new(0, 0, 0, 44),
 		Size = UDim2.new(0, 160, 0, 1),
 		BackgroundColor3 = UI.Colors.Gold,
 		BackgroundTransparency = 0.4,
@@ -7375,7 +7515,7 @@ local function buildTracker(gui)
 		}),
 	})
 	refs.list = UI.make("Frame", {
-		Position = UDim2.new(0, 0, 0, 32),
+		Position = UDim2.new(0, 0, 0, 54),
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
@@ -7401,7 +7541,7 @@ local function buildTracker(gui)
 	local head = UI.make("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 26),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextYAlignment = Enum.TextYAlignment.Bottom,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = UI.Colors.Danger,
@@ -7498,7 +7638,19 @@ local function renderTracker(list, phase, night)
 	if not show then
 		return
 	end
-	refs.trackerTitle.Text = spaced("NIGHT " .. (ROMAN[night] or tostring(night)) .. "   OBJECTIVES")
+	refs.trackerTitle.Text = "NIGHT " .. (ROMAN[night] or tostring(night)) .. " OF III  ·  TONIGHT'S TASKS"
+	local stops = { "Camp 1", "Camp 2", "White Monastery" }
+	local parts = {}
+	for i, name in ipairs(stops) do
+		if i < night then
+			table.insert(parts, '<font color="#78D88E">' .. name .. "</font>")
+		elseif i == night then
+			table.insert(parts, '<font color="#F6D08C"><b>' .. name .. "</b></font>")
+		else
+			table.insert(parts, name)
+		end
+	end
+	refs.journey.Text = "Goal: " .. table.concat(parts, "  ›  ")
 
 	-- rebuild rows when the set of steps changes
 	local sig = ""
@@ -7685,7 +7837,7 @@ local function buildWaypoint(gui)
 		Position = UDim2.new(0, 0, 0, 44),
 		Size = UDim2.new(1, 0, 0, 14),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Text,
 		Text = "",
 		Parent = w,
@@ -7928,7 +8080,7 @@ local WIND = {
 
 local function spaced(s)
 	-- light letter-spacing for small caps labels
-	return (string.gsub(s, "(.)", "%1 ")):sub(1, -2)
+	return s
 end
 
 ---------------------------------------------------------------- objective logic
@@ -8038,7 +8190,7 @@ local function buildTop(gui)
 		Size = UDim2.new(1, 0, 0, 16),
 		Position = UDim2.new(0, 0, 0, 21),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Muted,
 		Text = "",
 		Parent = top,
@@ -8184,7 +8336,7 @@ local function buildRight(gui)
 		label({
 			Size = UDim2.new(1, 0, 0, 12),
 			Font = UI.FontLabel,
-			TextSize = 12,
+			TextSize = 14,
 			TextColor3 = UI.Colors.Muted,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Text = spaced(name),
@@ -8234,7 +8386,7 @@ local function buildVitals(gui)
 	refs.warmthIcon = label({
 		Size = UDim2.new(0, 70, 0, 14),
 		Font = UI.FontLabel,
-		TextSize = 12,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Muted,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = spaced("WARMTH"),
@@ -8297,7 +8449,7 @@ local function buildVitals(gui)
 		Position = UDim2.new(0, 0, 0, 44),
 		Size = UDim2.new(0, 70, 0, 14),
 		Font = UI.FontLabel,
-		TextSize = 12,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Muted,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = spaced("NOISE"),
@@ -8308,7 +8460,7 @@ local function buildVitals(gui)
 		Position = UDim2.new(1, 0, 0, 44),
 		Size = UDim2.new(0, 140, 0, 14),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Text = "SILENT",
 		Parent = v,
@@ -8338,7 +8490,7 @@ local function buildVitals(gui)
 		Position = UDim2.new(0, 0, 0, 86),
 		Size = UDim2.new(0, 70, 0, 14),
 		Font = UI.FontLabel,
-		TextSize = 12,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Muted,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = spaced("WORM"),
@@ -8349,7 +8501,7 @@ local function buildVitals(gui)
 		Position = UDim2.new(1, 0, 0, 86),
 		Size = UDim2.new(0, 220, 0, 14),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Text = "",
 		Parent = v,
@@ -9113,7 +9265,7 @@ end
 ---------------------------------------------------------------- loading screen
 
 local function spaced(str)
-	return (string.gsub(str, "(.)", "%1 ")):sub(1, -2)
+	return str
 end
 
 local function buildLoading()
@@ -9200,7 +9352,7 @@ local function buildLoading()
 		Position = UDim2.new(0.5, 0, 1, -40),
 		Size = UDim2.new(0.8, 0, 0, 24),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Faint,
 		Text = spaced("BUILDING THE DESERT"),
 		ZIndex = 41,
@@ -9360,7 +9512,7 @@ local function buildLobby()
 		Position = UDim2.new(0, 0, 0, 362),
 		Size = UDim2.new(1, 0, 0, 16),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Muted,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "",
@@ -9387,7 +9539,7 @@ local function buildLobby()
 			Position = UDim2.new(0, 4, 0, 48),
 			Size = UDim2.new(1, -8, 0, 16),
 			Font = UI.FontSemi,
-			TextSize = 13,
+			TextSize = 14,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			Text = "",
 			Parent = slot,
@@ -10083,7 +10235,7 @@ local function build(prompt, inputType)
 		Position = UDim2.new(0, 70, 0.5, 3),
 		Size = UDim2.new(1, -74, 0, 16),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = UI.Colors.Sand,
 		Text = string.upper(prompt.ObjectText),
@@ -10227,7 +10379,51 @@ function Prompts.init(ctx)
 end
 
 return Prompts
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001F"><Properties><string name="Name">Tips</string><ProtectedString name="Source"><![CDATA[-- Contextual one-time tips: teach each mechanic the first time it matters,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001F"><Properties><string name="Name">Smooth</string><ProtectedString name="Source"><![CDATA[-- Smooth motion for server-driven models (camels, the Almas).
+-- The server moves them about 20 times a second, which looks jittery if shown
+-- as-is. The server publishes a "Pose" attribute instead; every frame the client
+-- glides the model toward it, so walking, bobbing and turning look fluid.
+local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
+
+local Smooth = {}
+
+local shown = {} -- model -> CFrame currently displayed
+
+local function step(dt)
+	local k = 1 - math.exp(-dt * 12)
+	for _, model in ipairs(CollectionService:GetTagged("SmoothPose")) do
+		local target = model:GetAttribute("Pose")
+		if typeof(target) == "CFrame" and model.Parent then
+			local cur = shown[model]
+			if not cur or (cur.Position - target.Position).Magnitude > 30 then
+				cur = target -- first frame or a teleport: snap
+			else
+				cur = cur:Lerp(target, k)
+			end
+			shown[model] = cur
+			model:PivotTo(cur)
+		end
+	end
+	for model in pairs(shown) do
+		if not model.Parent then
+			shown[model] = nil
+		end
+	end
+end
+
+function Smooth.init(ctx)
+	ctx.Smooth = Smooth
+	RunService:BindToRenderStep("GobiSmooth", Enum.RenderPriority.Camera.Value - 1, function(dt)
+		local ok, err = pcall(step, dt)
+		if not ok then
+			warn("[Smooth] " .. tostring(err))
+		end
+	end)
+end
+
+return Smooth
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000020"><Properties><string name="Name">Tips</string><ProtectedString name="Source"><![CDATA[-- Contextual one-time tips: teach each mechanic the first time it matters,
 -- instead of a wall of tutorial text (progressive disclosure).
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
@@ -10344,7 +10540,7 @@ function Tips.init(ctx)
 end
 
 return Tips
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000020"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- UI theme + helpers.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000021"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- UI theme + helpers.
 -- Look: cinematic and minimal. Thin type and soft dark glass instead of heavy boxes.
 -- Gold accents for the caravan, ember for warmth, frost blue for cold.
 -- Every interactive element gets hover/press motion and a sound.
@@ -10359,13 +10555,13 @@ local UI = {}
 --  Body:    Builder Sans (clean, readable)
 --  Journal: Special Elite (typewriter)
 UI.FontDisplay = Enum.Font.Merriweather
-UI.FontLabel = Enum.Font.Oswald
+UI.FontLabel = Enum.Font.BuilderSansBold
 UI.Font = Enum.Font.BuilderSans
 UI.FontSemi = Enum.Font.BuilderSansMedium
 UI.FontBold = Enum.Font.BuilderSansBold
 UI.FontHeavy = Enum.Font.BuilderSansExtraBold
 UI.FontTitle = UI.FontDisplay
-UI.FontJournal = Enum.Font.SpecialElite
+UI.FontJournal = Enum.Font.Merriweather
 
 UI.TextSize = {
 	Huge = 64,
@@ -10661,7 +10857,7 @@ function UI.responsive(guiObject)
 end
 
 return UI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000021"><Properties><string name="Name">Voice</string><ProtectedString name="Source"><![CDATA[-- Measures mic loudness and sends it to the server (talking loud = noise).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000022"><Properties><string name="Name">Voice</string><ProtectedString name="Source"><![CDATA[-- Measures mic loudness and sends it to the server (talking loud = noise).
 -- Needs Roblox's Audio API: VoiceChatService.UseAudioApi = Enabled.
 -- Does nothing for players without voice chat.
 local Players = game:GetService("Players")

@@ -198,7 +198,7 @@ end
 ---------------------------------------------------------------- loading screen
 
 local function spaced(str)
-	return (string.gsub(str, "(.)", "%1 ")):sub(1, -2)
+	return str
 end
 
 local function buildLoading()
@@ -285,7 +285,7 @@ local function buildLoading()
 		Position = UDim2.new(0.5, 0, 1, -40),
 		Size = UDim2.new(0.8, 0, 0, 24),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Faint,
 		Text = spaced("BUILDING THE DESERT"),
 		ZIndex = 41,
@@ -445,7 +445,7 @@ local function buildLobby()
 		Position = UDim2.new(0, 0, 0, 362),
 		Size = UDim2.new(1, 0, 0, 16),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Muted,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "",
@@ -472,7 +472,7 @@ local function buildLobby()
 			Position = UDim2.new(0, 4, 0, 48),
 			Size = UDim2.new(1, -8, 0, 16),
 			Font = UI.FontSemi,
-			TextSize = 13,
+			TextSize = 14,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			Text = "",
 			Parent = slot,

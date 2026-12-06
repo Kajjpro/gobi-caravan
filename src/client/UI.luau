@@ -13,13 +13,13 @@ local UI = {}
 --  Body:    Builder Sans (clean, readable)
 --  Journal: Special Elite (typewriter)
 UI.FontDisplay = Enum.Font.Merriweather
-UI.FontLabel = Enum.Font.Oswald
+UI.FontLabel = Enum.Font.BuilderSansBold
 UI.Font = Enum.Font.BuilderSans
 UI.FontSemi = Enum.Font.BuilderSansMedium
 UI.FontBold = Enum.Font.BuilderSansBold
 UI.FontHeavy = Enum.Font.BuilderSansExtraBold
 UI.FontTitle = UI.FontDisplay
-UI.FontJournal = Enum.Font.SpecialElite
+UI.FontJournal = Enum.Font.Merriweather
 
 UI.TextSize = {
 	Huge = 64,

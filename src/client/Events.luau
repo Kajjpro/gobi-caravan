@@ -85,7 +85,7 @@ local function makeMarker()
 		Size = UDim2.new(1, 0, 0, 14),
 		BackgroundTransparency = 1,
 		Font = UI.FontLabel,
-		TextSize = 12,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Text,
 		Text = "",
 		Parent = m,
@@ -131,6 +131,91 @@ local function tintMirage(model)
 	end
 end
 
+---------------------------------------------------------------- monastery beacon
+-- A pale pillar of light rising from the White Monastery, drawn on screen so the
+-- fog never hides it: the final destination is always visible on the horizon.
+local MONASTERY = Vector3.new(0, 14, 1260)
+local beacon = {}
+
+local function buildBeacon()
+	beacon.root = UI.make("Frame", {
+		Name = "Beacon",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Size = UDim2.new(0, 60, 0, 300),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 0,
+		Parent = layer,
+	})
+	local function shaft(width, alpha)
+		local f = UI.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 0),
+			Size = UDim2.new(0, width, 1, 0),
+			BackgroundColor3 = Color3.fromRGB(255, 226, 160),
+			BorderSizePixel = 0,
+			ZIndex = 0,
+			Parent = beacon.root,
+		}, {
+			UI.make("UIGradient", {
+				Rotation = 90,
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1),
+					NumberSequenceKeypoint.new(0.6, alpha + (1 - alpha) * 0.5),
+					NumberSequenceKeypoint.new(1, alpha),
+				}),
+			}),
+		})
+		return f
+	end
+	beacon.glow = shaft(46, 0.82)
+	beacon.core = shaft(4, 0.25)
+	beacon.label = UI.make("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 1, 4),
+		Size = UDim2.new(0, 220, 0, 18),
+		BackgroundTransparency = 1,
+		Font = UI.FontBold,
+		TextSize = 14,
+		TextColor3 = Color3.fromRGB(255, 226, 160),
+		Text = "",
+		ZIndex = 0,
+		Parent = beacon.root,
+	})
+	UI.textShadow(beacon.label, 0.4)
+end
+
+local function updateBeacon(inNight, hrp, cam)
+	local root = beacon.root
+	if not root then
+		return
+	end
+	if not inNight or not hrp or not cam then
+		root.Visible = false
+		return
+	end
+	local d = C.Util.flatDist(MONASTERY, hrp.Position)
+	if d < 70 then
+		root.Visible = false
+		return
+	end
+	local sp, onScreen = cam:WorldToScreenPoint(MONASTERY)
+	if not onScreen or sp.Z <= 0 then
+		root.Visible = false
+		return
+	end
+	local inset = GuiService:GetGuiInset()
+	local y = math.clamp(sp.Y - inset.Y, 120, cam.ViewportSize.Y * 0.6)
+	root.Position = UDim2.fromOffset(sp.X, y)
+	root.Size = UDim2.new(0, 60, 0, math.max(80, y))
+	local pulse = 0.5 + 0.5 * math.sin(os.clock() * 1.4)
+	beacon.core.BackgroundTransparency = 0.1 * pulse
+	root.Visible = true
+	beacon.label.Text = "WHITE MONASTERY  " .. string.format("%.1f", d / 1000) .. " km"
+	local lx, ly = sp.X - 110, y + 4
+	beacon.label.Visible = not clashes(lx, ly, 220, 18)
+end
+
 local function update()
 	local phase = C.State:GetAttribute("Phase")
 	local inNight = phase == "Travel" or phase == "Camp"
@@ -138,6 +223,7 @@ local function update()
 	local cam = Workspace.CurrentCamera
 	local cards = (not C.gui.Enabled) or (C.Panels and C.Panels.busy and C.Panels.busy())
 	local hideAll = (not inNight) or not hrp or not cam or cards or player:GetAttribute("Dead")
+	updateBeacon(inNight and not cards and not player:GetAttribute("Dead"), hrp, cam)
 
 	local seen = {}
 	for _, model in ipairs(folder:GetChildren()) do
@@ -214,6 +300,7 @@ function Events.init(ctx)
 		ZIndex = 0,
 		Parent = ctx.gui,
 	})
+	buildBeacon()
 	task.spawn(function()
 		folder = Workspace:WaitForChild("GobiEvents")
 		RunService.RenderStepped:Connect(function()

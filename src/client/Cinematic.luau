@@ -24,14 +24,15 @@ local fov = 70
 local roll = 0
 
 local NUMBERS = { "ONE", "TWO", "THREE" }
+-- Under each night's title: where you're going tonight, and why it matters.
 local OMENS = {
-	"The sand is listening.",
-	"Something walks behind the caravan.",
-	"Not everyone who follows you is a friend.",
+	"Tonight: reach the first camp, light a fire, survive until dawn.\nThe White Monastery is three nights away.",
+	"Tonight: reach the second camp in the Stone Valley.\nOne more night after this, and the drum is home.",
+	"Tonight: carry the drum inside the White Monastery walls and hold them until dawn.\nThen the worm sleeps for another hundred years.",
 }
 
 local function spaced(s)
-	return (string.gsub(s, "(.)", "%1 ")):sub(1, -2)
+	return s
 end
 
 ---------------------------------------------------------------- letterbox + black
@@ -95,6 +96,21 @@ function Cinematic.title(text)
 		name = string.gsub(name, "%s+$", "")
 		local retry = string.find(text, "retry", 1, true) ~= nil
 		Cinematic.black(0, 1.6)
+		if n == 1 and not retry then
+			-- the story, once, before the first night
+			showCard(
+				"THE SHAMAN'S DRUM",
+				"WHY YOU ARE HERE",
+				"Old Shaman Oyuun is dead, and under the Gobi the Death Worm is waking.\n"
+					.. "Only her drum, beaten inside the White Monastery, can put it back to sleep.\n"
+					.. "Carry it there: three nights across the desert. Make camp each night. Keep the fire alive.",
+				7
+			)
+			task.wait(7.6)
+			if C.State:GetAttribute("Night") ~= 1 then
+				return
+			end
+		end
 		showCard(
 			spaced("NIGHT " .. (NUMBERS[n] or tostring(n))),
 			spaced(string.upper(name)),
@@ -366,11 +382,14 @@ function Cinematic.init(ctx)
 		}),
 	})
 	refs.cardOmen = UI.make("TextLabel", {
-		Position = UDim2.new(0, 0, 0, 146),
-		Size = UDim2.new(1, 0, 0, 30),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 146),
+		Size = UDim2.new(0, 760, 0, 30),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		TextWrapped = true,
 		Font = UI.FontDisplay,
 		TextSize = 22,
-		TextColor3 = UI.Colors.Muted,
+		TextColor3 = Color3.fromRGB(214, 206, 192),
 		Text = "",
 		ZIndex = 6,
 		Parent = card,

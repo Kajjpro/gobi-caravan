@@ -64,9 +64,11 @@ local function setPose(camel, dt)
 	camel.kneelAmt = (camel.kneelAmt or 0) + (target - (camel.kneelAmt or 0)) * math.min(1, dt * 4)
 	local kneel = -camel.lift * 0.42 * camel.kneelAmt
 
-	local moving = camel.speed > 1 and not camel.kneeling
+	-- smoothed speed: no flicker between walking and standing
+	camel.smoothSpeed = (camel.smoothSpeed or 0) + (camel.speed - (camel.smoothSpeed or 0)) * math.min(1, dt * 5)
+	local moving = camel.smoothSpeed > 1.5 and not camel.kneeling
 	camel.gait = (camel.gait or 0) + ((moving and 1 or 0) - (camel.gait or 0)) * math.min(1, dt * 6)
-	camel.phase = (camel.phase or camel.index) + camel.speed * dt * 0.62
+	camel.phase = (camel.phase or camel.index) + camel.smoothSpeed * dt * 0.62
 
 	local g = camel.gait
 	local bob = math.abs(math.sin(camel.phase)) * 0.28 * g
@@ -77,7 +79,13 @@ local function setPose(camel, dt)
 	local breathe = math.sin(os.clock() * 1.6 + camel.index * 2) * 0.05 * (1 - g) * (1 - camel.kneelAmt)
 
 	local cf = CFrame.lookAt(camel.position, camel.position + camel.facing)
-	camel.model:PivotTo(cf * CFrame.new(0, camel.lift + kneel + bob + breathe, 0) * CFrame.Angles(pitch, yaw, roll))
+	local pose = cf * CFrame.new(0, camel.lift + kneel + bob + breathe, 0) * CFrame.Angles(pitch, yaw, roll)
+	-- clients glide the model to this pose every frame (see client Smooth.luau)
+	camel.model:SetAttribute("Pose", pose)
+	if not camel.placed then
+		camel.placed = true
+		camel.model:PivotTo(pose)
+	end
 
 	if camel.dust then
 		camel.dust.Rate = (moving and not Util.isSafeAt(camel.position)) and 14 or 0
@@ -106,6 +114,7 @@ local function makeCamel(index, pos, load)
 		lastAttended = os.clock(),
 		speed = 0,
 	}
+	game:GetService("CollectionService"):AddTag(camel.model, "SmoothPose")
 	camel.model.Parent = folder
 	-- sand kicked up by the feet
 	local body = camel.model.PrimaryPart
@@ -399,7 +408,8 @@ local function tick(dt)
 				local diff = Util.flat(target - camel.position)
 				local dist = diff.Magnitude
 				if dist > arrive and not afraid then
-					local step = math.min(Config.Camel.MaxSpeed * dt, dist - arrive)
+					local ease = math.clamp((dist - arrive) / 5, 0.3, 1)
+					local step = math.min(Config.Camel.MaxSpeed * ease * dt, dist - arrive)
 					-- catch up faster when far behind
 					if dist > 40 then
 						step = math.min(Config.Camel.MaxSpeed * 1.6 * dt, dist - arrive)

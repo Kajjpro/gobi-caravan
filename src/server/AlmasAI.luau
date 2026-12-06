@@ -100,7 +100,9 @@ local function placeModel()
 		local roll = math.sin(strideT) * 0.07 * leanSmooth + math.sin(now * 2.2) * 0.04 * (1 - leanSmooth)
 		local twitch = (math.sin(now * 17) > 0.97) and 0.06 or 0
 		local cf = CFrame.lookAt(pos, pos + facing)
-		model:PivotTo(cf * CFrame.new(0, modelLift + bob, 0) * CFrame.Angles(lean + twitch, 0, roll))
+		local pose = cf * CFrame.new(0, modelLift + bob, 0) * CFrame.Angles(lean + twitch, 0, roll)
+		model:SetAttribute("Pose", pose)
+		model:PivotTo(pose)
 	end
 end
 
@@ -500,6 +502,7 @@ function AlmasAI.init(services)
 	Config = S.Config
 	Util = S.Util
 	model, modelLift = buildModel()
+	game:GetService("CollectionService"):AddTag(model, "SmoothPose")
 end
 
 function AlmasAI.start()

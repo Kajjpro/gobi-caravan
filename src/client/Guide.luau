@@ -30,7 +30,7 @@ local lastSafe = -100
 local ROMAN = { "I", "II", "III" }
 
 local function spaced(s)
-	return (string.gsub(s, "(.)", "%1 ")):sub(1, -2)
+	return s
 end
 
 ---------------------------------------------------------------- world queries
@@ -154,7 +154,7 @@ local function buildSteps()
 
 	local pit = folder and folder:FindFirstChild("FirePit")
 	local lit = fireLit(folder)
-	local fireHow = "Hold E at the fire pit. Fire keeps you warm, but its light draws spirits."
+	local fireHow = "Hold E at the fire pit (1 firewood). Without fire you freeze before dawn. Its light draws spirits, though."
 	if not lit and wood <= 0 then
 		fireHow = "No firewood left! Pick saxaul bushes nearby (hold E), then light the fire."
 	end
@@ -188,8 +188,8 @@ local function buildSteps()
 		table.insert(list, {
 			id = "ger",
 			text = "Build the ger",
-			how = solo and "Hold E at the ger site. A ger shelters you from the cold."
-				or "Two players hold E at the ger site at the same time.",
+			how = solo and "Hold E at the ger site. Its stove keeps you warm all night, even if the fire dies."
+				or "Two players hold E at the ger site together. Its stove keeps you warm all night.",
 			done = gerBuilt(folder),
 			target = site,
 			label = "GER SITE",
@@ -199,7 +199,7 @@ local function buildSteps()
 		table.insert(list, {
 			id = "shagai",
 			text = "Roll the shagai",
-			how = "Hold E at the shagai mat to see tomorrow's prophecy. On later nights, it can lie.",
+			how = "Hold E at the shagai mat. The ankle bones warn you what tomorrow night brings. Later on, they can lie.",
 			done = C.shagaiNight == night,
 			target = mat,
 			label = "SHAGAI",
@@ -212,7 +212,8 @@ local function buildSteps()
 		id = "survive",
 		text = "Survive until dawn",
 		detail = C.Util.formatTime(timeLeft),
-		how = "Stay warm near the fire or in the ger. Stay quiet on sand. Don't wander off alone.",
+		how = (night == 3) and "At dawn the drum is home and the worm sleeps. Stay inside the walls, warm and together."
+			or "At dawn the caravan moves on. Stay warm by the fire or in the ger, quiet, and together.",
 		done = false,
 	})
 
@@ -276,8 +277,21 @@ local function buildTracker(gui)
 		Parent = t,
 	})
 	UI.textShadow(refs.trackerTitle, 0.3)
+	-- the whole journey at a glance: where you've been, where you're going tonight
+	refs.journey = UI.make("TextLabel", {
+		Position = UDim2.new(0, 0, 0, 20),
+		Size = UDim2.new(1, 0, 0, 18),
+		Font = UI.FontSemi,
+		TextSize = 14,
+		RichText = true,
+		TextColor3 = UI.Colors.Muted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "",
+		Parent = t,
+	})
+	UI.textShadow(refs.journey, 0.3)
 	UI.make("Frame", {
-		Position = UDim2.new(0, 0, 0, 22),
+		Position = UDim2.new(0, 0, 0, 44),
 		Size = UDim2.new(0, 160, 0, 1),
 		BackgroundColor3 = UI.Colors.Gold,
 		BackgroundTransparency = 0.4,
@@ -291,7 +305,7 @@ local function buildTracker(gui)
 		}),
 	})
 	refs.list = UI.make("Frame", {
-		Position = UDim2.new(0, 0, 0, 32),
+		Position = UDim2.new(0, 0, 0, 54),
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
@@ -317,7 +331,7 @@ local function buildTracker(gui)
 	local head = UI.make("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 26),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextYAlignment = Enum.TextYAlignment.Bottom,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = UI.Colors.Danger,
@@ -414,7 +428,19 @@ local function renderTracker(list, phase, night)
 	if not show then
 		return
 	end
-	refs.trackerTitle.Text = spaced("NIGHT " .. (ROMAN[night] or tostring(night)) .. "   OBJECTIVES")
+	refs.trackerTitle.Text = "NIGHT " .. (ROMAN[night] or tostring(night)) .. " OF III  ·  TONIGHT'S TASKS"
+	local stops = { "Camp 1", "Camp 2", "White Monastery" }
+	local parts = {}
+	for i, name in ipairs(stops) do
+		if i < night then
+			table.insert(parts, '<font color="#78D88E">' .. name .. "</font>")
+		elseif i == night then
+			table.insert(parts, '<font color="#F6D08C"><b>' .. name .. "</b></font>")
+		else
+			table.insert(parts, name)
+		end
+	end
+	refs.journey.Text = "Goal: " .. table.concat(parts, "  ›  ")
 
 	-- rebuild rows when the set of steps changes
 	local sig = ""
@@ -601,7 +627,7 @@ local function buildWaypoint(gui)
 		Position = UDim2.new(0, 0, 0, 44),
 		Size = UDim2.new(1, 0, 0, 14),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Text,
 		Text = "",
 		Parent = w,

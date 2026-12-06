@@ -43,7 +43,7 @@ local WIND = {
 
 local function spaced(s)
 	-- light letter-spacing for small caps labels
-	return (string.gsub(s, "(.)", "%1 ")):sub(1, -2)
+	return s
 end
 
 ---------------------------------------------------------------- objective logic
@@ -153,7 +153,7 @@ local function buildTop(gui)
 		Size = UDim2.new(1, 0, 0, 16),
 		Position = UDim2.new(0, 0, 0, 21),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Muted,
 		Text = "",
 		Parent = top,
@@ -299,7 +299,7 @@ local function buildRight(gui)
 		label({
 			Size = UDim2.new(1, 0, 0, 12),
 			Font = UI.FontLabel,
-			TextSize = 12,
+			TextSize = 14,
 			TextColor3 = UI.Colors.Muted,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Text = spaced(name),
@@ -349,7 +349,7 @@ local function buildVitals(gui)
 	refs.warmthIcon = label({
 		Size = UDim2.new(0, 70, 0, 14),
 		Font = UI.FontLabel,
-		TextSize = 12,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Muted,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = spaced("WARMTH"),
@@ -412,7 +412,7 @@ local function buildVitals(gui)
 		Position = UDim2.new(0, 0, 0, 44),
 		Size = UDim2.new(0, 70, 0, 14),
 		Font = UI.FontLabel,
-		TextSize = 12,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Muted,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = spaced("NOISE"),
@@ -423,7 +423,7 @@ local function buildVitals(gui)
 		Position = UDim2.new(1, 0, 0, 44),
 		Size = UDim2.new(0, 140, 0, 14),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Text = "SILENT",
 		Parent = v,
@@ -453,7 +453,7 @@ local function buildVitals(gui)
 		Position = UDim2.new(0, 0, 0, 86),
 		Size = UDim2.new(0, 70, 0, 14),
 		Font = UI.FontLabel,
-		TextSize = 12,
+		TextSize = 14,
 		TextColor3 = UI.Colors.Muted,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = spaced("WORM"),
@@ -464,7 +464,7 @@ local function buildVitals(gui)
 		Position = UDim2.new(1, 0, 0, 86),
 		Size = UDim2.new(0, 220, 0, 14),
 		Font = UI.FontLabel,
-		TextSize = 13,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Text = "",
 		Parent = v,

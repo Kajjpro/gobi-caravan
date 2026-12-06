@@ -320,7 +320,8 @@ runNight = function(night, isRetry)
 		title = title .. " (retry)"
 	end
 	notifyAll(title, "title")
-	task.wait(4)
+	-- the very first night opens with the story card
+	task.wait((night == 1 and not isRetry) and 11.6 or 4)
 	if my ~= token then
 		return
 	end
@@ -441,6 +442,12 @@ function GameManager.init(services)
 	rays.Intensity = 0.04
 	rays.Spread = 0.6
 	rays.Parent = Lighting
+
+	-- a big moon and a dense starfield: the Gobi sky is the show at night
+	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
+	sky.MoonAngularSize = 16
+	sky.StarCount = 5000
+	sky.Parent = Lighting
 
 	-- terrain palette: golden sand, blue-slate rock
 	local terrain = workspace.Terrain
