@@ -101,7 +101,7 @@ local function play(id, at, volume, pitch)
 	return s
 end
 
--- camera shake: shakeVec is applied together with the bob fix in applyCameraOffset below
+-- camera shake: shakeVec is written to CameraOffset by applyCameraOffset below
 local shakeVec = Vector3.new(0, 0, 0)
 local shakeUntil = 0
 local function shake(strength, duration)
@@ -119,25 +119,18 @@ local function shake(strength, duration)
 	end)
 end
 
--- In first person the camera sits on the head, and the walking animation bobs the head up
--- and down on every step. Cancel that bob so the view glides instead of heaving.
+-- Single owner of Humanoid.CameraOffset: only the shake writes it, and it always resets to zero.
+-- (Measured: Roblox's camera keeps a steady height above the root, it does not follow the head
+-- bob, so no bob cancelling is needed. An earlier cancel made the view heave instead.)
 local function applyCameraOffset()
 	local hum = C.Util.humanoid(player)
-	local hrp = C.Util.hrp(player)
-	local head = player.Character and player.Character:FindFirstChild("Head")
-	if not hum or not hrp then
+	if not hum then
 		return
-	end
-	local fix = Vector3.new(0, 0, 0)
-	if firstPerson and head then
-		-- where the head would be with no animation: a steady height above the root
-		local steady = hrp.Position.Y + 1.5
-		fix = Vector3.new(0, steady - head.Position.Y, 0)
 	end
 	if os.clock() > shakeUntil then
 		shakeVec = Vector3.new(0, 0, 0)
 	end
-	hum.CameraOffset = fix + shakeVec
+	hum.CameraOffset = shakeVec
 end
 
 -- every lamp in the house goes dark for a moment (only on your screen)
