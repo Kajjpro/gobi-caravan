@@ -260,7 +260,7 @@ function HouseService.useDoor(door, player)
 	if door.locked then
 		if door.key and state.keys and state.keys[door.key] then
 			door.locked = false
-			notifyAll(player.DisplayName .. " unlocked the " .. door.lockName .. " with the " .. door.key .. ".", "good")
+			notifyAll(player.DisplayName .. " unlocked the " .. door.lockName .. " with the " .. (door.keyName or door.key) .. ".", "good")
 			if door.onUnlock then
 				door.onUnlock()
 			end
@@ -1177,6 +1177,7 @@ function HouseService.init(services)
 	makeDoor("dining", Vector3.new(-6, 0, 12 - DOOR_W / 2), "z", DOOR_W, 1, { label = "Dining room" })
 	local study = makeDoor("study", Vector3.new(6, 0, 1 - DOOR_W / 2), "z", DOOR_W, -1, { label = "Study", locked = true, key = "brass key", lockText = "Locked. The keyhole is brass and very old." })
 	study.key = "brass"
+	study.keyName = "brass key"
 	study.lockName = "study"
 	study.onUnlock = function()
 		setStage(3)

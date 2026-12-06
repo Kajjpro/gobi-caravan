@@ -203,10 +203,10 @@ local function buildSteps()
 			local lockedOut = stage >= 1 and stage < 5 and not insideHouse
 			local houseSteps = {
 				{ "house0", "Enter the merchant's house", "The old trader's house east of camp. The shaman's mirror is hidden inside. You'll need it tomorrow night.", 0 },
-				{ "house1", "Set the grandfather clock", "Read the torn diary page in the foyer for the hour the house died. Turn the clock's hands (E: hour, R: minute).", 1 },
+				{ "house1", "Set the grandfather clock", "The diary page in the foyer names the hour. Turn the clock's hands: E hour, R minute.", 1 },
 				{ "house2", "Open the study", "Take the brass key the clock dropped, then open the locked door off the hallway.", 2 },
-				{ "house3", "Find the 4-digit code", "Look behind the four paintings in the study. The note in the living-room fireplace tells you their order. Enter it on the bookshelf lock.", 3 },
-				{ "house4", "Lay the 3 relics on the pedestal", "Take the relics from the altars in the hidden room and place them on the stone pedestal.", 4 },
+				{ "house3", "Find the 4-digit code", "Look behind the 4 study paintings. The fireplace note gives their order. Enter the code on the bookshelf.", 3 },
+				{ "house4", "Lay the 3 relics on the pedestal", "Take the relics from the altars and place them on the stone pedestal.", 4 },
 			}
 			-- one compact row for the whole house: the current puzzle and how far along you are
 			local cur = houseSteps[math.min(stage + 1, #houseSteps)]
