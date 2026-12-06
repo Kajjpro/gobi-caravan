@@ -146,6 +146,10 @@ local function step()
 	elseif sprintHeld and moving then
 		speed = Config.SprintSpeed
 	end
+	local slowUntil = player:GetAttribute("SlowUntil")
+	if slowUntil and slowUntil > workspace:GetServerTimeNow() then
+		speed = speed * 0.55 -- chilled / slowed by a monster
+	end
 	hum.WalkSpeed = speed
 	hum.JumpHeight = (crouchHeld or carrying) and 0 or 7.2
 	local target = crouchHeld and Vector3.new(0, -1.6, 0) or Vector3.new(0, 0, 0)
