@@ -81,6 +81,13 @@ local function prompt(parent, text, objectText, key, hold, distance, callback)
 	p.RequiresLineOfSight = false
 	p.Parent = parent
 	p.Triggered:Connect(callback)
+	if game:GetService("RunService"):IsStudio() then
+		-- playtest helper: lets a test script trigger the prompt without a real key press
+		local be = Instance.new("BindableEvent")
+		be.Name = "DebugTrigger"
+		be.Event:Connect(callback)
+		be.Parent = p
+	end
 	return p
 end
 
