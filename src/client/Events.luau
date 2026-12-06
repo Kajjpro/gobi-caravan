@@ -168,8 +168,8 @@ local function buildBeacon()
 		})
 		return f
 	end
-	beacon.glow = shaft(46, 0.82)
-	beacon.core = shaft(4, 0.25)
+	beacon.glow = shaft(18, 0.86)
+	beacon.core = shaft(3, 0.3)
 	beacon.label = UI.make("TextLabel", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 1, 4),
@@ -205,9 +205,11 @@ local function updateBeacon(inNight, hrp, cam)
 		return
 	end
 	local inset = GuiService:GetGuiInset()
-	local y = math.clamp(sp.Y - inset.Y, 120, cam.ViewportSize.Y * 0.6)
+	-- the pillar rises from the horizon but stops below the top HUD text
+	local topY = math.min(250, cam.ViewportSize.Y * 0.3)
+	local y = math.clamp(sp.Y - inset.Y, topY + 60, cam.ViewportSize.Y * 0.6)
 	root.Position = UDim2.fromOffset(sp.X, y)
-	root.Size = UDim2.new(0, 60, 0, math.max(80, y))
+	root.Size = UDim2.new(0, 60, 0, y - topY)
 	local pulse = 0.5 + 0.5 * math.sin(os.clock() * 1.4)
 	beacon.core.BackgroundTransparency = 0.1 * pulse
 	root.Visible = true

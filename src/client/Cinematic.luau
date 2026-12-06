@@ -97,7 +97,8 @@ function Cinematic.title(text)
 		local retry = string.find(text, "retry", 1, true) ~= nil
 		Cinematic.black(0, 1.6)
 		if n == 1 and not retry then
-			-- the story, once, before the first night
+			-- the story, once, before the first night (dimmed so the words read clearly)
+			Cinematic.black(0.75, 0.8)
 			showCard(
 				"THE SHAMAN'S DRUM",
 				"WHY YOU ARE HERE",
@@ -107,6 +108,7 @@ function Cinematic.title(text)
 				7
 			)
 			task.wait(7.6)
+			Cinematic.black(0, 1.2)
 			if C.State:GetAttribute("Night") ~= 1 then
 				return
 			end
