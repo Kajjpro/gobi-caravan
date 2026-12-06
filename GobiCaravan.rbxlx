@@ -4401,7 +4401,7 @@ end
 local function sconce(cf)
 	P("Sconce", cf, Vector3.new(0.4, 0.8, 0.4), C.brass, Enum.Material.Metal, { CanCollide = false })
 	local f = P("SconceFlame", cf * CFrame.new(0, 0.6, -0.1), Vector3.new(0.18, 0.3, 0.18), Color3.fromRGB(255, 170, 80), Enum.Material.Neon, { CanCollide = false })
-	light(f, Color3.fromRGB(255, 150, 70), 13, 0.8, true)
+	light(f, Color3.fromRGB(255, 150, 70), 12, 0.55, true)
 end
 
 -- a portrait whose eyes follow you (the client moves the pupils)
@@ -4699,9 +4699,10 @@ local function buildClock()
 	local case = onWall("HouseClock", -4.5, -4.6, 0)
 	local dialY, frontZ, dialSize = 7, -5.2 - 0.72, 2
 	if case then
-		dialY = 0.4 + case.Size.Y * 0.78
+		-- sits exactly over the generated clock's own round dial
+		dialY = 0.4 + case.Size.Y * 0.71
 		frontZ = -4.6 - case.Size.Z - 0.04
-		dialSize = math.min(case.Size.X * 0.7, 2.2)
+		dialSize = math.min(case.Size.X * 0.6, 1.5)
 		base = at(-4.5, 0, frontZ + 0.72, math.pi)
 	else
 		P("ClockCase", base * CFrame.new(0, 4.2, 0), Vector3.new(2.4, 8.4, 1.4), Color3.fromRGB(58, 38, 26), Enum.Material.Wood)
@@ -4712,17 +4713,31 @@ local function buildClock()
 		house.pendulum = pend
 	end
 	-- the dial faces the foyer (the house's -Z)
-	local face = P("ClockFace", at(-4.5, dialY, frontZ), Vector3.new(dialSize, dialSize, 0.05), Color3.fromRGB(222, 210, 180), Enum.Material.SmoothPlastic, { CanCollide = false })
+	-- an invisible plate carrying a round, aged enamel dial (no square "sticker")
+	local face = P("ClockFace", at(-4.5, dialY, frontZ), Vector3.new(dialSize, dialSize, 0.05), Color3.fromRGB(222, 210, 180), Enum.Material.SmoothPlastic, { CanCollide = false, Transparency = 1 })
 	local g = Instance.new("SurfaceGui")
 	g.Face = Enum.NormalId.Front
 	g.CanvasSize = Vector2.new(200, 200)
 	g.LightInfluence = 1
 	g.Parent = face
+	local enamel = Instance.new("Frame")
+	enamel.Size = UDim2.fromScale(1, 1)
+	enamel.BackgroundColor3 = Color3.fromRGB(196, 180, 146)
+	enamel.BorderSizePixel = 0
+	enamel.ZIndex = 0
+	enamel.Parent = g
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0.5, 0)
+	round.Parent = enamel
+	local rim = Instance.new("UIStroke")
+	rim.Color = C.brass
+	rim.Thickness = 7
+	rim.Parent = enamel
 	for n = 1, 12 do
 		local a = math.rad(n * 30)
 		local l = Instance.new("TextLabel")
 		l.AnchorPoint = Vector2.new(0.5, 0.5)
-		l.Position = UDim2.fromOffset(100 + math.sin(a) * 78, 100 - math.cos(a) * 78)
+		l.Position = UDim2.fromOffset(100 + math.sin(a) * 74, 100 - math.cos(a) * 74)
 		l.Size = UDim2.fromOffset(30, 26)
 		l.BackgroundTransparency = 1
 		l.Font = Enum.Font.Merriweather
@@ -4747,8 +4762,8 @@ local function buildClock()
 		f.Parent = holder
 		return holder
 	end
-	house.hourHand = hand(46, 8)
-	house.minuteHand = hand(70, 5)
+	house.hourHand = hand(44, 8)
+	house.minuteHand = hand(64, 5)
 	local hub = Instance.new("Frame")
 	hub.AnchorPoint = Vector2.new(0.5, 0.5)
 	hub.Position = UDim2.fromOffset(100, 100)
