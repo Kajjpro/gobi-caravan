@@ -7,6 +7,7 @@
 -- Everything here is on your own screen only, so friends can't confirm what you saw.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 local CollectionService = game:GetService("CollectionService")
@@ -78,6 +79,19 @@ local function buildWatcher(cf)
 	local m = Instance.new("Model")
 	m.Name = "Watcher"
 	local parts = {}
+	-- the Merchant himself, dark against the sky, when the model is available
+	local tpl = ReplicatedStorage:FindFirstChild("WatcherTemplate")
+	if tpl then
+		local mp = tpl:Clone()
+		mp.Name = "WatcherBody"
+		mp.Size = mp.Size * 1.2
+		mp.Color = Color3.fromRGB(78, 78, 92)
+		mp.CastShadow = false
+		mp.CFrame = cf * CFrame.new(0, mp.Size.Y / 2, 0)
+		mp.Parent = m
+		m.Parent = Workspace
+		return m, { mp }
+	end
 	local black = Color3.fromRGB(5, 5, 7)
 	local function add(size, offset, color, material, shape)
 		local p = Instance.new("Part")

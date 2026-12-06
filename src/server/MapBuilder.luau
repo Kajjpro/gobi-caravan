@@ -646,14 +646,14 @@ end
 local function buildSkullTotem(pos, parent)
 	local yaw = rng:NextNumber(0, math.pi * 2)
 	local base = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
-	bp(parent, { Name = "TotemPole", Size = Vector3.new(0.6, 8, 0.6), CFrame = base * CFrame.new(0, 4, 0), Color = Color3.fromRGB(58, 42, 30), Material = Enum.Material.Wood, CanCollide = true })
+	bp(parent, { Name = "TotemPole", Size = Vector3.new(0.6, 8, 0.6), CFrame = base * CFrame.new(0, 4, 0), Color = Color3.fromRGB(96, 74, 54), Material = Enum.Material.Wood, CanCollide = true })
 	bp(parent, { Name = "TotemArm", Size = Vector3.new(4.2, 0.4, 0.4), CFrame = base * CFrame.new(0, 6.4, 0) * CFrame.Angles(0, 0, 0.08), Color = Color3.fromRGB(58, 42, 30), Material = Enum.Material.Wood })
 	local glowPart
 	for i, h in ipairs({ 7.4, 5.6, 3.8, 2.2 }) do
-		local s = 1.1 - i * 0.08
-		local skull = bp(parent, { Name = "Skull", Shape = Enum.PartType.Ball, Size = Vector3.new(s, s * 1.1, s), CFrame = base * CFrame.new(0.1 * (i % 2 == 0 and 1 or -1), h, -0.2), Material = Enum.Material.Slate })
+		local s = 1.9 - i * 0.1
+		local skull = bp(parent, { Name = "Skull", Shape = Enum.PartType.Ball, Size = Vector3.new(s, s * 1.1, s), CFrame = base * CFrame.new(0.1 * (i % 2 == 0 and 1 or -1), h, -0.2), Material = Enum.Material.Plaster, Color = Color3.fromRGB(236, 228, 208) })
 		for side = -1, 1, 2 do
-			local eye = bp(parent, { Name = "SkullEye", Shape = Enum.PartType.Ball, Size = Vector3.new(0.28, 0.28, 0.28), CFrame = skull.CFrame * CFrame.new(side * 0.2, 0.1, -s * 0.42), Color = Color3.fromRGB(150, 15, 10), Material = Enum.Material.Neon })
+			local eye = bp(parent, { Name = "SkullEye", Shape = Enum.PartType.Ball, Size = Vector3.new(0.5, 0.5, 0.3), CFrame = skull.CFrame * CFrame.new(side * 0.3, 0.1, -s * 0.4), Color = Color3.fromRGB(150, 15, 10), Material = Enum.Material.Neon })
 			glowPart = eye
 		end
 	end
@@ -663,10 +663,10 @@ local function buildSkullTotem(pos, parent)
 	-- skulls on the ground around the foot
 	for k = 1, 5 do
 		local a = rng:NextNumber(0, math.pi * 2)
-		bp(parent, { Name = "Skull", Shape = Enum.PartType.Ball, Size = Vector3.new(0.8, 0.9, 0.8), CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 2, 0.35, math.sin(a) * 2)) })
+		bp(parent, { Name = "Skull", Shape = Enum.PartType.Ball, Size = Vector3.new(1.2, 1.3, 1.2), CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 2.4, 0.5, math.sin(a) * 2.4)), Material = Enum.Material.Plaster, Color = Color3.fromRGB(230, 222, 200) })
 	end
 	if glowPart then
-		eerieLight(glowPart, Color3.fromRGB(255, 50, 30), 16, 0.7)
+		eerieLight(glowPart, Color3.fromRGB(255, 50, 30), 22, 1.2)
 	end
 end
 

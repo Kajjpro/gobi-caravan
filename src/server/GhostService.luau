@@ -197,7 +197,7 @@ local function trySpawn(players, now)
 				ok = false
 			end
 		end
-		if ok and nearest > 14 and nearest < 40 then
+		if ok and nearest > 18 and nearest < 42 then
 			table.insert(pick, p)
 		end
 	end
@@ -275,12 +275,14 @@ local function stalk(dt, players, now)
 
 	if not watched then
 		local stage = S.State:GetAttribute("HouseStage") or 1
-		local speed = 3.6 + math.clamp(stage, 1, 4) * 0.55
+		local speed = 3 + math.clamp(stage, 1, 4) * 0.45
 		local to = Vector3.new(hrp.Position.X - pos.X, 0, hrp.Position.Z - pos.Z)
 		local dist = to.Magnitude
 		if dist < 3.4 then
 			-- it has you
-			S.PlayerService.addWarmth(target, -38)
+			-- it takes a lot of warmth, but never the last of it
+			local w = target:GetAttribute("Warmth") or 50
+			S.PlayerService.addWarmth(target, -math.min(38, math.max(0, w - 8)))
 			S.Remotes.get("House"):FireClient(target, "ghost_hit")
 			hide()
 			nextAppear = now + 30 + math.random() * 15
@@ -334,6 +336,12 @@ function GhostService.init(services)
 	S = services
 	Config = S.Config
 	Util = S.Util
+	-- clients build the desert "watchers" from the same model, so share a template
+	local tpl = S.Assets.mesh("MerchantGhost")
+	if tpl then
+		tpl.Name = "WatcherTemplate"
+		tpl.Parent = game:GetService("ReplicatedStorage")
+	end
 end
 
 function GhostService.start()
