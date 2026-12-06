@@ -226,7 +226,9 @@ local function update()
 	local cards = (not C.gui.Enabled) or (C.Panels and C.Panels.busy and C.Panels.busy())
 	local hideAll = (not inNight) or not hrp or not cam or cards or player:GetAttribute("Dead")
 	local indoors = (C.Scares and C.Scares.indoors) or (hrp and C.House and C.House.inside(hrp.Position))
-	updateBeacon(inNight and not cards and not indoors and not player:GetAttribute("Dead"), hrp, cam)
+	-- no monastery beacon while the fort fight is on: the siege has its own panel
+	local siege = C.State:GetAttribute("Siege") == true
+	updateBeacon(inNight and not siege and not cards and not indoors and not player:GetAttribute("Dead"), hrp, cam)
 
 	local seen = {}
 	for _, model in ipairs(folder:GetChildren()) do

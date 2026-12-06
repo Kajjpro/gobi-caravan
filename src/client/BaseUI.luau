@@ -467,7 +467,7 @@ local function buildPanel()
 		Name = "FortPanel",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -16, 0.5, 0),
-		Size = UDim2.new(0, 290, 0, 0),
+		Size = UDim2.new(0, 250, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Visible = false,
 		Parent = C.gui,
@@ -501,8 +501,9 @@ local function buildPanel()
 	refs.rBtn = UI.button({ Size = UDim2.new(1, 0, 0, 28), Text = "REPAIR  [R]", TextSize = 14, BackgroundColor3 = Color3.fromRGB(46, 84, 62), Parent = refs.rRow }, function()
 		BaseUI.press("Repair")
 	end)
-	refs.pNote = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = "", TextWrapped = true, TextSize = 13, TextColor3 = UI.Colors.Muted, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 7, Parent = p })
-	refs.pStock = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 16), Text = "", Font = UI.FontBold, TextSize = 12, TextColor3 = UI.Colors.Sand, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 8, Parent = p })
+	refs.pNote = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = "", TextWrapped = true, TextSize = 12, TextColor3 = UI.Colors.Muted, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 7, Parent = p })
+	-- the stockpile is already on the resource chip at the bottom right
+	refs.pStock = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 16), Text = "", Font = UI.FontBold, TextSize = 12, TextColor3 = UI.Colors.Sand, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 8, Visible = false, Parent = p })
 	refs.panel = p
 end
 

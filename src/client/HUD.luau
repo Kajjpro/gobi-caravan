@@ -499,7 +499,13 @@ local function buildVitals(gui)
 		TextColor3 = UI.Colors.Good,
 		Text = "",
 		Parent = v,
-	})
+	})	-- noise, worm and status rows: travel-only information
+	refs.travelVitals = {}
+	for _, c in ipairs(v:GetChildren()) do
+		if c:IsA("GuiObject") and c.Position.Y.Offset >= 44 then
+			table.insert(refs.travelVitals, c)
+		end
+	end
 end
 
 local function buildRole(gui)
@@ -797,6 +803,9 @@ function HUD.update(dt)
 	-- vitals
 	refs.vitals.Visible = inGame and not prep
 	refs.vitalsShade.Visible = inGame and not prep
+	for _, c in ipairs(refs.travelVitals or {}) do
+		c.Visible = not siege
+	end
 	local warmth = player:GetAttribute("Warmth") or 100
 	local w = math.clamp(warmth / Config.Warmth.Max, 0, 1)
 	shown.warmth = shown.warmth + (w - shown.warmth) * k
@@ -887,7 +896,8 @@ function HUD.update(dt)
 		UI.fadeTree(refs.vitals, wantDim and 0.6 or 0, wantDim and 1.2 or 0.25)
 	end
 
-	refs.role.Visible = inGame
+	-- night roles and their keys mean nothing in the village or behind the fort walls
+	refs.role.Visible = inGame and not prep and not siege
 	updateRole()
 end
 

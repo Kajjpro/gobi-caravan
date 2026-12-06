@@ -71,20 +71,21 @@ end
 ---------------------------------------------------------------- resource strip
 
 local function buildStrip()
+	-- a small fixed-size chip, bottom right (a panel that sizes itself to a horizontal list grows
+	-- without limit because of the panel's full-width sheen line)
 	local f = UI.panel({
 		Name = "Resources",
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -14, 1, -150),
-		Size = UDim2.new(0, 0, 0, 34),
-		AutomaticSize = Enum.AutomaticSize.X,
+		Position = UDim2.new(1, -14, 1, -24),
+		Size = UDim2.new(0, 320, 0, 34),
 		Visible = false,
 		Parent = C.gui,
 	})
-	UI.padding(0, 12).Parent = f
-	UI.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 14), VerticalAlignment = Enum.VerticalAlignment.Center, Parent = f })
-	refs.coins = UI.make("TextLabel", { Size = UDim2.new(0, 0, 0, 22), AutomaticSize = Enum.AutomaticSize.X, Font = UI.FontHeavy, TextSize = 17, TextColor3 = UI.Colors.Gold, Text = "", Parent = f })
-	refs.pack = UI.make("TextLabel", { Size = UDim2.new(0, 0, 0, 22), AutomaticSize = Enum.AutomaticSize.X, Font = UI.FontBold, TextSize = 14, TextColor3 = UI.Colors.Sand, Text = "", Parent = f })
-	refs.stock = UI.make("TextLabel", { Size = UDim2.new(0, 0, 0, 22), AutomaticSize = Enum.AutomaticSize.X, Font = UI.FontBold, TextSize = 14, TextColor3 = UI.Colors.Text, Text = "", Parent = f })
+	local row = UI.make("Frame", { Size = UDim2.new(1, -24, 1, 0), Position = UDim2.new(0, 12, 0, 0), BackgroundTransparency = 1, Parent = f })
+	UI.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 14), VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = row })
+	refs.stock = UI.make("TextLabel", { Size = UDim2.new(0, 0, 0, 22), AutomaticSize = Enum.AutomaticSize.X, Font = UI.FontBold, TextSize = 14, TextColor3 = UI.Colors.Text, Text = "", LayoutOrder = 1, Parent = row })
+	refs.pack = UI.make("TextLabel", { Size = UDim2.new(0, 0, 0, 22), AutomaticSize = Enum.AutomaticSize.X, Font = UI.FontBold, TextSize = 14, TextColor3 = UI.Colors.Sand, Text = "", LayoutOrder = 2, Parent = row })
+	refs.coins = UI.make("TextLabel", { Size = UDim2.new(0, 0, 0, 22), AutomaticSize = Enum.AutomaticSize.X, Font = UI.FontHeavy, TextSize = 17, TextColor3 = UI.Colors.Gold, Text = "", LayoutOrder = 3, Parent = row })
 	refs.strip = f
 end
 

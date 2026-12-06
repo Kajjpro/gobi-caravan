@@ -368,10 +368,9 @@ function RuinService.init(services)
 	S = services
 	Config = S.Config
 	Util = S.Util
-	local camp = S.MapBuilder.camps[1]
-	if camp then
-		ruins[1] = buildCaravanserai(camp)
-	end
+	-- Camp One is the waystation fort now (BaseService builds it). The old caravanserai stood on the
+	-- same ground, so it is no longer built; this service stays for any camp that gets a ruin later.
+	local _ = buildCaravanserai
 	S.State:SetAttribute("RuinTotal", 0)
 	S.State:SetAttribute("RuinFound", 0)
 end
