@@ -27,7 +27,7 @@ local W2, D2, WALL_H = 20, 18, 11 -- half width (x), half depth (z), wall height
 local DOOR_W, DOOR_H = 5, 8
 
 local C = {
-	wall = Color3.fromRGB(72, 58, 48), -- dark taupe planks
+	wall = Color3.fromRGB(98, 80, 64), -- dark taupe planks
 	inner = Color3.fromRGB(60, 47, 38),
 	floor = Color3.fromRGB(56, 42, 32),
 	beam = Color3.fromRGB(36, 27, 21), -- pine cone
@@ -209,7 +209,7 @@ local function makeDoor(id, hinge, axis, width, swing, opts)
 	door.prompt = prompt(panel, "Open", opts.label or "Door", 0, nil, function(player)
 		HouseService.useDoor(door, player)
 	end)
-	door.prompt.MaxActivationDistance = 7
+	door.prompt.MaxActivationDistance = 6
 	doors[id] = door
 	return door
 end
@@ -278,6 +278,10 @@ local function buildShell()
 		P("Rail", at(x / 2 + (x > 0 and 2.5 or -2.5), 2.4, -D2 - 6.6), Vector3.new(7, 0.4, 0.3), C.beam, Enum.Material.Wood)
 	end
 	P("PorchRoof", at(0, 9.4, -D2 - 3.8) * CFrame.Angles(math.rad(12), 0, 0), Vector3.new(23, 0.5, 8.5), C.roof, Enum.Material.Slate)
+	-- a hanging oil lamp by the door: the only warm light for a mile
+	P("LampChain", at(3.6, 8.2, -D2 - 2.2), Vector3.new(0.1, 1.6, 0.1), C.beam, Enum.Material.Metal, { CanCollide = false })
+	local porchLamp = P("PorchLamp", at(3.6, 7, -D2 - 2.2), Vector3.new(0.7, 1, 0.7), Color3.fromRGB(255, 190, 110), Enum.Material.Neon, { CanCollide = false })
+	light(porchLamp, Color3.fromRGB(255, 170, 90), 22, 1.6, true)
 
 	-- exterior walls; the front door is in the middle of the front (-Z) wall
 	wall("x", -D2, -W2, W2, { { 0, DOOR_W } })
@@ -480,8 +484,8 @@ local function furnish()
 		P("CoatHook", at(-4.6, 6, -16.6) * CFrame.Angles(0, k * 2.1, 0) * CFrame.new(0, 0, -0.5), Vector3.new(0.12, 0.12, 1), C.brass, Enum.Material.Metal, { CanCollide = false })
 	end
 	P("Coat", at(-4.6, 4.6, -16.2), Vector3.new(1.4, 2.6, 0.5), Color3.fromRGB(40, 34, 32), Enum.Material.Fabric, { CanCollide = false })
-	table_(at(-4.4, 0, -8.5), 2.4, 1.4, 2.6)
-	house.diaryAt = at(-4.4, 2.9, -8.5)
+	table_(at(4.4, 0, -7), 1.4, 2.4, 2.6)
+	house.diaryAt = at(4.4, 2.9, -7)
 	sconce(at(-5.4, 6.5, -12, math.pi / 2))
 	sconce(at(5.4, 6.5, -6.5, -math.pi / 2))
 
@@ -639,7 +643,8 @@ end
 
 -- Grandfather clock: two hands the players turn
 local function buildClock()
-	local base = at(4.2, 0, -16.4, 0) -- against the front wall, facing into the foyer
+	-- against the back wall of the foyer, beside the hallway arch, facing the front door
+	local base = at(-4.5, 0, -5.2, math.pi)
 	P("ClockCase", base * CFrame.new(0, 4.2, 0), Vector3.new(2.4, 8.4, 1.4), Color3.fromRGB(58, 38, 26), Enum.Material.Wood)
 	P("ClockHood", base * CFrame.new(0, 8.8, 0), Vector3.new(2.8, 1, 1.6), Color3.fromRGB(48, 32, 22), Enum.Material.Wood)
 	P("ClockWindow", base * CFrame.new(0, 3.6, 0.72), Vector3.new(1.2, 3.6, 0.05), Color3.fromRGB(30, 26, 22), Enum.Material.Glass, { Transparency = 0.4, CanCollide = false })
@@ -724,7 +729,7 @@ function HouseService.turnClock(player, which)
 		sound(Config.Sounds.ClockChime, house.clockFace, 1)
 		notifyAll("The clock chimes " .. timeWords(state.hour, state.minute) .. ". Something drops inside the case.", "good")
 		task.delay(1.6, function()
-			local key = P("BrassKey", at(4.2, 0.6, -14.6) * CFrame.Angles(0, 0.6, math.pi / 2), Vector3.new(0.25, 1.4, 0.5), C.brass, Enum.Material.Metal, { CanCollide = false })
+			local key = P("BrassKey", at(-4.5, 0.6, -7.4) * CFrame.Angles(0, 0.6, math.pi / 2), Vector3.new(0.25, 1.4, 0.5), C.brass, Enum.Material.Metal, { CanCollide = false })
 			light(key, Color3.fromRGB(255, 210, 120), 5, 0.6, false)
 			state.loot = state.loot or {}
 			table.insert(state.loot, key)
@@ -887,6 +892,16 @@ end
 
 function HouseService.inside(pos)
 	return inside(pos)
+end
+
+-- the living-room hearth still holds some heat: a frozen friend can be carried
+-- there and revived, so being trapped inside is never an automatic death
+function HouseService.isReviveZone(pos)
+	if not house or not inside(pos) then
+		return false
+	end
+	local hearth = (house.cf * CFrame.new(-17, 0, -12)).Position
+	return (pos - hearth).Magnitude < 7
 end
 
 -- warmth drain multiplier: the house keeps the wind out

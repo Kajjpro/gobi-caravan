@@ -385,7 +385,7 @@ local function tickPlayer(player, dt, night, mods)
 	if player:GetAttribute("Downed") then
 		setAttr(player, "Noise", 0)
 		-- revive next to a fire or stove
-		if S.FireService.isReviveZone(hrp.Position) then
+		if S.FireService.isReviveZone(hrp.Position) or S.HouseService.isReviveZone(hrp.Position) then
 			reviveProgress[player] = (reviveProgress[player] or 0) + dt
 			setAttr(player, "ReviveProgress", reviveProgress[player] / W.ReviveTime)
 			if reviveProgress[player] >= W.ReviveTime then

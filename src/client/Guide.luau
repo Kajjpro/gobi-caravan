@@ -223,6 +223,14 @@ local function buildSteps()
 				end
 				table.insert(list, step)
 			end
+			-- trapped inside: the camp tasks out there are for the others
+			if insideHouse and stage >= 1 and stage < 5 then
+				for _, s in ipairs(list) do
+					if s.id == "fire" or s.id == "ger" then
+						s.locked = true
+					end
+				end
+			end
 		end
 		-- 4. the haunted ruin: search the dark rooms
 		local total = State:GetAttribute("RuinTotal") or 0
