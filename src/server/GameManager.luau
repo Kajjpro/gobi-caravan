@@ -473,6 +473,20 @@ function GameManager.init(services)
 end
 
 function GameManager.start()
+	-- Studio only: ServerStorage.DebugNight:Invoke(n) jumps straight to night n
+	if game:GetService("RunService"):IsStudio() then
+		local bf = Instance.new("BindableFunction")
+		bf.Name = "DebugNight"
+		bf.OnInvoke = function(n)
+			if #Players:GetPlayers() > 0 and not Players:GetPlayers()[1]:GetAttribute("Roles") then
+				assignRoles()
+			end
+			assignRoles()
+			task.spawn(runNight, n, false)
+			return true
+		end
+		bf.Parent = game:GetService("ServerStorage")
+	end
 	S.State:SetAttribute("Objective", S.MapBuilder.camps[0].center)
 	lightingLobby(0.1)
 	S.FireService.lightLobbyFire()
