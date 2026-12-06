@@ -19,6 +19,7 @@ local player = Players.LocalPlayer
 local refs = {}
 local houseCf, W2, D2 = nil, 20, 18
 local seenHallway, seenSecret = false, false
+local firstPerson = false
 local lastNight = -1
 local dimmed = false
 
@@ -388,7 +389,7 @@ local function buildKeypad(gui)
 			show()
 		end)
 	end
-	UI.button({
+	local closeBtn = UI.button({
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -8),
 		Size = UDim2.fromOffset(120, 30),
@@ -400,6 +401,8 @@ local function buildKeypad(gui)
 	}, function()
 		panel.Visible = false
 	end)
+	-- while the keypad is open, a modal button unlocks the mouse (first person locks it)
+	closeBtn.Modal = true
 end
 
 ---------------------------------------------------------------- per-frame details
@@ -482,6 +485,27 @@ local function weatherLoop()
 	end
 end
 
+-- Inside the house the camera goes first person: tight rooms, nothing behind you
+-- you can see coming. Outside it returns to the normal follow camera.
+local function updateCamera()
+	local hrp = C.Util.hrp(player)
+	local want = hrp ~= nil and House.inside(hrp.Position) and not player:GetAttribute("Downed") and not player:GetAttribute("Dead")
+	if want == firstPerson then
+		return
+	end
+	firstPerson = want
+	if want then
+		player.CameraMode = Enum.CameraMode.LockFirstPerson
+	else
+		player.CameraMode = Enum.CameraMode.Classic
+		-- push the camera back out to a normal distance
+		player.CameraMinZoomDistance = 11
+		task.delay(0.15, function()
+			player.CameraMinZoomDistance = 0.5
+		end)
+	end
+end
+
 local function checkTriggers()
 	local night = C.State:GetAttribute("Night") or 0
 	if night ~= lastNight then
@@ -559,6 +583,7 @@ function House.init(ctx)
 	task.spawn(function()
 		while true do
 			task.wait(0.2)
+			pcall(updateCamera)
 			local ok, err = pcall(checkTriggers)
 			if not ok then
 				warn("[House] " .. tostring(err))

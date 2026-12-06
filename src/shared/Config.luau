@@ -197,6 +197,22 @@ Config.Models = {
 	Herder = { Mesh = "rbxassetid://71943648176093", Texture = "rbxassetid://91628867361676", Height = 5.4 },
 	Fossil = { Mesh = "rbxassetid://103102406966807", Texture = "rbxassetid://71036026368619", Height = 4.2 },
 	Wreck = { Mesh = "rbxassetid://103098970044879", Texture = "rbxassetid://73852702003462", Height = 4.4 },
+	-- the merchant's house furniture (generated)
+	HouseClock = { Mesh = "rbxassetid://130470999015286", Texture = "rbxassetid://72721056946357", Height = 8.4 },
+	Sofa = { Mesh = "rbxassetid://90066189703841", Texture = "rbxassetid://133039592165050", Height = 3.2 },
+	Armchair = { Mesh = "rbxassetid://96810927541757", Texture = "rbxassetid://114057936383426", Height = 4.2 },
+	Wardrobe = { Mesh = "rbxassetid://124443143377104", Texture = "rbxassetid://124624168000041", Height = 8 },
+	Bookshelf = { Mesh = "rbxassetid://78296506030497", Texture = "rbxassetid://89088170478672", Height = 8.5 },
+	Fireplace = { Mesh = "rbxassetid://72912892780511", Texture = "rbxassetid://77182507650277", Height = 5 },
+	DiningTable = { Mesh = "rbxassetid://115310664345536", Texture = "rbxassetid://79941966813935", Height = 2.9 },
+	Chair = { Mesh = "rbxassetid://115225406640055", Texture = "rbxassetid://138346555499597", Height = 3.9 },
+	Desk = { Mesh = "rbxassetid://119439142000299", Texture = "rbxassetid://129659291886354", Height = 3.4 },
+	RockingChair = { Mesh = "rbxassetid://100901028776210", Texture = "rbxassetid://92372130423821", Height = 4 },
+	IronStove = { Mesh = "rbxassetid://135990179360734", Texture = "rbxassetid://117371164488890", Height = 5 },
+	Chest = { Mesh = "rbxassetid://77774587810854", Texture = "rbxassetid://108302962676832", Height = 2.1 },
+	SideTable = { Mesh = "rbxassetid://103267687004253", Texture = "rbxassetid://120486212632324", Height = 2.7 },
+	Candelabra = { Mesh = "rbxassetid://76480775076014", Texture = "rbxassetid://113916254705744", Height = 1.6 },
+	Pedestal = { Mesh = "rbxassetid://85876996253184", Texture = "rbxassetid://100687298192533", Height = 3.2 },
 }
 
 -- Roles

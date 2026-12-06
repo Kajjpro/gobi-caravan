@@ -89,7 +89,7 @@ function Assets.init(services)
 		end)
 	end
 	local waited = 0
-	while pending > 0 and waited < 12 do
+	while pending > 0 and waited < 20 do
 		waited = waited + task.wait(0.1)
 	end
 end

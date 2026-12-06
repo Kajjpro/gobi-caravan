@@ -197,6 +197,22 @@ Config.Models = {
 	Herder = { Mesh = "rbxassetid://71943648176093", Texture = "rbxassetid://91628867361676", Height = 5.4 },
 	Fossil = { Mesh = "rbxassetid://103102406966807", Texture = "rbxassetid://71036026368619", Height = 4.2 },
 	Wreck = { Mesh = "rbxassetid://103098970044879", Texture = "rbxassetid://73852702003462", Height = 4.4 },
+	-- the merchant's house furniture (generated)
+	HouseClock = { Mesh = "rbxassetid://130470999015286", Texture = "rbxassetid://72721056946357", Height = 8.4 },
+	Sofa = { Mesh = "rbxassetid://90066189703841", Texture = "rbxassetid://133039592165050", Height = 3.2 },
+	Armchair = { Mesh = "rbxassetid://96810927541757", Texture = "rbxassetid://114057936383426", Height = 4.2 },
+	Wardrobe = { Mesh = "rbxassetid://124443143377104", Texture = "rbxassetid://124624168000041", Height = 8 },
+	Bookshelf = { Mesh = "rbxassetid://78296506030497", Texture = "rbxassetid://89088170478672", Height = 8.5 },
+	Fireplace = { Mesh = "rbxassetid://72912892780511", Texture = "rbxassetid://77182507650277", Height = 5 },
+	DiningTable = { Mesh = "rbxassetid://115310664345536", Texture = "rbxassetid://79941966813935", Height = 2.9 },
+	Chair = { Mesh = "rbxassetid://115225406640055", Texture = "rbxassetid://138346555499597", Height = 3.9 },
+	Desk = { Mesh = "rbxassetid://119439142000299", Texture = "rbxassetid://129659291886354", Height = 3.4 },
+	RockingChair = { Mesh = "rbxassetid://100901028776210", Texture = "rbxassetid://92372130423821", Height = 4 },
+	IronStove = { Mesh = "rbxassetid://135990179360734", Texture = "rbxassetid://117371164488890", Height = 5 },
+	Chest = { Mesh = "rbxassetid://77774587810854", Texture = "rbxassetid://108302962676832", Height = 2.1 },
+	SideTable = { Mesh = "rbxassetid://103267687004253", Texture = "rbxassetid://120486212632324", Height = 2.7 },
+	Candelabra = { Mesh = "rbxassetid://76480775076014", Texture = "rbxassetid://113916254705744", Height = 1.6 },
+	Pedestal = { Mesh = "rbxassetid://85876996253184", Texture = "rbxassetid://100687298192533", Height = 3.2 },
 }
 
 -- Roles
@@ -1183,7 +1199,7 @@ function Assets.init(services)
 		end)
 	end
 	local waited = 0
-	while pending > 0 and waited < 12 do
+	while pending > 0 and waited < 20 do
 		waited = waited + task.wait(0.1)
 	end
 end
@@ -4402,137 +4418,229 @@ local function portrait(cf)
 	end
 end
 
+-- A generated 3D model standing on the floor at a local CFrame (front = -Z), or nil.
+local function prop(name, localCf, opts)
+	local m = S.Assets.mesh(name)
+	if not m then
+		return nil
+	end
+	opts = opts or {}
+	if opts.scale then
+		m.Size = m.Size * opts.scale
+	end
+	m.Name = opts.name or name
+	m.CFrame = house.cf * localCf * CFrame.new(0, m.Size.Y / 2 + (opts.lift or 0), 0)
+	m.CanCollide = opts.collide ~= false
+	m.CanQuery = true
+	m.Parent = opts.parent or house.model
+	return m
+end
+
+-- against a wall: push the model out from the wall by half its depth
+local function onWall(name, x, z, yaw, opts)
+	local m = S.Assets.mesh(name)
+	if not m then
+		return nil
+	end
+	local depth = m.Size.Z * ((opts and opts.scale) or 1)
+	m:Destroy()
+	local out = CFrame.Angles(0, yaw, 0):VectorToWorldSpace(Vector3.new(0, 0, -1))
+	return prop(name, at(x + out.X * depth / 2, 0, z + out.Z * depth / 2, yaw), opts)
+end
+
 local function furnish()
 	local wood = Color3.fromRGB(70, 50, 36)
+	-- rooms are kept sparse on purpose: a few real pieces, deep shadows between them
 
-	---- Foyer: grandfather clock, torn red carpet, coat rack, side table, sconces
+	---- Foyer: torn carpet, coat rack, a small round table with the diary, two sconces
 	rug(at(0, 0, -11), 4, 12, Color3.fromRGB(110, 26, 28))
-	P("CarpetTear", at(1.2, 0.45, -7.4) * CFrame.Angles(0, 0.4, 0), Vector3.new(1.6, 0.06, 1.2), C.floor, Enum.Material.WoodPlanks, { CanCollide = false })
 	P("CoatRack", at(-4.6, 3.2, -16.6), Vector3.new(0.3, 6.4, 0.3), C.beam, Enum.Material.Wood)
 	for k = 1, 3 do
 		P("CoatHook", at(-4.6, 6, -16.6) * CFrame.Angles(0, k * 2.1, 0) * CFrame.new(0, 0, -0.5), Vector3.new(0.12, 0.12, 1), C.brass, Enum.Material.Metal, { CanCollide = false })
 	end
-	P("Coat", at(-4.6, 4.6, -16.2), Vector3.new(1.4, 2.6, 0.5), Color3.fromRGB(40, 34, 32), Enum.Material.Fabric, { CanCollide = false })
-	table_(at(4.4, 0, -7), 1.4, 2.4, 2.6)
-	house.diaryAt = at(4.4, 2.9, -7)
-	sconce(at(-5.4, 6.5, -12, math.pi / 2))
-	sconce(at(5.4, 6.5, -6.5, -math.pi / 2))
-
-	---- Living room: sofa, armchairs, coffee table, fireplace, wardrobe, rugs
-	rug(at(-13, 0, -7), 8, 9, Color3.fromRGB(70, 34, 30))
-	P("Sofa", at(-13, 1, -1.8), Vector3.new(7, 2, 2.4), Color3.fromRGB(78, 52, 50), Enum.Material.Fabric)
-	P("SofaBack", at(-13, 2.6, -0.8), Vector3.new(7, 2.4, 0.6), Color3.fromRGB(70, 46, 44), Enum.Material.Fabric)
-	P("SofaRip", at(-14.4, 2.05, -2.2) * CFrame.Angles(0, 0.3, 0), Vector3.new(1.2, 0.1, 0.9), Color3.fromRGB(190, 176, 150), Enum.Material.Fabric, { CanCollide = false })
-	for _, x in ipairs({ -17.5, -8.5 }) do
-		P("Armchair", at(x, 1, -8), Vector3.new(2.4, 2, 2.4), Color3.fromRGB(60, 40, 44), Enum.Material.Fabric)
-		P("ArmchairBack", at(x + (x < -13 and -1 or 1), 2.8, -8), Vector3.new(0.5, 2.6, 2.4), Color3.fromRGB(54, 36, 40), Enum.Material.Fabric)
+	local side = prop("SideTable", at(4.4, 0.4, -7))
+	if side then
+		house.diaryAt = at(4.4, 0.4 + side.Size.Y + 0.05, -7)
+	else
+		table_(at(4.4, 0, -7), 1.4, 2.4, 2.6)
+		house.diaryAt = at(4.4, 2.9, -7)
 	end
-	table_(at(-13, 0, -7), 3, 1.8, 1.4)
-	candelabra(at(-13, 1.55, -7))
-	-- fireplace on the left wall, dying embers
-	P("Hearth", at(-19, 2.2, -12), Vector3.new(1.6, 4.4, 5), C.stone, Enum.Material.Cobblestone)
-	P("HearthOpening", at(-18.15, 1.3, -12), Vector3.new(0.2, 2.2, 3), Color3.fromRGB(12, 10, 10), Enum.Material.SmoothPlastic, { CanCollide = false })
-	P("Mantel", at(-18.6, 4.5, -12), Vector3.new(2.2, 0.4, 6), Color3.fromRGB(56, 40, 30), Enum.Material.Wood)
-	local embers = P("Embers", at(-18.4, 0.55, -12), Vector3.new(0.8, 0.25, 2.2), Color3.fromRGB(255, 90, 30), Enum.Material.Neon, { CanCollide = false })
-	light(embers, Color3.fromRGB(255, 110, 40), 10, 1.1, true)
-	house.grateAt = at(-17.6, 0.6, -12)
-	-- the decoy wardrobe (scare)
+	sconce(at(-5.4, 6.5, -12, math.pi / 2))
+	sconce(at(5.4, 6.5, -14.5, -math.pi / 2))
+
+	---- Living room: sofa, one armchair by the fire, a small table, fireplace, wardrobe
+	rug(at(-13, 0, -7), 8, 9, Color3.fromRGB(70, 34, 30))
+	if not prop("Sofa", at(-13, 0.4, -0.6, 0)) then
+		P("Sofa", at(-13, 1, -1.8), Vector3.new(7, 2, 2.4), Color3.fromRGB(78, 52, 50), Enum.Material.Fabric)
+		P("SofaBack", at(-13, 2.6, -0.8), Vector3.new(7, 2.4, 0.6), Color3.fromRGB(70, 46, 44), Enum.Material.Fabric)
+	end
+	if not prop("Armchair", at(-10.5, 0.4, -13, math.pi / 2)) then
+		P("Armchair", at(-10.5, 1, -13), Vector3.new(2.4, 2, 2.4), Color3.fromRGB(60, 40, 44), Enum.Material.Fabric)
+	end
+	local ct = prop("SideTable", at(-13, 0.4, -6.5))
+	if ct and not prop("Candelabra", at(-13, 0.4 + ct.Size.Y, -6.5), { collide = false }) then
+		candelabra(at(-13, 0.4 + ct.Size.Y, -6.5))
+	end
+	local fire = onWall("Fireplace", -19.5, -12, -math.pi / 2)
+	local hearthFront = -18.15
+	if fire then
+		hearthFront = -19.5 + fire.Size.Z
+	else
+		P("Hearth", at(-19, 2.2, -12), Vector3.new(1.6, 4.4, 5), C.stone, Enum.Material.Cobblestone)
+		P("HearthOpening", at(-18.15, 1.3, -12), Vector3.new(0.2, 2.2, 3), Color3.fromRGB(12, 10, 10), Enum.Material.SmoothPlastic, { CanCollide = false })
+		P("Mantel", at(-18.6, 4.5, -12), Vector3.new(2.2, 0.4, 6), Color3.fromRGB(56, 40, 30), Enum.Material.Wood)
+	end
+	local embers = P("Embers", at(hearthFront - 0.9, 0.7, -12), Vector3.new(0.8, 0.2, 1.8), Color3.fromRGB(255, 90, 30), Enum.Material.Neon, { CanCollide = false })
+	light(embers, Color3.fromRGB(255, 110, 40), 12, 1.2, true)
+	house.grateAt = at(hearthFront + 0.4, 0.5, -12)
+	house.hearthFront = hearthFront
 	local wardrobe = Instance.new("Model")
 	wardrobe.Name = "Wardrobe"
-	P("WardrobeBody", at(-15, 4, 4.8), Vector3.new(4, 8, 2), Color3.fromRGB(50, 36, 28), Enum.Material.WoodPlanks, { Parent = wardrobe })
-	for side = -1, 1, 2 do
-		P("WardrobeDoor", at(-15 + side * 1, 4, 3.7), Vector3.new(1.9, 7.6, 0.2), Color3.fromRGB(62, 44, 32), Enum.Material.Wood, { Parent = wardrobe, CanCollide = false })
+	if not onWall("Wardrobe", -15, 5.5, 0, { parent = wardrobe, name = "WardrobeBody" }) then
+		P("WardrobeBody", at(-15, 4, 4.8), Vector3.new(4, 8, 2), Color3.fromRGB(50, 36, 28), Enum.Material.WoodPlanks, { Parent = wardrobe })
+		for s2 = -1, 1, 2 do
+			P("WardrobeDoor", at(-15 + s2 * 1, 4, 3.7), Vector3.new(1.9, 7.6, 0.2), Color3.fromRGB(62, 44, 32), Enum.Material.Wood, { Parent = wardrobe, CanCollide = false })
+		end
 	end
 	wardrobe.Parent = house.model
 	house.wardrobe = wardrobe
-	P("Painting", at(-13, 6.5, 5.4), Vector3.new(4, 2.6, 0.2), Color3.fromRGB(60, 50, 40), Enum.Material.Fabric, { CanCollide = false })
 
-	---- Kitchen: table, chairs, shelves of jars, iron stove, barrel, woodbox
-	table_(at(13, 0, -11), 5, 3, 2.8)
-	chair(at(13, 0, -14.2))
-	chair(at(13, 0, -7.8, math.pi))
-	candle(at(13, 2.95, -11))
-	P("Stove", at(18.6, 2, -16.5), Vector3.new(2.4, 4, 2.4), Color3.fromRGB(30, 30, 32), Enum.Material.Metal)
-	P("StovePipe", at(18.6, 7.5, -16.5), Vector3.new(0.6, 7, 0.6), Color3.fromRGB(30, 30, 32), Enum.Material.Metal)
-	P("KitchenShelf", at(19.2, 6, -9), Vector3.new(1.2, 0.3, 6), wood, Enum.Material.Wood)
-	for k = 0, 4 do
-		P("Jar", at(19.2, 6.7, -11.4 + k * 1.2), Vector3.new(0.6, 1, 0.6), Color3.fromRGB(90, 110, 80), Enum.Material.Glass, { Transparency = 0.3, CanCollide = false })
+	---- Kitchen: table and two chairs, iron stove, a shelf of jars, a woodbox
+	local kt = prop("DiningTable", at(13, 0.4, -11), { scale = 0.65 })
+	if kt then
+		prop("Chair", at(13, 0.4, -13.6, math.pi))
+		prop("Chair", at(13, 0.4, -8.4, 0))
+		candle(at(13, 0.4 + kt.Size.Y, -11))
+	else
+		table_(at(13, 0, -11), 5, 3, 2.8)
+		chair(at(13, 0, -14.2))
+		candle(at(13, 2.95, -11))
 	end
-	P("Barrel", at(7.6, 1.6, -16.2), Vector3.new(3.2, 2.2, 2.2), Color3.fromRGB(90, 62, 40), Enum.Material.Wood, { Shape = Enum.PartType.Cylinder, CFrame = house.cf * at(7.6, 1.6, -16.2) * CFrame.Angles(0, 0, math.pi / 2) })
-	house.woodbox = P("Woodbox", at(17.8, 1, -6), Vector3.new(3, 2, 2), wood, Enum.Material.WoodPlanks)
-	for k = 1, 4 do
-		P("WoodboxLog", at(17.8, 2.1, -6.6 + k * 0.3) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(2.6, 0.5, 0.5), Color3.fromRGB(110, 76, 46), Enum.Material.Wood, { Shape = Enum.PartType.Cylinder, CanCollide = false })
+	if not onWall("IronStove", 19.5, -16.5, math.pi / 2) then
+		P("Stove", at(18.6, 2, -16.5), Vector3.new(2.4, 4, 2.4), Color3.fromRGB(30, 30, 32), Enum.Material.Metal)
+	end
+	P("KitchenShelf", at(19.2, 6, -9), Vector3.new(1.2, 0.3, 5), wood, Enum.Material.Wood)
+	for k = 0, 2 do
+		P("Jar", at(19.2, 6.7, -10.6 + k * 1.6), Vector3.new(0.6, 1, 0.6), Color3.fromRGB(90, 110, 80), Enum.Material.Glass, { Shape = Enum.PartType.Cylinder, CFrame = house.cf * at(19.2, 6.65, -10.6 + k * 1.6) * CFrame.Angles(0, 0, math.pi / 2), Transparency = 0.3, CanCollide = false })
+	end
+	house.woodbox = onWall("Chest", 19.5, -6, math.pi / 2, { name = "Woodbox" })
+	if not house.woodbox then
+		house.woodbox = P("Woodbox", at(17.8, 1, -6), Vector3.new(3, 2, 2), wood, Enum.Material.WoodPlanks)
+	end
+	for k = 1, 3 do
+		P("WoodboxLog", at(16.4, 0.7, -8.6 + k * 0.6) * CFrame.Angles(0, 0.3, math.pi / 2), Vector3.new(2.6, 0.5, 0.5), Color3.fromRGB(110, 76, 46), Enum.Material.Wood, { Shape = Enum.PartType.Cylinder, CanCollide = false })
 	end
 
-	---- Hallway: runner, portraits with eyes, side table, a lamp that flickers
+	---- Hallway: runner, portraits with eyes, one small table with a candelabra, a green lamp
 	rug(at(0, 0, 7), 3, 20, Color3.fromRGB(80, 30, 30))
 	portrait(at(-5.4, 5.6, 1, math.pi / 2))
 	portrait(at(5.4, 5.6, 12, -math.pi / 2))
 	portrait(at(0, 5.6, 17.4, 0))
-	table_(at(-4.6, 0, 15), 1.8, 1.4, 2.6)
-	candelabra(at(-4.6, 2.75, 15))
+	local ht = prop("SideTable", at(-4.4, 0.4, 15))
+	if ht then
+		if not prop("Candelabra", at(-4.4, 0.4 + ht.Size.Y, 15), { collide = false }) then
+			candelabra(at(-4.4, 0.4 + ht.Size.Y, 15))
+		end
+	else
+		table_(at(-4.6, 0, 15), 1.8, 1.4, 2.6)
+		candelabra(at(-4.6, 2.75, 15))
+	end
 	local lamp = P("HallLamp", at(0, WALL_H - 1.4, 3), Vector3.new(0.7, 0.7, 0.7), Color3.fromRGB(190, 230, 160), Enum.Material.Neon, { Shape = Enum.PartType.Ball, CanCollide = false })
 	P("HallLampChain", at(0, WALL_H - 0.6, 3), Vector3.new(0.1, 1.2, 0.1), C.beam, Enum.Material.Metal, { CanCollide = false })
 	light(lamp, Color3.fromRGB(170, 220, 140), 16, 0.7, true) -- sickly green
-	-- floorboards that creak underfoot
 	for _, z in ipairs({ -1, 5, 11 }) do
-		local plank = P("CreakPlank", at(rng:NextNumber(-2, 2), 0.42, z), Vector3.new(1.4, 0.06, 3.4), Color3.fromRGB(64, 48, 36), Enum.Material.WoodPlanks, { CanCollide = false, CanTouch = true })
+		local plank = P("CreakPlank", at(rng:NextNumber(-1, 1), 0.42, z), Vector3.new(1.4, 0.04, 3.4), Color3.fromRGB(64, 48, 36), Enum.Material.WoodPlanks, { CanCollide = false, CanTouch = true, Transparency = 1 })
 		CollectionService:AddTag(plank, "CreakPlank")
 	end
 	for _, z in ipairs({ -15, -9 }) do
-		local plank = P("CreakPlank", at(2, 0.42, z), Vector3.new(1.4, 0.06, 3.4), Color3.fromRGB(64, 48, 36), Enum.Material.WoodPlanks, { CanCollide = false, CanTouch = true })
+		local plank = P("CreakPlank", at(2, 0.42, z), Vector3.new(1.4, 0.04, 3.4), Color3.fromRGB(64, 48, 36), Enum.Material.WoodPlanks, { CanCollide = false, CanTouch = true, Transparency = 1 })
 		CollectionService:AddTag(plank, "CreakPlank")
 	end
 
-	---- Dining room: long table, chairs, candelabras, cabinet, locked chest
-	table_(at(-13, 0, 12), 8, 3, 2.8)
-	for k = -1, 1 do
-		chair(at(-13 + k * 2.6, 0, 9.6))
-		chair(at(-13 + k * 2.6, 0, 14.4, math.pi))
+	---- Dining room: long table, four chairs, two candelabras, a locked chest
+	local dt = prop("DiningTable", at(-13, 0.4, 12))
+	if dt then
+		for k = -1, 1, 2 do
+			prop("Chair", at(-13 + k * 1.8, 0.4, 9.8, math.pi))
+			prop("Chair", at(-13 + k * 1.8, 0.4, 14.2, 0))
+		end
+		for k = -1, 1, 2 do
+			if not prop("Candelabra", at(-13 + k * 2, 0.4 + dt.Size.Y, 12), { collide = false }) then
+				candelabra(at(-13 + k * 2, 0.4 + dt.Size.Y, 12))
+			end
+		end
+	else
+		table_(at(-13, 0, 12), 8, 3, 2.8)
+		for k = -1, 1, 2 do
+			chair(at(-13 + k * 2, 0, 9.6))
+			chair(at(-13 + k * 2, 0, 14.4, math.pi))
+		end
+		candelabra(at(-15, 2.95, 12))
+		candelabra(at(-11, 2.95, 12))
 	end
-	candelabra(at(-15, 2.95, 12))
-	candelabra(at(-11, 2.95, 12))
-	P("Cabinet", at(-19, 3.5, 12), Vector3.new(1.8, 7, 5), Color3.fromRGB(52, 38, 28), Enum.Material.WoodPlanks)
-	P("Chest", at(-8.6, 1, 16.4), Vector3.new(3, 2, 1.8), Color3.fromRGB(62, 44, 30), Enum.Material.WoodPlanks)
-	P("ChestBand", at(-8.6, 1, 16.4), Vector3.new(3.1, 0.3, 1.9), Color3.fromRGB(30, 30, 32), Enum.Material.Metal, { CanCollide = false })
-	P("ChestLock", at(-8.6, 1.3, 15.45), Vector3.new(0.4, 0.5, 0.15), C.brass, Enum.Material.Metal, { CanCollide = false })
+	if not onWall("Chest", -8.6, 17.5, 0) then
+		P("Chest", at(-8.6, 1, 16.4), Vector3.new(3, 2, 1.8), Color3.fromRGB(62, 44, 30), Enum.Material.WoodPlanks)
+	end
 
-	---- Study: bookshelves, desk with a banker's lamp, rocking chair, globe
-	bookshelf(at(9, 0, -3.2, math.pi), 5, 8.5)
-	bookshelf(at(17, 0, -3.2, math.pi), 5, 8.5)
-	table_(at(12, 0, 1), 4, 2.2, 2.8)
-	chair(at(12, 0, 2.8, math.pi))
-	local lamp2 = P("BankersLamp", at(13.2, 3.35, 0.7), Vector3.new(1.1, 0.4, 0.5), Color3.fromRGB(40, 110, 60), Enum.Material.Glass, { CanCollide = false })
-	light(lamp2, Color3.fromRGB(150, 230, 150), 10, 0.9, true)
-	P("Globe", at(10.6, 3.6, 1.2), Vector3.new(1, 1, 1), Color3.fromRGB(110, 90, 60), Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Ball, CanCollide = false })
+	---- Study: two bookshelves, a desk with a green lamp and its chair, the rocking chair
+	for _, x in ipairs({ 9, 17 }) do
+		if not onWall("Bookshelf", x, -3.5, math.pi) then
+			bookshelf(at(x, 0, -3.2, math.pi), 5, 8.5)
+		end
+	end
+	local desk = prop("Desk", at(12, 0.4, 1, math.pi))
+	local deskTop = desk and (0.4 + desk.Size.Y) or 3.1
+	if desk then
+		prop("Chair", at(12, 0.4, 3.2, 0))
+	else
+		table_(at(12, 0, 1), 4, 2.2, 2.8)
+		chair(at(12, 0, 2.8, math.pi))
+	end
+	local lamp2 = P("BankersLamp", at(13.2, deskTop + 0.2, 0.7), Vector3.new(0.3, 0.3, 0.3), Color3.fromRGB(40, 110, 60), Enum.Material.Neon, { CanCollide = false, Transparency = desk and 1 or 0 })
+	light(lamp2, Color3.fromRGB(150, 230, 150), 11, 0.9, true)
 	local rocker = Instance.new("Model")
 	rocker.Name = "RockingChair"
-	P("RockerSeat", at(18, 1.7, 4.2), Vector3.new(1.8, 0.25, 1.8), wood, Enum.Material.Wood, { Parent = rocker })
-	P("RockerBack", at(18, 3.3, 5), Vector3.new(1.8, 3, 0.2), wood, Enum.Material.Wood, { Parent = rocker })
-	for side = -1, 1, 2 do
-		P("Rocker", at(18 + side * 0.8, 0.5, 4.2), Vector3.new(0.2, 0.25, 2.8), wood, Enum.Material.Wood, { Parent = rocker })
-		P("RockerLeg", at(18 + side * 0.8, 1.1, 4.2), Vector3.new(0.15, 1.2, 0.15), wood, Enum.Material.Wood, { Parent = rocker })
+	local rm = prop("RockingChair", at(17.6, 0.4, 3.8, math.pi / 2), { parent = rocker })
+	if not rm then
+		P("RockerSeat", at(18, 1.7, 4.2), Vector3.new(1.8, 0.25, 1.8), wood, Enum.Material.Wood, { Parent = rocker })
+		P("RockerBack", at(18, 3.3, 5), Vector3.new(1.8, 3, 0.2), wood, Enum.Material.Wood, { Parent = rocker })
+		for s2 = -1, 1, 2 do
+			P("Rocker", at(18 + s2 * 0.8, 0.5, 4.2), Vector3.new(0.2, 0.25, 2.8), wood, Enum.Material.Wood, { Parent = rocker })
+		end
+		rocker.PrimaryPart = rocker:FindFirstChild("RockerSeat")
+	else
+		rocker.PrimaryPart = rm
 	end
-	rocker.PrimaryPart = rocker:FindFirstChild("RockerSeat")
 	rocker.Parent = house.model
 	CollectionService:AddTag(rocker, "RockingChair")
 	rug(at(13, 0, 1), 6, 6, Color3.fromRGB(40, 50, 60))
 
-	---- Secret room: crates, chains, pedestal, three altars, a red bulb
-	for _, c in ipairs({ { 7.6, 17 }, { 9.2, 17.2 }, { 19, 9 } }) do
+	---- Secret room: two crates, chains, the pedestal, three altars, a red bulb
+	for _, c in ipairs({ { 7.8, 17 }, { 19, 9.2 } }) do
 		P("Crate", at(c[1], 1, c[2]) * CFrame.Angles(0, rng:NextNumber(0, 1), 0), Vector3.new(2, 2, 2), wood, Enum.Material.WoodPlanks)
 	end
-	for k = 1, 4 do
-		P("Chain", at(8 + k * 2.5, 8, 17.6), Vector3.new(0.2, 5 + k % 2 * 2, 0.2), Color3.fromRGB(60, 60, 62), Enum.Material.Metal, { CanCollide = false })
+	for k = 1, 3 do
+		P("Chain", at(9 + k * 3, 8, 17.6), Vector3.new(0.15, 4 + k % 2 * 2, 0.15), Color3.fromRGB(60, 60, 62), Enum.Material.Metal, { CanCollide = false })
 	end
 	local bulb = P("RedBulb", at(13, WALL_H - 1.5, 12), Vector3.new(0.6, 0.6, 0.6), Color3.fromRGB(255, 40, 40), Enum.Material.Neon, { Shape = Enum.PartType.Ball, CanCollide = false })
 	light(bulb, Color3.fromRGB(255, 40, 40), 14, 1.2, true)
-	house.pedestal = P("Pedestal", at(13, 1.6, 12), Vector3.new(3, 3.2, 3), C.stone, Enum.Material.Cobblestone)
-	P("PedestalTop", at(13, 3.3, 12), Vector3.new(3.6, 0.3, 3.6), Color3.fromRGB(70, 20, 20), Enum.Material.Fabric)
+	local ped = prop("Pedestal", at(13, 0.4, 12), { name = "Pedestal" })
+	if ped then
+		house.pedestal = ped
+		house.pedestalTop = 0.4 + ped.Size.Y
+	else
+		house.pedestal = P("Pedestal", at(13, 1.6, 12), Vector3.new(3, 3.2, 3), C.stone, Enum.Material.Cobblestone)
+		P("PedestalTop", at(13, 3.3, 12), Vector3.new(3.6, 0.3, 3.6), Color3.fromRGB(70, 20, 20), Enum.Material.Fabric)
+		house.pedestalTop = 3.45
+	end
 	house.altars = {}
-	for i, a in ipairs({ { 8, 15.6 }, { 18, 15.6 }, { 18.2, 8.2 } }) do
-		P("Altar", at(a[1], 1.3, a[2]), Vector3.new(2, 2.6, 2), Color3.fromRGB(50, 40, 34), Enum.Material.Wood)
-		house.altars[i] = at(a[1], 2.9, a[2])
+	for i, a2 in ipairs({ { 8, 15.6 }, { 18, 15.6 }, { 18.2, 8.2 } }) do
+		local alt = prop("SideTable", at(a2[1], 0.4, a2[2]))
+		local top = alt and (0.4 + alt.Size.Y) or 2.6
+		if not alt then
+			P("Altar", at(a2[1], 1.3, a2[2]), Vector3.new(2, 2.6, 2), Color3.fromRGB(50, 40, 34), Enum.Material.Wood)
+		end
+		house.altars[i] = at(a2[1], top + 0.4, a2[2])
 	end
 end
 
@@ -4574,16 +4682,25 @@ end
 local function buildClock()
 	-- against the back wall of the foyer, beside the hallway arch, facing the front door
 	local base = at(-4.5, 0, -5.2, math.pi)
-	P("ClockCase", base * CFrame.new(0, 4.2, 0), Vector3.new(2.4, 8.4, 1.4), Color3.fromRGB(58, 38, 26), Enum.Material.Wood)
-	P("ClockHood", base * CFrame.new(0, 8.8, 0), Vector3.new(2.8, 1, 1.6), Color3.fromRGB(48, 32, 22), Enum.Material.Wood)
-	P("ClockWindow", base * CFrame.new(0, 3.6, 0.72), Vector3.new(1.2, 3.6, 0.05), Color3.fromRGB(30, 26, 22), Enum.Material.Glass, { Transparency = 0.4, CanCollide = false })
-	local pend = P("Pendulum", base * CFrame.new(0, 3, 0.62), Vector3.new(0.6, 0.6, 0.1), C.brass, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder, CanCollide = false })
-	pend:SetAttribute("Home", pend.CFrame)
-	house.pendulum = pend
-	-- the face faces the room: rotate it to look -Z (the house's front) is wrong; the clock
-	-- stands against the front wall, so its face looks +Z (into the foyer)
-	local face = P("ClockFace", base * CFrame.new(0, 7, 0.72) * CFrame.Angles(0, math.pi, 0), Vector3.new(2, 2, 0.05), Color3.fromRGB(222, 210, 180), Enum.Material.SmoothPlastic, { CanCollide = false })
-	-- the clock is placed facing +Z, so turn the whole thing around: its front is the room side
+	-- a generated clock case if we have one; our own dial goes on its front so the
+	-- hands can turn
+	local case = onWall("HouseClock", -4.5, -4.6, 0)
+	local dialY, frontZ, dialSize = 7, -5.2 - 0.72, 2
+	if case then
+		dialY = 0.4 + case.Size.Y * 0.78
+		frontZ = -4.6 - case.Size.Z - 0.04
+		dialSize = math.min(case.Size.X * 0.7, 2.2)
+		base = at(-4.5, 0, frontZ + 0.72, math.pi)
+	else
+		P("ClockCase", base * CFrame.new(0, 4.2, 0), Vector3.new(2.4, 8.4, 1.4), Color3.fromRGB(58, 38, 26), Enum.Material.Wood)
+		P("ClockHood", base * CFrame.new(0, 8.8, 0), Vector3.new(2.8, 1, 1.6), Color3.fromRGB(48, 32, 22), Enum.Material.Wood)
+		P("ClockWindow", base * CFrame.new(0, 3.6, 0.72), Vector3.new(1.2, 3.6, 0.05), Color3.fromRGB(30, 26, 22), Enum.Material.Glass, { Transparency = 0.4, CanCollide = false })
+		local pend = P("Pendulum", base * CFrame.new(0, 3, 0.62), Vector3.new(0.6, 0.6, 0.1), C.brass, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder, CanCollide = false })
+		pend:SetAttribute("Home", pend.CFrame)
+		house.pendulum = pend
+	end
+	-- the dial faces the foyer (the house's -Z)
+	local face = P("ClockFace", at(-4.5, dialY, frontZ), Vector3.new(dialSize, dialSize, 0.05), Color3.fromRGB(222, 210, 180), Enum.Material.SmoothPlastic, { CanCollide = false })
 	local g = Instance.new("SurfaceGui")
 	g.Face = Enum.NormalId.Front
 	g.CanvasSize = Vector2.new(200, 200)
@@ -4627,8 +4744,8 @@ local function buildClock()
 	hub.BackgroundColor3 = C.brass
 	hub.Parent = g
 	house.clockFace = face
-	local hourBtn = P("ClockHourKnob", base * CFrame.new(-0.9, 5.4, 0.8), Vector3.new(0.4, 0.4, 0.3), C.brass, Enum.Material.Metal, { CanCollide = false })
-	local minBtn = P("ClockMinuteKnob", base * CFrame.new(0.9, 5.4, 0.8), Vector3.new(0.4, 0.4, 0.3), C.brass, Enum.Material.Metal, { CanCollide = false })
+	local hourBtn = P("ClockHourKnob", at(-5.3, dialY - dialSize / 2 - 0.5, frontZ - 0.1), Vector3.new(0.35, 0.35, 0.25), C.brass, Enum.Material.Metal, { CanCollide = false })
+	local minBtn = P("ClockMinuteKnob", at(-3.7, dialY - dialSize / 2 - 0.5, frontZ - 0.1), Vector3.new(0.35, 0.35, 0.25), C.brass, Enum.Material.Metal, { CanCollide = false })
 	house.hourPrompt = prompt(hourBtn, "Turn hour hand", "Grandfather clock", 0.25, Enum.KeyCode.E, function(player)
 		HouseService.turnClock(player, "hour")
 	end)
@@ -4735,14 +4852,21 @@ end
 local function buildBookshelfDoor()
 	local m = Instance.new("Model")
 	m.Name = "SecretBookshelf"
-	bookshelf(at(13, 0, 5.4, 0), 6, 9.5, m)
-	local lock = P("CodeLock", at(15.3, 4, 4.5, 0), Vector3.new(1, 1.4, 0.3), Color3.fromRGB(40, 40, 42), Enum.Material.Metal, { Parent = m, CanCollide = false })
+	local shelfMesh = prop("Bookshelf", at(13, 0.4, 5.6, 0), { parent = m, name = "Shelf", scale = 1.12 })
+	local lockX, lockZ = 15.3, 4.5
+	if shelfMesh then
+		lockX = 13 + shelfMesh.Size.X / 2 - 0.6
+		lockZ = 5.6 - shelfMesh.Size.Z / 2 - 0.15
+	else
+		bookshelf(at(13, 0, 5.4, 0), 6, 9.5, m)
+	end
+	local lock = P("CodeLock", at(lockX, 4, lockZ, 0), Vector3.new(0.8, 1.1, 0.25), Color3.fromRGB(40, 40, 42), Enum.Material.Metal, { Parent = m, CanCollide = false })
 	surfaceText(lock, "#", C.brass, Enum.Font.Merriweather)
 	m.PrimaryPart = m:FindFirstChild("Shelf")
 	m.Parent = house.model
 	house.shelf = m
 	house.shelfClosed = m:GetPivot()
-	house.shelfHinge = house.cf * CFrame.new(16, 0, 5.4)
+	house.shelfHinge = house.cf * CFrame.new(shelfMesh and (13 + shelfMesh.Size.X / 2) or 16, 0, 5.4)
 	house.keypadPrompt = prompt(lock, "Enter code", "Brass combination lock", 0, nil, function(player)
 		if state.stage < 3 then
 			S.Remotes.get("Notify"):FireClient(player, "A combination lock, four digits. You'll need a code.", "info")
@@ -4799,7 +4923,7 @@ local function finish()
 	setStage(5)
 	notifyAll("The relics sink into the pedestal. Behind it, the shaman's bronze mirror. Out in the foyer, the front door unlocks.", "good")
 	S.State:SetAttribute("HasMirror", true)
-	local mirror = P("ShamanMirror", at(13, 4.2, 12) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(0.2, 1.8, 1.8), Color3.fromRGB(230, 190, 110), Enum.Material.Metal, { Shape = Enum.PartType.Cylinder, CanCollide = false })
+	local mirror = P("ShamanMirror", at(13, (house.pedestalTop or 3.45) + 1, 12) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(0.2, 1.8, 1.8), Color3.fromRGB(230, 190, 110), Enum.Material.Metal, { Shape = Enum.PartType.Cylinder, CanCollide = false })
 	light(mirror, Color3.fromRGB(255, 220, 150), 18, 2, false)
 	table.insert(state.loot, mirror)
 	local front = doors.front
@@ -4831,7 +4955,7 @@ function HouseService.isReviveZone(pos)
 	if not house or not inside(pos) then
 		return false
 	end
-	local hearth = (house.cf * CFrame.new(-17, 0, -12)).Position
+	local hearth = (house.cf * CFrame.new((house.hearthFront or -18) + 1.5, 0, -12)).Position
 	return (pos - hearth).Magnitude < 7
 end
 
@@ -10761,6 +10885,7 @@ local player = Players.LocalPlayer
 local refs = {}
 local houseCf, W2, D2 = nil, 20, 18
 local seenHallway, seenSecret = false, false
+local firstPerson = false
 local lastNight = -1
 local dimmed = false
 
@@ -11130,7 +11255,7 @@ local function buildKeypad(gui)
 			show()
 		end)
 	end
-	UI.button({
+	local closeBtn = UI.button({
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -8),
 		Size = UDim2.fromOffset(120, 30),
@@ -11142,6 +11267,8 @@ local function buildKeypad(gui)
 	}, function()
 		panel.Visible = false
 	end)
+	-- while the keypad is open, a modal button unlocks the mouse (first person locks it)
+	closeBtn.Modal = true
 end
 
 ---------------------------------------------------------------- per-frame details
@@ -11224,6 +11351,27 @@ local function weatherLoop()
 	end
 end
 
+-- Inside the house the camera goes first person: tight rooms, nothing behind you
+-- you can see coming. Outside it returns to the normal follow camera.
+local function updateCamera()
+	local hrp = C.Util.hrp(player)
+	local want = hrp ~= nil and House.inside(hrp.Position) and not player:GetAttribute("Downed") and not player:GetAttribute("Dead")
+	if want == firstPerson then
+		return
+	end
+	firstPerson = want
+	if want then
+		player.CameraMode = Enum.CameraMode.LockFirstPerson
+	else
+		player.CameraMode = Enum.CameraMode.Classic
+		-- push the camera back out to a normal distance
+		player.CameraMinZoomDistance = 11
+		task.delay(0.15, function()
+			player.CameraMinZoomDistance = 0.5
+		end)
+	end
+end
+
 local function checkTriggers()
 	local night = C.State:GetAttribute("Night") or 0
 	if night ~= lastNight then
@@ -11301,6 +11449,7 @@ function House.init(ctx)
 	task.spawn(function()
 		while true do
 			task.wait(0.2)
+			pcall(updateCamera)
 			local ok, err = pcall(checkTriggers)
 			if not ok then
 				warn("[House] " .. tostring(err))
