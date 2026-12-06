@@ -193,6 +193,7 @@ Config.Models = {
 	Saxaul = { Mesh = "rbxassetid://104067931922326", Texture = "rbxassetid://127922002727707", Height = 4.2 },
 	Ovoo = { Mesh = "rbxassetid://121571187952308", Texture = "rbxassetid://73925991460954", Height = 6.5 },
 	MerchantGhost = { Mesh = "rbxassetid://104220508432798", Texture = "rbxassetid://87348238390973", Height = 7.6 },
+	DeadTree = { Mesh = "rbxassetid://75813683194723", Texture = "rbxassetid://74909499503520", Height = 8 },
 	Ger = { Mesh = "rbxassetid://124684151929602", Texture = "rbxassetid://124091665883904", Height = 8 },
 	DrumMesh = { Mesh = "rbxassetid://103294652001159", Texture = "rbxassetid://77804427131648", Height = 2.6 },
 	Herder = { Mesh = "rbxassetid://71943648176093", Texture = "rbxassetid://91628867361676", Height = 5.4 },

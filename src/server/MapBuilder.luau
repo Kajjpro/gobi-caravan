@@ -723,6 +723,24 @@ local function buildGraves(pos, parent)
 	bp(parent, { Name = "GraveMound", Size = Vector3.new(15, 0.5, 4), CFrame = base * CFrame.new(0, 0, 0.9), Color = Color3.fromRGB(150, 120, 80), Material = Enum.Material.Sand })
 end
 
+-- a dead tree hung with faded ribbons (only if the generated model loaded)
+local function buildDeadTree(pos, parent)
+	local mesh = S.Assets.mesh("DeadTree")
+	if not mesh then
+		return
+	end
+	mesh.CFrame = CFrame.new(pos + Vector3.new(0, mesh.Size.Y / 2 - 0.3, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	mesh.Parent = parent
+	Util.part({
+		Name = "TreeCollider",
+		Size = Vector3.new(1, mesh.Size.Y * 0.8, 1),
+		Position = pos + Vector3.new(0, mesh.Size.Y * 0.4, 0),
+		Transparency = 1,
+		CanQuery = false,
+		Parent = parent,
+	})
+end
+
 local function buildHorrorProps(parent)
 	local folder = Instance.new("Folder")
 	folder.Name = "Horror"
@@ -747,6 +765,12 @@ local function buildHorrorProps(parent)
 			local pos = spot(seg, 0.08, 0.92, 10, 42)
 			if pos then
 				buildCamelBones(pos, folder)
+			end
+		end
+		for _ = 1, 3 do
+			local pos = spot(seg, 0.05, 0.95, 16, 46)
+			if pos then
+				buildDeadTree(pos, folder)
 			end
 		end
 		local circle = spot(seg, 0.3, 0.7, 40, 70)
