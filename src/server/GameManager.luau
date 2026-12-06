@@ -46,9 +46,9 @@ end
 
 -- Moonlit nights: readable at first, darker and foggier each night
 local NIGHT_LOOK = {
-	{ ambient = Color3.fromRGB(116, 124, 160), outdoor = Color3.fromRGB(140, 150, 188), fog = 420, density = 0.24, bright = 2.5, exposure = 0.65 },
-	{ ambient = Color3.fromRGB(96, 100, 134), outdoor = Color3.fromRGB(116, 122, 158), fog = 340, density = 0.29, bright = 2.1, exposure = 0.45 },
-	{ ambient = Color3.fromRGB(80, 76, 108), outdoor = Color3.fromRGB(96, 92, 126), fog = 270, density = 0.34, bright = 1.8, exposure = 0.3 },
+	{ ambient = Color3.fromRGB(34, 36, 52), outdoor = Color3.fromRGB(150, 160, 198), fog = 420, density = 0.24, bright = 2.5, exposure = 0.65 },
+	{ ambient = Color3.fromRGB(28, 30, 44), outdoor = Color3.fromRGB(130, 136, 174), fog = 340, density = 0.29, bright = 2.1, exposure = 0.45 },
+	{ ambient = Color3.fromRGB(22, 22, 34), outdoor = Color3.fromRGB(112, 108, 144), fog = 270, density = 0.34, bright = 1.8, exposure = 0.3 },
 }
 
 local function lightingNight(time, night)
@@ -191,6 +191,7 @@ local function toLobby()
 	S.FireService.pack = 0
 	S.ShagaiService.reset()
 	S.EventService.resetRun()
+	S.RuinService.stop()
 	currentMods = {}
 	for _, p in ipairs(Players:GetPlayers()) do
 		p:SetAttribute("Roles", "")
@@ -309,6 +310,7 @@ runNight = function(night, isRetry)
 	lightingNight(isRetry and 1 or 4, night)
 
 	spawnAll(fromCamp)
+	S.RuinService.begin(night)
 	if not rolesStillCovered() then
 		assignRoles()
 	end

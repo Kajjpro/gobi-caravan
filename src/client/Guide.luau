@@ -194,7 +194,19 @@ local function buildSteps()
 			target = site,
 			label = "GER SITE",
 		})
-		-- 4. shagai
+		-- 4. the haunted ruin: search the dark rooms
+		local total = State:GetAttribute("RuinTotal") or 0
+		if total > 0 then
+			local found = State:GetAttribute("RuinFound") or 0
+			table.insert(list, {
+				id = "search",
+				text = "Search the dark rooms for firewood",
+				detail = math.min(found, total) .. " / " .. total,
+				how = "Each log burns about 90 seconds, so one fire won't last the night. The rooms around the courtyard hide more wood, but they're pitch dark. Lantern: L. Spirits love light.",
+				done = found >= total,
+			})
+		end
+		-- 5. shagai
 		local mat = folder and folder:FindFirstChild("ShagaiMat")
 		table.insert(list, {
 			id = "shagai",

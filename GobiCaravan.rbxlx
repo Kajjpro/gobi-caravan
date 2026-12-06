@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000024"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="Lighting" referent="RBX00000025"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000026"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000006"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Gobi Caravan: every tunable number lives here.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000026"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="Lighting" referent="RBX00000027"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000028"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000006"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Gobi Caravan: every tunable number lives here.
 -- If the game is too hard or too easy, tweak it here.
 
 local Config = {}
@@ -440,7 +440,7 @@ function Util.formatTime(t)
 end
 
 return Util
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000027"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000015"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[-- Gobi Caravan: server entry point.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000029"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000016"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[-- Gobi Caravan: server entry point.
 -- Loads every module, calls init(S), then start().
 
 local Players = game:GetService("Players")
@@ -493,6 +493,7 @@ local ORDER = {
 	"ShagaiService",
 	"DrumService",
 	"EventService",
+	"RuinService",
 	"GameManager",
 }
 
@@ -3383,9 +3384,9 @@ end
 
 -- Moonlit nights: readable at first, darker and foggier each night
 local NIGHT_LOOK = {
-	{ ambient = Color3.fromRGB(116, 124, 160), outdoor = Color3.fromRGB(140, 150, 188), fog = 420, density = 0.24, bright = 2.5, exposure = 0.65 },
-	{ ambient = Color3.fromRGB(96, 100, 134), outdoor = Color3.fromRGB(116, 122, 158), fog = 340, density = 0.29, bright = 2.1, exposure = 0.45 },
-	{ ambient = Color3.fromRGB(80, 76, 108), outdoor = Color3.fromRGB(96, 92, 126), fog = 270, density = 0.34, bright = 1.8, exposure = 0.3 },
+	{ ambient = Color3.fromRGB(34, 36, 52), outdoor = Color3.fromRGB(150, 160, 198), fog = 420, density = 0.24, bright = 2.5, exposure = 0.65 },
+	{ ambient = Color3.fromRGB(28, 30, 44), outdoor = Color3.fromRGB(130, 136, 174), fog = 340, density = 0.29, bright = 2.1, exposure = 0.45 },
+	{ ambient = Color3.fromRGB(22, 22, 34), outdoor = Color3.fromRGB(112, 108, 144), fog = 270, density = 0.34, bright = 1.8, exposure = 0.3 },
 }
 
 local function lightingNight(time, night)
@@ -3528,6 +3529,7 @@ local function toLobby()
 	S.FireService.pack = 0
 	S.ShagaiService.reset()
 	S.EventService.resetRun()
+	S.RuinService.stop()
 	currentMods = {}
 	for _, p in ipairs(Players:GetPlayers()) do
 		p:SetAttribute("Roles", "")
@@ -3646,6 +3648,7 @@ runNight = function(night, isRetry)
 	lightingNight(isRetry and 1 or 4, night)
 
 	spawnAll(fromCamp)
+	S.RuinService.begin(night)
 	if not rolesStillCovered() then
 		assignRoles()
 	end
@@ -5077,7 +5080,386 @@ function PlayerService.start()
 end
 
 return PlayerService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000012"><Properties><string name="Name">ShagaiService</string><ProtectedString name="Source"><![CDATA[-- Shagai divination: roll 4 anklebones at camp to shape the next night.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000012"><Properties><string name="Name">RuinService</string><ProtectedString name="Source"><![CDATA[-- Haunted ruins: each night's camp is an abandoned place to explore.
+-- Night 1: the Old Caravanserai, a walled travellers' inn. The courtyard holds the
+-- fire pit, the ger site and the shagai mat; around it are nine pitch-dark rooms.
+-- Each night some rooms hide firewood (you need it to keep the fire alive until
+-- dawn) and a journal page. Taking from the dark can wake what sleeps there.
+--
+-- The whole floor is stone, so the worm can't strike inside: in here the danger is
+-- the dark, the spirits drawn to your lantern, and whatever walks the corridors.
+local Workspace = game:GetService("Workspace")
+local CollectionService = game:GetService("CollectionService")
+
+local RuinService = {}
+
+local S, Config, Util
+local rng = Random.new()
+local ruins = {} -- [campIndex] = { model, rooms = { {id, cf, size} }, center }
+local loot = {}
+
+local STONE = Color3.fromRGB(184, 158, 122)
+local DARK_STONE = Color3.fromRGB(120, 102, 80)
+local WOOD = Color3.fromRGB(84, 58, 38)
+
+local O, I, H, T = 46, 30, 14, 2 -- outer half, inner half (courtyard), wall height, thickness
+local DOOR_W, DOOR_H = 6, 9
+
+local function solidFolder()
+	local f = Workspace:FindFirstChild("MapSolid")
+	if not f then
+		f = Instance.new("Folder")
+		f.Name = "MapSolid"
+		f.Parent = Workspace
+	end
+	return f
+end
+
+local function block(parent, name, cf, size, color, material, props)
+	local p = Util.part({
+		Name = name,
+		CFrame = cf,
+		Size = size,
+		Color = color or STONE,
+		Material = material or Enum.Material.Sandstone,
+		CanCollide = true,
+		Parent = parent,
+	})
+	for k, v in pairs(props or {}) do
+		p[k] = v
+	end
+	return p
+end
+
+-- A straight wall from a to b (along X or Z), with door gaps { {center, width}, ... }
+local function wall(parent, base, axis, fixed, from, to, gaps, height)
+	height = height or H
+	table.sort(gaps, function(a, b)
+		return a[1] < b[1]
+	end)
+	local cursor = from
+	local function seg(a, b, y0, y1)
+		if b - a < 0.05 then
+			return
+		end
+		local mid, len = (a + b) / 2, b - a
+		local cf, size
+		if axis == "x" then
+			cf = CFrame.new(base + Vector3.new(mid, (y0 + y1) / 2, fixed))
+			size = Vector3.new(len, y1 - y0, T)
+		else
+			cf = CFrame.new(base + Vector3.new(fixed, (y0 + y1) / 2, mid))
+			size = Vector3.new(T, y1 - y0, len)
+		end
+		block(parent, "Wall", cf, size)
+	end
+	for _, g in ipairs(gaps) do
+		local a, b = g[1] - g[2] / 2, g[1] + g[2] / 2
+		seg(cursor, a, 0, height)
+		seg(a, b, DOOR_H, height) -- lintel above the doorway
+		cursor = b
+	end
+	seg(cursor, to, 0, height)
+end
+
+---------------------------------------------------------------- room dressing
+
+local function dressRoom(parent, room, seed)
+	local r = Random.new(seed)
+	local cf, size = room.cf, room.size
+	local function spot(margin)
+		return cf * CFrame.new(r:NextNumber(-size.X / 2 + margin, size.X / 2 - margin), 0, r:NextNumber(-size.Z / 2 + margin, size.Z / 2 - margin))
+	end
+	-- crates against the walls
+	for _ = 1, r:NextInteger(2, 4) do
+		local s = r:NextNumber(2, 3.4)
+		local c = spot(3)
+		block(parent, "Crate", c * CFrame.new(0, s / 2, 0) * CFrame.Angles(0, r:NextNumber(0, 1.5), 0), Vector3.new(s, s, s), WOOD, Enum.Material.WoodPlanks)
+	end
+	-- clay pots, some broken
+	for _ = 1, r:NextInteger(2, 5) do
+		local h = r:NextNumber(1.2, 2.4)
+		local pot = block(parent, "Pot", spot(2) * CFrame.new(0, h / 2, 0) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(h, h * 0.8, h * 0.8), Color3.fromRGB(150, 86, 52), Enum.Material.Slate, { Shape = Enum.PartType.Cylinder, CanCollide = false })
+		if r:NextNumber() < 0.4 then
+			pot.CFrame = pot.CFrame * CFrame.Angles(0, 0, 1.2) - Vector3.new(0, h * 0.3, 0)
+		end
+	end
+	-- a sleeping mat and a torn hanging cloth
+	block(parent, "Mat", spot(3) * CFrame.new(0, 0.1, 0) * CFrame.Angles(0, r:NextNumber(0, 3), 0), Vector3.new(3, 0.2, 6), Color3.fromRGB(120, 40, 36), Enum.Material.Fabric, { CanCollide = false })
+	block(parent, "Cloth", spot(2) * CFrame.new(0, 6, 0) * CFrame.Angles(0.1, r:NextNumber(0, 3), 0), Vector3.new(4, 5, 0.1), Color3.fromRGB(70, 60, 54), Enum.Material.Fabric, { CanCollide = false, Transparency = 0.15 })
+	-- old bones
+	if r:NextNumber() < 0.5 then
+		local b = spot(3)
+		for k = 1, 5 do
+			block(parent, "Bone", b * CFrame.new(r:NextNumber(-1.5, 1.5), 0.15, r:NextNumber(-1.5, 1.5)) * CFrame.Angles(0, r:NextNumber(0, 3), 0), Vector3.new(0.3, 0.3, r:NextNumber(0.8, 1.8)), Color3.fromRGB(214, 204, 182), Enum.Material.SmoothPlastic, { CanCollide = false })
+		end
+		block(parent, "Skull", b * CFrame.new(0, 0.5, 0), Vector3.new(1, 1, 1), Color3.fromRGB(214, 204, 182), Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Ball, CanCollide = false })
+	end
+	-- a guttering candle in some rooms (barely lights anything)
+	if r:NextNumber() < 0.35 then
+		local cpos = spot(2)
+		local candle = block(parent, "Candle", cpos * CFrame.new(0, 0.4, 0), Vector3.new(0.3, 0.8, 0.3), Color3.fromRGB(230, 220, 190), Enum.Material.SmoothPlastic, { CanCollide = false })
+		local flame = block(parent, "Flame", cpos * CFrame.new(0, 0.95, 0), Vector3.new(0.18, 0.3, 0.18), Color3.fromRGB(255, 170, 80), Enum.Material.Neon, { CanCollide = false })
+		local pl = Instance.new("PointLight")
+		pl.Color = Color3.fromRGB(255, 150, 70)
+		pl.Range = 9
+		pl.Brightness = 0.9
+		pl.Parent = flame
+		CollectionService:AddTag(flame, "RuinCandle")
+	end
+end
+
+---------------------------------------------------------------- the caravanserai
+
+local function buildCaravanserai(camp)
+	local model = Instance.new("Model")
+	model.Name = "Ruin"
+	local c = camp.center
+	local base = Vector3.new(c.X, c.Y - 0.05, c.Z)
+	local solid = solidFolder()
+
+	-- stone floor under everything (worm-proof)
+	block(solid, "RuinFloor", CFrame.new(base + Vector3.new(0, -1.5, 0)), Vector3.new(O * 2 + 2, 3, O * 2 + 2), Color3.fromRGB(150, 132, 108), Enum.Material.Cobblestone)
+
+	-- outer walls; the gate is in the south (the way you arrive)
+	wall(model, base, "x", O, -O, O, {})
+	wall(model, base, "x", -O, -O, O, { { 0, 10 } })
+	wall(model, base, "z", O, -O, O, {})
+	wall(model, base, "z", -O, -O, O, {})
+	-- inner courtyard walls with a doorway into every room
+	wall(model, base, "x", I, -I, I, { { -22, DOOR_W }, { 0, DOOR_W }, { 22, DOOR_W } })
+	wall(model, base, "x", -I, -I, I, { { 0, 10 }, { -18, DOOR_W }, { 18, DOOR_W } })
+	wall(model, base, "z", I, -I, I, { { -15, DOOR_W }, { 15, DOOR_W } })
+	wall(model, base, "z", -I, -I, I, { { -15, DOOR_W }, { 15, DOOR_W } })
+	-- dividers between rooms
+	local third = O / 3
+	wall(model, base, "z", -third, I, O, {})
+	wall(model, base, "z", third, I, O, {})
+	wall(model, base, "x", I, I, O, {})
+	wall(model, base, "x", I, -O, -I, {})
+	wall(model, base, "x", 0, I, O, {})
+	wall(model, base, "x", 0, -O, -I, {})
+	wall(model, base, "x", -I, I, O, {})
+	wall(model, base, "x", -I, -O, -I, {})
+	wall(model, base, "z", -5, -O, -I, {})
+	wall(model, base, "z", 5, -O, -I, {})
+
+	-- rooms: centre and size (local to base)
+	local defs = {
+		{ "North-west hall", Vector3.new(-(O + third) / 2, 0, (I + O) / 2), Vector3.new(O - third, 0, O - I) },
+		{ "North hall", Vector3.new(0, 0, (I + O) / 2), Vector3.new(third * 2, 0, O - I) },
+		{ "North-east hall", Vector3.new((O + third) / 2, 0, (I + O) / 2), Vector3.new(O - third, 0, O - I) },
+		{ "East storeroom", Vector3.new((I + O) / 2, 0, I / 2), Vector3.new(O - I, 0, I) },
+		{ "East stable", Vector3.new((I + O) / 2, 0, -I / 2), Vector3.new(O - I, 0, I) },
+		{ "West storeroom", Vector3.new(-(I + O) / 2, 0, I / 2), Vector3.new(O - I, 0, I) },
+		{ "West stable", Vector3.new(-(I + O) / 2, 0, -I / 2), Vector3.new(O - I, 0, I) },
+		{ "South-west cell", Vector3.new(-(O + 5) / 2, 0, -(I + O) / 2), Vector3.new(O - 5, 0, O - I) },
+		{ "South-east cell", Vector3.new((O + 5) / 2, 0, -(I + O) / 2), Vector3.new(O - 5, 0, O - I) },
+	}
+	local rooms = {}
+	local roomFolder = Instance.new("Folder")
+	roomFolder.Name = "Rooms"
+	roomFolder.Parent = model
+	for i, d in ipairs(defs) do
+		local room = { id = i, name = d[1], cf = CFrame.new(base + d[2]), size = d[3] }
+		table.insert(rooms, room)
+		-- roof: mostly whole, sometimes broken so a shaft of moonlight falls in
+		local broken = (i % 3 == 0)
+		local roofSize = Vector3.new(d[3].X + T, 1, d[3].Z + T)
+		if broken then
+			local half = Vector3.new(roofSize.X, 1, roofSize.Z * 0.55)
+			block(model, "Roof", room.cf * CFrame.new(0, H + 0.5, roofSize.Z * 0.225), half, WOOD, Enum.Material.WoodPlanks)
+			block(model, "RoofBeam", room.cf * CFrame.new(0, H + 0.2, -roofSize.Z * 0.3) * CFrame.Angles(0, 0, 0.3), Vector3.new(roofSize.X, 0.6, 0.6), WOOD, Enum.Material.Wood)
+		else
+			block(model, "Roof", room.cf * CFrame.new(0, H + 0.5, 0), roofSize, WOOD, Enum.Material.WoodPlanks)
+		end
+		-- room zone the clients use to know which room they're in
+		local zone = Util.part({
+			Name = "RoomZone",
+			CFrame = room.cf * CFrame.new(0, H / 2, 0),
+			Size = Vector3.new(d[3].X, H, d[3].Z),
+			Transparency = 1,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			Parent = roomFolder,
+		})
+		zone:SetAttribute("RoomName", d[1])
+		CollectionService:AddTag(zone, "RuinRoom")
+		dressRoom(model, room, 1000 + i * 77)
+	end
+	-- gate passage roof (a dark tunnel into the courtyard) and the broken gate doors
+	block(model, "Roof", CFrame.new(base + Vector3.new(0, H + 0.5, -(I + O) / 2)), Vector3.new(12, 1, O - I + T), WOOD, Enum.Material.WoodPlanks)
+	for side = -1, 1, 2 do
+		block(model, "GateDoor", CFrame.new(base + Vector3.new(side * 6.5, 5, -O - 3)) * CFrame.Angles(0, side * 1.1, 0), Vector3.new(5, 10, 0.6), Color3.fromRGB(70, 44, 28), Enum.Material.WoodPlanks)
+	end
+	-- crumbling: a few fallen stones in the courtyard and at the walls
+	local r = Random.new(42)
+	for _ = 1, 14 do
+		local s = r:NextNumber(1.2, 3)
+		local edge = r:NextNumber() < 0.5 and I - 2 or O + 2
+		local a = r:NextNumber(0, math.pi * 2)
+		local p = base + Vector3.new(math.cos(a) * edge, s / 2 - 0.4, math.sin(a) * edge)
+		block(model, "Rubble", CFrame.new(p) * CFrame.Angles(r:NextNumber(0, 1), r:NextNumber(0, 3), 0), Vector3.new(s, s * 0.7, s), DARK_STONE, Enum.Material.Sandstone)
+	end
+	-- a name over the gate
+	local sign = block(model, "Sign", CFrame.new(base + Vector3.new(0, H + 2.2, -O - 1.4)), Vector3.new(14, 2.6, 0.4), WOOD, Enum.Material.Wood)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.CanvasSize = Vector2.new(700, 130)
+	gui.LightInfluence = 0.6
+	gui.Parent = sign
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, 1, 0)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.Merriweather
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(230, 200, 150)
+	label.Text = "OLD CARAVANSERAI"
+	label.Parent = gui
+	-- the sign is on the outside face (toward -Z)
+	sign.CFrame = sign.CFrame * CFrame.Angles(0, math.pi, 0)
+
+	model.Parent = camp.folder
+	return { model = model, rooms = rooms, center = c, base = base }
+end
+
+---------------------------------------------------------------- loot per night
+
+local function clearLoot()
+	for _, l in ipairs(loot) do
+		if l.model then
+			l.model:Destroy()
+		end
+	end
+	loot = {}
+end
+
+local function randomSpot(room, margin)
+	local cf, size = room.cf, room.size
+	return (cf * CFrame.new(rng:NextNumber(-size.X / 2 + margin, size.X / 2 - margin), 0, rng:NextNumber(-size.Z / 2 + margin, size.Z / 2 - margin))).Position
+end
+
+local function placeFirewood(ruin, room)
+	local at = randomSpot(room, 3)
+	local m = Instance.new("Model")
+	m.Name = "FirewoodBundle"
+	for k = 1, 4 do
+		block(m, "Log", CFrame.new(at + Vector3.new(0, 0.4 + (k > 2 and 0.6 or 0), (k % 2) * 0.7 - 0.35)) * CFrame.Angles(0, 0.3 * k, math.pi / 2), Vector3.new(3, 0.6, 0.6), Color3.fromRGB(110, 76, 46), Enum.Material.Wood, { Shape = Enum.PartType.Cylinder, CanCollide = false })
+	end
+	local rope = block(m, "Rope", CFrame.new(at + Vector3.new(0, 0.8, 0)), Vector3.new(0.3, 1.4, 1.6), Color3.fromRGB(170, 140, 90), Enum.Material.Fabric, { CanCollide = false })
+	local entry = { model = m, room = room }
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Take firewood"
+	prompt.ObjectText = "+1 firewood"
+	prompt.HoldDuration = 1.2
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = rope
+	prompt.Triggered:Connect(function(player)
+		if entry.taken or not S.PlayerService.isActive(player) then
+			return
+		end
+		entry.taken = true
+		m:Destroy()
+		S.FireService.pack = S.FireService.pack + 1
+		S.FireService.updateFirewood()
+		S.State:SetAttribute("RuinFound", (S.State:GetAttribute("RuinFound") or 0) + 1)
+		S.Remotes.get("Notify"):FireAllClients(player.DisplayName .. " found firewood in the " .. string.lower(room.name) .. ".", "good")
+		-- something was sleeping in the woodpile
+		if rng:NextNumber() < 0.35 then
+			task.delay(1.5, function()
+				local door = room.cf.Position
+				if S.ChotgorAI.spawnAt(door + Vector3.new(0, 0, 0)) then
+					S.Remotes.get("Notify"):FireAllClients("Something was sleeping in the woodpile...", "danger")
+				end
+			end)
+		end
+	end)
+	m.Parent = ruin.model
+	table.insert(loot, entry)
+end
+
+local PAGES = {
+	"Scratched into the wall: \"We barred the gate. It did not matter. The cold came in through the roof.\"",
+	"A trader's note: \"Never carry a lit lamp into the storerooms. Something there loves the light.\"",
+	"A child's drawing: a camel, a fire, and a tall thin shape standing just outside the light.",
+}
+
+local function placePage(ruin, room, text)
+	local at = randomSpot(room, 3)
+	local m = Instance.new("Model")
+	m.Name = "JournalPage"
+	local paper = block(m, "Paper", CFrame.new(at + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), Vector3.new(1.2, 0.06, 1.6), Color3.fromRGB(232, 222, 192), Enum.Material.SmoothPlastic, { CanCollide = false })
+	local glow = Instance.new("PointLight")
+	glow.Range = 4
+	glow.Brightness = 0.35
+	glow.Color = Color3.fromRGB(255, 230, 180)
+	glow.Parent = paper
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Read"
+	prompt.ObjectText = "Torn page"
+	prompt.HoldDuration = 0.4
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = paper
+	prompt.Triggered:Connect(function(player)
+		S.Remotes.get("Notify"):FireClient(player, text, "lore")
+	end)
+	m.Parent = ruin.model
+	table.insert(loot, { model = m, room = room })
+end
+
+---------------------------------------------------------------- public
+
+function RuinService.hasRuin(campIndex)
+	return ruins[campIndex] ~= nil
+end
+
+function RuinService.begin(night)
+	clearLoot()
+	local ruin = ruins[night]
+	if not ruin then
+		S.State:SetAttribute("RuinTotal", 0)
+		S.State:SetAttribute("RuinFound", 0)
+		return
+	end
+	-- shuffle rooms; firewood in three, a page in a fourth
+	local order = {}
+	for i = 1, #ruin.rooms do
+		order[i] = ruin.rooms[i]
+	end
+	for i = #order, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		order[i], order[j] = order[j], order[i]
+	end
+	local total = 3
+	for k = 1, total do
+		placeFirewood(ruin, order[k])
+	end
+	placePage(ruin, order[total + 1], PAGES[rng:NextInteger(1, #PAGES)])
+	S.State:SetAttribute("RuinTotal", total)
+	S.State:SetAttribute("RuinFound", 0)
+end
+
+function RuinService.stop()
+	clearLoot()
+end
+
+function RuinService.init(services)
+	S = services
+	Config = S.Config
+	Util = S.Util
+	local camp = S.MapBuilder.camps[1]
+	if camp then
+		ruins[1] = buildCaravanserai(camp)
+	end
+	S.State:SetAttribute("RuinTotal", 0)
+	S.State:SetAttribute("RuinFound", 0)
+end
+
+return RuinService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000013"><Properties><string name="Name">ShagaiService</string><ProtectedString name="Source"><![CDATA[-- Shagai divination: roll 4 anklebones at camp to shape the next night.
 local ShagaiService = {}
 
 local S, Config, Util, Prophecy
@@ -5188,7 +5570,7 @@ function ShagaiService.start()
 end
 
 return ShagaiService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000013"><Properties><string name="Name">WindService</string><ProtectedString name="Source"><![CDATA[-- Wind cycle: Calm -> Warning -> Gust -> Calm
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000014"><Properties><string name="Name">WindService</string><ProtectedString name="Source"><![CDATA[-- Wind cycle: Calm -> Warning -> Gust -> Calm
 local WindService = {}
 
 local S
@@ -5255,7 +5637,7 @@ function WindService.start()
 end
 
 return WindService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000014"><Properties><string name="Name">WormAI</string><ProtectedString name="Source"><![CDATA[-- Death Worm: moves under the sand and hunts by sound. Cannot surface through rock.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000015"><Properties><string name="Name">WormAI</string><ProtectedString name="Source"><![CDATA[-- Death Worm: moves under the sand and hunts by sound. Cannot surface through rock.
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 local Debris = game:GetService("Debris")
@@ -5754,7 +6136,7 @@ function WormAI.start()
 end
 
 return WormAI
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000029"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000028"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000023"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Gobi Caravan: client entry point.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000002B"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000002A"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000025"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Gobi Caravan: client entry point.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
@@ -5782,7 +6164,7 @@ gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 ctx.gui = gui
 
-local modules = { "Audio", "HUD", "Panels", "Cinematic", "Smooth", "Guide", "Events", "Effects", "Tips", "Input", "Prompts", "Voice" }
+local modules = { "Audio", "HUD", "Panels", "Cinematic", "Smooth", "Guide", "Events", "Scares", "Effects", "Tips", "Input", "Prompts", "Voice" }
 for _, name in ipairs(modules) do
 	local mod = require(script:WaitForChild(name))
 	local ok, err = pcall(mod.init, ctx)
@@ -5790,7 +6172,7 @@ for _, name in ipairs(modules) do
 		warn("[Gobi Caravan] failed to load " .. name .. ": " .. tostring(err))
 	end
 end
-]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX00000016"><Properties><string name="Name">Audio</string><ProtectedString name="Source"><![CDATA[-- Audio: mix groups, desert ambience bed, wind that follows gusts,
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX00000017"><Properties><string name="Name">Audio</string><ProtectedString name="Source"><![CDATA[-- Audio: mix groups, desert ambience bed, wind that follows gusts,
 -- distant howls at night, UI sounds and the night sting.
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
@@ -5948,7 +6330,7 @@ function Audio.init(ctx)
 end
 
 return Audio
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000017"><Properties><string name="Name">Cinematic</string><ProtectedString name="Source"><![CDATA[-- Cinematic layer: everything that makes moments feel directed.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000018"><Properties><string name="Name">Cinematic</string><ProtectedString name="Source"><![CDATA[-- Cinematic layer: everything that makes moments feel directed.
 --  * lobby: slow orbit around the campfire with depth of field (title-screen feel)
 --  * night start: fade to black to hide the respawn, then a letterboxed title card
 --    with a sting, a gold rule and a one-line omen
@@ -6370,7 +6752,7 @@ function Cinematic.init(ctx)
 end
 
 return Cinematic
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000018"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[-- Screen effects: frost vignette, cold color, worm shake, sandstorm,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000019"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[-- Screen effects: frost vignette, cold color, worm shake, sandstorm,
 -- highlights, navigator marker, worm vision, jumpscares, spectate camera.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -6895,7 +7277,7 @@ function Effects.init(ctx)
 end
 
 return Effects
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000019"><Properties><string name="Name">Events</string><ProtectedString name="Source"><![CDATA[-- Route events on the client: a "DISCOVERED" banner the first time you come
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001A"><Properties><string name="Name">Events</string><ProtectedString name="Source"><![CDATA[-- Route events on the client: a "DISCOVERED" banner the first time you come
 -- near one, a small marker over it while it's still open, and the Navigator's
 -- gift: mirage lights flicker blue for them.
 local RunService = game:GetService("RunService")
@@ -7212,7 +7594,7 @@ function Events.init(ctx)
 end
 
 return Events
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001A"><Properties><string name="Name">Guide</string><ProtectedString name="Source"><![CDATA[-- Guide: always tells the player what to do next.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001B"><Properties><string name="Name">Guide</string><ProtectedString name="Source"><![CDATA[-- Guide: always tells the player what to do next.
 --  * Objectives checklist (left side): every step of the current night,
 --    done steps struck through, the current step highlighted with a
 --    "how to do it" line, upcoming steps dimmed.
@@ -7408,7 +7790,19 @@ local function buildSteps()
 			target = site,
 			label = "GER SITE",
 		})
-		-- 4. shagai
+		-- 4. the haunted ruin: search the dark rooms
+		local total = State:GetAttribute("RuinTotal") or 0
+		if total > 0 then
+			local found = State:GetAttribute("RuinFound") or 0
+			table.insert(list, {
+				id = "search",
+				text = "Search the dark rooms for firewood",
+				detail = math.min(found, total) .. " / " .. total,
+				how = "Each log burns about 90 seconds, so one fire won't last the night. The rooms around the courtyard hide more wood, but they're pitch dark. Lantern: L. Spirits love light.",
+				done = found >= total,
+			})
+		end
+		-- 5. shagai
 		local mat = folder and folder:FindFirstChild("ShagaiMat")
 		table.insert(list, {
 			id = "shagai",
@@ -8039,7 +8433,7 @@ function Guide.init(ctx)
 end
 
 return Guide
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001B"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- HUD: cinematic and minimal. Floating text over soft screen-edge shades, no heavy boxes.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001C"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- HUD: cinematic and minimal. Floating text over soft screen-edge shades, no heavy boxes.
 --  top:          night title, dawn progress line, Navigator compass strip, objective
 --  top right:    wind / firewood / prophecy
 --  bottom left:  warmth (smooth bar + ghost trail + low pulse), noise meter, status
@@ -8896,7 +9290,7 @@ function HUD.update(dt)
 end
 
 return HUD
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001C"><Properties><string name="Name">Input</string><ProtectedString name="Source"><![CDATA[-- Controls: sprint, crouch, lantern, scan, mark, camels kneel.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001D"><Properties><string name="Name">Input</string><ProtectedString name="Source"><![CDATA[-- Controls: sprint, crouch, lantern, scan, mark, camels kneel.
 -- ContextActionService gives mobile players on-screen buttons automatically.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -9069,7 +9463,7 @@ function Input.init(ctx)
 end
 
 return Input
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001D"><Properties><string name="Name">Panels</string><ProtectedString name="Source"><![CDATA[-- Panels: loading screen, toasts, contextual hint card, title card, lobby, role card,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001E"><Properties><string name="Name">Panels</string><ProtectedString name="Source"><![CDATA[-- Panels: loading screen, toasts, contextual hint card, title card, lobby, role card,
 -- shagai, journal, frozen / dead screens (with cause + advice), win screen with stats, fail screen.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -10085,7 +10479,7 @@ function Panels.init(ctx)
 end
 
 return Panels
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001E"><Properties><string name="Name">Prompts</string><ProtectedString name="Source"><![CDATA[-- Custom interaction prompts: a key cap inside a radial hold ring, with action
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001F"><Properties><string name="Name">Prompts</string><ProtectedString name="Source"><![CDATA[-- Custom interaction prompts: a key cap inside a radial hold ring, with action
 -- and object text beside it. Fades and scales in, the ring fills while holding,
 -- and it pulses when the action completes. Works with keyboard, gamepad and touch.
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -10383,7 +10777,217 @@ function Prompts.init(ctx)
 end
 
 return Prompts
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001F"><Properties><string name="Name">Smooth</string><ProtectedString name="Source"><![CDATA[-- Smooth motion for server-driven models (camels, the Almas).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000020"><Properties><string name="Name">Scares</string><ProtectedString name="Source"><![CDATA[-- Scares inside the haunted ruins. They only happen on your screen (a friend
+-- standing next to you may not see the same thing), which makes them feel
+-- personal and lets friends doubt each other.
+-- The first time you step into a dark room each night, there's a chance
+-- something happens: a figure at the far wall, a candle snuffed out, footsteps
+-- right behind you, or a whisper and a slammed door.
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+local CollectionService = game:GetService("CollectionService")
+
+local Scares = {}
+
+local C, UI
+local player = Players.LocalPlayer
+local visited = {} -- zone -> true (this night)
+local lastScare = -100
+local lastNight = -1
+local currentZone
+
+local function inZone(zone, pos)
+	local rel = zone.CFrame:PointToObjectSpace(pos)
+	local h = zone.Size / 2
+	return math.abs(rel.X) <= h.X and math.abs(rel.Y) <= h.Y and math.abs(rel.Z) <= h.Z
+end
+
+local function sound(id, at, volume)
+	if not id or id == "" then
+		return
+	end
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = Vector3.new(1, 1, 1)
+	p.Position = at
+	p.Parent = Workspace
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = volume or 0.7
+	s.RollOffMaxDistance = 80
+	s.Parent = p
+	s:Play()
+	task.delay(6, function()
+		p:Destroy()
+	end)
+end
+
+-- a tall thin shape at the far end of the room, there for a heartbeat
+local function figure(zone, hrp)
+	local rel = zone.CFrame:PointToObjectSpace(hrp.Position)
+	local h = zone.Size / 2
+	-- the point of the room furthest from you
+	local far = Vector3.new(rel.X > 0 and -h.X + 2 or h.X - 2, -h.Y, rel.Z > 0 and -h.Z + 2 or h.Z - 2)
+	local base = zone.CFrame:PointToWorldSpace(far)
+	local look = CFrame.lookAt(base, Vector3.new(hrp.Position.X, base.Y, hrp.Position.Z))
+	local m = Instance.new("Model")
+	local parts = {}
+	local function add(size, offset, color, material, shape)
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Size = size
+		p.CFrame = look * offset
+		p.Color = color
+		p.Material = material or Enum.Material.SmoothPlastic
+		if shape then
+			p.Shape = shape
+		end
+		p.Parent = m
+		table.insert(parts, p)
+		return p
+	end
+	local black = Color3.fromRGB(6, 6, 8)
+	add(Vector3.new(1.4, 6.5, 0.8), CFrame.new(0, 3.5, 0), black)
+	add(Vector3.new(1.1, 1.1, 1.1), CFrame.new(0, 7.3, 0), black, nil, Enum.PartType.Ball)
+	add(Vector3.new(0.35, 5.5, 0.35), CFrame.new(-1, 3.8, 0) * CFrame.Angles(0, 0, 0.08), black)
+	add(Vector3.new(0.35, 5.5, 0.35), CFrame.new(1, 3.8, 0) * CFrame.Angles(0, 0, -0.08), black)
+	for side = -1, 1, 2 do
+		add(Vector3.new(0.16, 0.1, 0.05), CFrame.new(side * 0.25, 7.4, -0.55), Color3.fromRGB(255, 220, 190), Enum.Material.Neon)
+	end
+	m.Parent = Workspace
+	sound(C.Config.Sounds.Chotgor, base, 0.35)
+	task.delay(0.55, function()
+		for _, p in ipairs(parts) do
+			TweenService:Create(p, TweenInfo.new(0.25), { Transparency = 1 }):Play()
+		end
+		task.wait(0.3)
+		m:Destroy()
+	end)
+end
+
+local function snuffCandle(zone)
+	for _, flame in ipairs(CollectionService:GetTagged("RuinCandle")) do
+		if flame.Parent and inZone(zone, flame.Position) then
+			local light = flame:FindFirstChildOfClass("PointLight")
+			-- flicker, then out (only for you), then it comes back
+			task.spawn(function()
+				for _ = 1, 5 do
+					flame.Transparency = 1
+					if light then
+						light.Enabled = false
+					end
+					task.wait(0.06)
+					flame.Transparency = 0
+					if light then
+						light.Enabled = true
+					end
+					task.wait(0.09)
+				end
+				flame.Transparency = 1
+				if light then
+					light.Enabled = false
+				end
+				task.wait(8)
+				flame.Transparency = 0
+				if light then
+					light.Enabled = true
+				end
+			end)
+			return true
+		end
+	end
+	return false
+end
+
+local function footsteps(hrp)
+	local behind = hrp.Position - hrp.CFrame.LookVector * 5
+	sound(C.Config.Sounds.Almas, behind, 0.45)
+end
+
+local function slam(hrp)
+	sound(C.Config.Sounds.NightSting, hrp.Position + hrp.CFrame.RightVector * 8, 0.8)
+	C.fovPunch = -10
+	task.delay(0.25, function()
+		C.fovPunch = 0
+	end)
+end
+
+local function scare(zone, hrp)
+	lastScare = os.clock()
+	local roll = math.random()
+	if roll < 0.4 then
+		figure(zone, hrp)
+	elseif roll < 0.6 and snuffCandle(zone) then
+		return
+	elseif roll < 0.8 then
+		footsteps(hrp)
+	else
+		slam(hrp)
+	end
+end
+
+local function check()
+	local night = C.State:GetAttribute("Night") or 0
+	if night ~= lastNight then
+		lastNight = night
+		visited = {}
+	end
+	local phase = C.State:GetAttribute("Phase")
+	if phase ~= "Travel" and phase ~= "Camp" then
+		return
+	end
+	local hrp = C.Util.hrp(player)
+	if not hrp or player:GetAttribute("Dead") or player:GetAttribute("Downed") then
+		return
+	end
+	local zone
+	for _, z in ipairs(CollectionService:GetTagged("RuinRoom")) do
+		if inZone(z, hrp.Position) then
+			zone = z
+			break
+		end
+	end
+	if zone ~= currentZone then
+		currentZone = zone
+		if zone and not visited[zone] then
+			visited[zone] = true
+			-- a pause after stepping in, so it lands when you're looking around
+			if os.clock() - lastScare > 25 and math.random() < 0.5 then
+				task.delay(1 + math.random() * 1.5, function()
+					local h = C.Util.hrp(player)
+					if h and currentZone == zone then
+						scare(zone, h)
+					end
+				end)
+			end
+		end
+	end
+end
+
+function Scares.init(ctx)
+	C = ctx
+	UI = ctx.UI
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			local ok, err = pcall(check)
+			if not ok then
+				warn("[Scares] " .. tostring(err))
+			end
+		end
+	end)
+end
+
+return Scares
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000021"><Properties><string name="Name">Smooth</string><ProtectedString name="Source"><![CDATA[-- Smooth motion for server-driven models (camels, the Almas).
 -- The server moves them about 20 times a second, which looks jittery if shown
 -- as-is. The server publishes a "Pose" attribute instead; every frame the client
 -- glides the model toward it, so walking, bobbing and turning look fluid.
@@ -10427,7 +11031,7 @@ function Smooth.init(ctx)
 end
 
 return Smooth
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000020"><Properties><string name="Name">Tips</string><ProtectedString name="Source"><![CDATA[-- Contextual one-time tips: teach each mechanic the first time it matters,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000022"><Properties><string name="Name">Tips</string><ProtectedString name="Source"><![CDATA[-- Contextual one-time tips: teach each mechanic the first time it matters,
 -- instead of a wall of tutorial text (progressive disclosure).
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
@@ -10544,7 +11148,7 @@ function Tips.init(ctx)
 end
 
 return Tips
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000021"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- UI theme + helpers.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000023"><Properties><string name="Name">UI</string><ProtectedString name="Source"><![CDATA[-- UI theme + helpers.
 -- Look: cinematic and minimal. Thin type and soft dark glass instead of heavy boxes.
 -- Gold accents for the caravan, ember for warmth, frost blue for cold.
 -- Every interactive element gets hover/press motion and a sound.
@@ -10861,7 +11465,7 @@ function UI.responsive(guiObject)
 end
 
 return UI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000022"><Properties><string name="Name">Voice</string><ProtectedString name="Source"><![CDATA[-- Measures mic loudness and sends it to the server (talking loud = noise).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000024"><Properties><string name="Name">Voice</string><ProtectedString name="Source"><![CDATA[-- Measures mic loudness and sends it to the server (talking loud = noise).
 -- Needs Roblox's Audio API: VoiceChatService.UseAudioApi = Enabled.
 -- Does nothing for players without voice chat.
 local Players = game:GetService("Players")
