@@ -82,6 +82,14 @@ local function check()
 	if phase == "Travel" and not C.Util.hasRole(player, "Navigator") and tip("follow", "Follow the Navigator. Grey rock is safe ground. Sand is where the worm hunts.") then
 		return
 	end
+	if phase == "Travel" and night == 1 then
+		local text = C.Util.hasRole(player, "CamelDriver")
+				and "Your camels carry the firewood for tonight's fire (3 each) and keep you warm. Their steps are loud on sand: press K to make them kneel."
+			or "Your camels carry the firewood for tonight's fire (3 each) and keep you warm. Their steps are loud on sand: lead them over rock."
+		if tip("camels", text) then
+			return
+		end
+	end
 	if holdingDrum() and tip("drum", "You carry the drum. Click to beat it: spirits and the Almas flee, but the worm hears it.") then
 		return
 	end

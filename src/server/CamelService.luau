@@ -196,6 +196,16 @@ function CamelService.loads()
 	return l
 end
 
+function CamelService.count()
+	local n = 0
+	for _, c in ipairs(camels) do
+		if not c.lost then
+			n = n + 1
+		end
+	end
+	return n
+end
+
 function CamelService.totalLoad()
 	local t = 0
 	for _, c in ipairs(camels) do
@@ -311,8 +321,35 @@ local function leaderFor(camel)
 	return best
 end
 
+-- A spot on grey rock near the leader, different for each camel. Cached so we
+-- don't raycast every frame.
+local function safeSpotNear(camel, center)
+	if camel.safeSpot and camel.safeCenter and Util.flatDist(camel.safeCenter, center) < 3 and os.clock() - camel.safeAt < 1.5 then
+		return camel.safeSpot
+	end
+	camel.safeCenter = center
+	camel.safeAt = os.clock()
+	camel.safeSpot = nil
+	local seed = camel.index * 2.1
+	for _, r in ipairs({ 3.5, 5.5, 7.5, 10 }) do
+		for k = 0, 9 do
+			local a = seed + k * 0.63
+			local p = center + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+			if Util.isSafeAt(p) then
+				camel.safeSpot = Util.ground(p)
+				return camel.safeSpot
+			end
+		end
+	end
+	return nil
+end
+
+local lastFearNote = 0
+
 local function tick(dt)
 	local active = S.PlayerService.activePlayers()
+	local wormPos, wormState = S.WormAI.position()
+	local wormHunting = wormState == "Hunt" or wormState == "Telegraph"
 	for _, camel in ipairs(camels) do
 		-- is anyone nearby?
 		for _, p in ipairs(active) do
@@ -337,13 +374,33 @@ local function tick(dt)
 				local right = Vector3.new(-back.Z, 0, back.X)
 				local side = (camel.index % 2 == 1) and 6 or -6
 				local target = hrp.Position - back * (Config.Camel.FollowDistance * camel.index) + right * side
+				local arrive = 3
+				-- leader is on grey rock: the camels climb onto the rock too
+				local spot
+				if leader:GetAttribute("OnRock") then
+					spot = safeSpotNear(camel, hrp.Position)
+					if spot then
+						target = spot
+						arrive = 0.8
+					end
+				end
+				-- the worm is hunting close by: camels on sand freeze in fear (standing camels are
+				-- silent), unless safe rock is only a few steps away
+				local camelSafe = Util.isSafeAt(camel.position)
+				local afraid = wormHunting and not camelSafe and Util.flatDist(wormPos, camel.position) < 45
+					and not (spot and Util.flatDist(spot, camel.position) < 10)
+				if afraid and not camel.afraid and os.clock() - lastFearNote > 25 then
+					lastFearNote = os.clock()
+					S.Remotes.get("Notify"):FireAllClients("The camels freeze in fear. Standing camels are silent; let the worm pass.", "info")
+				end
+				camel.afraid = afraid
 				local diff = Util.flat(target - camel.position)
 				local dist = diff.Magnitude
-				if dist > 3 then
-					local step = math.min(Config.Camel.MaxSpeed * dt, dist - 3)
+				if dist > arrive and not afraid then
+					local step = math.min(Config.Camel.MaxSpeed * dt, dist - arrive)
 					-- catch up faster when far behind
 					if dist > 40 then
-						step = math.min(Config.Camel.MaxSpeed * 1.6 * dt, dist - 3)
+						step = math.min(Config.Camel.MaxSpeed * 1.6 * dt, dist - arrive)
 					end
 					local dir = diff.Unit
 					local newPos = Util.ground(camel.position + dir * step)

@@ -1367,6 +1367,16 @@ function CamelService.loads()
 	return l
 end
 
+function CamelService.count()
+	local n = 0
+	for _, c in ipairs(camels) do
+		if not c.lost then
+			n = n + 1
+		end
+	end
+	return n
+end
+
 function CamelService.totalLoad()
 	local t = 0
 	for _, c in ipairs(camels) do
@@ -1482,8 +1492,35 @@ local function leaderFor(camel)
 	return best
 end
 
+-- A spot on grey rock near the leader, different for each camel. Cached so we
+-- don't raycast every frame.
+local function safeSpotNear(camel, center)
+	if camel.safeSpot and camel.safeCenter and Util.flatDist(camel.safeCenter, center) < 3 and os.clock() - camel.safeAt < 1.5 then
+		return camel.safeSpot
+	end
+	camel.safeCenter = center
+	camel.safeAt = os.clock()
+	camel.safeSpot = nil
+	local seed = camel.index * 2.1
+	for _, r in ipairs({ 3.5, 5.5, 7.5, 10 }) do
+		for k = 0, 9 do
+			local a = seed + k * 0.63
+			local p = center + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+			if Util.isSafeAt(p) then
+				camel.safeSpot = Util.ground(p)
+				return camel.safeSpot
+			end
+		end
+	end
+	return nil
+end
+
+local lastFearNote = 0
+
 local function tick(dt)
 	local active = S.PlayerService.activePlayers()
+	local wormPos, wormState = S.WormAI.position()
+	local wormHunting = wormState == "Hunt" or wormState == "Telegraph"
 	for _, camel in ipairs(camels) do
 		-- is anyone nearby?
 		for _, p in ipairs(active) do
@@ -1508,13 +1545,33 @@ local function tick(dt)
 				local right = Vector3.new(-back.Z, 0, back.X)
 				local side = (camel.index % 2 == 1) and 6 or -6
 				local target = hrp.Position - back * (Config.Camel.FollowDistance * camel.index) + right * side
+				local arrive = 3
+				-- leader is on grey rock: the camels climb onto the rock too
+				local spot
+				if leader:GetAttribute("OnRock") then
+					spot = safeSpotNear(camel, hrp.Position)
+					if spot then
+						target = spot
+						arrive = 0.8
+					end
+				end
+				-- the worm is hunting close by: camels on sand freeze in fear (standing camels are
+				-- silent), unless safe rock is only a few steps away
+				local camelSafe = Util.isSafeAt(camel.position)
+				local afraid = wormHunting and not camelSafe and Util.flatDist(wormPos, camel.position) < 45
+					and not (spot and Util.flatDist(spot, camel.position) < 10)
+				if afraid and not camel.afraid and os.clock() - lastFearNote > 25 then
+					lastFearNote = os.clock()
+					S.Remotes.get("Notify"):FireAllClients("The camels freeze in fear. Standing camels are silent; let the worm pass.", "info")
+				end
+				camel.afraid = afraid
 				local diff = Util.flat(target - camel.position)
 				local dist = diff.Magnitude
-				if dist > 3 then
-					local step = math.min(Config.Camel.MaxSpeed * dt, dist - 3)
+				if dist > arrive and not afraid then
+					local step = math.min(Config.Camel.MaxSpeed * dt, dist - arrive)
 					-- catch up faster when far behind
 					if dist > 40 then
-						step = math.min(Config.Camel.MaxSpeed * 1.6 * dt, dist - 3)
+						step = math.min(Config.Camel.MaxSpeed * 1.6 * dt, dist - arrive)
 					end
 					local dir = diff.Unit
 					local newPos = Util.ground(camel.position + dir * step)
@@ -2945,6 +3002,7 @@ FireService.pack = 0 -- firewood carried outside the camels
 function FireService.updateFirewood()
 	local total = FireService.pack + S.CamelService.totalLoad()
 	S.State:SetAttribute("Firewood", total)
+	S.State:SetAttribute("Camels", S.CamelService.count())
 	return total
 end
 
@@ -5194,6 +5252,7 @@ local lockPos
 local stateUntil = 0
 local marker
 local mods = {}
+local lastCamelWarn = -100
 local W -- worm numbers for the current night (base config plus per-night overrides)
 
 local function setState(s)
@@ -5567,6 +5626,10 @@ local function tick(dt)
 		if state == "Wander" and mods.WormVision then
 			S.Remotes.get("WormVision"):FireAllClients(pos)
 		end
+		if heard.kind == "camel" and (state ~= "Hunt" or target == nil or target.kind ~= "camel") and now - lastCamelWarn > 20 then
+			lastCamelWarn = now
+			S.Remotes.get("Notify"):FireAllClients("The worm hears your camels! Lead them onto grey rock, or press K so they kneel (silent).", "warn")
+		end
 		target = heard
 		goal = heard.pos
 		lastHeard = now
@@ -5588,7 +5651,7 @@ local function tick(dt)
 			if target.kind == "event" then
 				close = Util.flatDist(tp, pos) < 4
 			end
-			if close and not onRock then
+			if close and not onRock and now - lastHeard < 1.5 then
 				lockPos = Util.ground(tp)
 				setState("Telegraph")
 				stateUntil = now + W.TelegraphTime
@@ -7373,9 +7436,9 @@ local function ruleList()
 		gold .. "Sandstorm:</font> move fast, it hides your noise.",
 	}
 	if C.Util.hasRole(player, "CamelDriver") then
-		table.insert(list, gold .. "Camels are loud:</font> K makes them kneel.")
+		table.insert(list, gold .. "Camels carry your firewood.</font> Loud on sand: K makes them kneel.")
 	else
-		table.insert(list, gold .. "Camels are loud:</font> keep them on rock.")
+		table.insert(list, gold .. "Camels carry your firewood.</font> Loud on sand: keep them on rock.")
 	end
 	return list
 end
@@ -8568,7 +8631,8 @@ function HUD.update(dt)
 		refs.wind.TextSize = 22
 		UI.tween(refs.wind, 0.6, { TextSize = 16 }, Enum.EasingStyle.Back)
 	end
-	refs.wood.Text = tostring(State:GetAttribute("Firewood") or 0)
+	local camelsLeft = State:GetAttribute("Camels") or 0
+	refs.wood.Text = tostring(State:GetAttribute("Firewood") or 0) .. "   ·   " .. camelsLeft .. (camelsLeft == 1 and " CAMEL" or " CAMELS")
 	local res = C.Prophecy.Results[State:GetAttribute("Prophecy") or "Calm"]
 	refs.prophecy.Text = string.upper(res and res.Title or "Calm")
 	local blessText = State:GetAttribute("Blessing") or ""
@@ -10243,6 +10307,14 @@ local function check()
 	end
 	if phase == "Travel" and not C.Util.hasRole(player, "Navigator") and tip("follow", "Follow the Navigator. Grey rock is safe ground. Sand is where the worm hunts.") then
 		return
+	end
+	if phase == "Travel" and night == 1 then
+		local text = C.Util.hasRole(player, "CamelDriver")
+				and "Your camels carry the firewood for tonight's fire (3 each) and keep you warm. Their steps are loud on sand: press K to make them kneel."
+			or "Your camels carry the firewood for tonight's fire (3 each) and keep you warm. Their steps are loud on sand: lead them over rock."
+		if tip("camels", text) then
+			return
+		end
 	end
 	if holdingDrum() and tip("drum", "You carry the drum. Click to beat it: spirits and the Almas flee, but the worm hears it.") then
 		return

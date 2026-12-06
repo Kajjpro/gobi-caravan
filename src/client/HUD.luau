@@ -749,7 +749,8 @@ function HUD.update(dt)
 		refs.wind.TextSize = 22
 		UI.tween(refs.wind, 0.6, { TextSize = 16 }, Enum.EasingStyle.Back)
 	end
-	refs.wood.Text = tostring(State:GetAttribute("Firewood") or 0)
+	local camelsLeft = State:GetAttribute("Camels") or 0
+	refs.wood.Text = tostring(State:GetAttribute("Firewood") or 0) .. "   ·   " .. camelsLeft .. (camelsLeft == 1 and " CAMEL" or " CAMELS")
 	local res = C.Prophecy.Results[State:GetAttribute("Prophecy") or "Calm"]
 	refs.prophecy.Text = string.upper(res and res.Title or "Calm")
 	local blessText = State:GetAttribute("Blessing") or ""

@@ -18,6 +18,7 @@ local lockPos
 local stateUntil = 0
 local marker
 local mods = {}
+local lastCamelWarn = -100
 local W -- worm numbers for the current night (base config plus per-night overrides)
 
 local function setState(s)
@@ -391,6 +392,10 @@ local function tick(dt)
 		if state == "Wander" and mods.WormVision then
 			S.Remotes.get("WormVision"):FireAllClients(pos)
 		end
+		if heard.kind == "camel" and (state ~= "Hunt" or target == nil or target.kind ~= "camel") and now - lastCamelWarn > 20 then
+			lastCamelWarn = now
+			S.Remotes.get("Notify"):FireAllClients("The worm hears your camels! Lead them onto grey rock, or press K so they kneel (silent).", "warn")
+		end
 		target = heard
 		goal = heard.pos
 		lastHeard = now
@@ -412,7 +417,7 @@ local function tick(dt)
 			if target.kind == "event" then
 				close = Util.flatDist(tp, pos) < 4
 			end
-			if close and not onRock then
+			if close and not onRock and now - lastHeard < 1.5 then
 				lockPos = Util.ground(tp)
 				setState("Telegraph")
 				stateUntil = now + W.TelegraphTime

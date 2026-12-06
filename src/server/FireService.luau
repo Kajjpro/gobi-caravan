@@ -11,6 +11,7 @@ FireService.pack = 0 -- firewood carried outside the camels
 function FireService.updateFirewood()
 	local total = FireService.pack + S.CamelService.totalLoad()
 	S.State:SetAttribute("Firewood", total)
+	S.State:SetAttribute("Camels", S.CamelService.count())
 	return total
 end
 
