@@ -50,7 +50,8 @@ Config.Noise = {
 	Build = 50,
 	Drum = 100,
 	VoiceMax = 80,
-	Camel = 20,
+	Camel = 20, -- a camel running to keep up (you sprinted)
+	CamelWalk = 6, -- a camel walking at your pace: only heard up close
 	GustMult = 0.25,
 	VoiceThreshold = 0.015, -- mic RmsLevel below this counts as silent
 	VoiceFull = 0.25, -- mic level that produces VoiceMax noise
@@ -1436,7 +1437,9 @@ function CamelService.noiseOf(camel)
 		return 0
 	end
 	local mult = S.GameManager.modifiers().CamelNoiseMult or 1
-	return Config.Noise.Camel * mult
+	-- walking camels are quiet; running camels (you sprinted ahead) are loud
+	local base = (camel.speed > 13) and Config.Noise.Camel or Config.Noise.CamelWalk
+	return base * mult
 end
 
 function CamelService.nearCamel(pos, radius)
@@ -1558,7 +1561,7 @@ local function tick(dt)
 				-- the worm is hunting close by: camels on sand freeze in fear (standing camels are
 				-- silent), unless safe rock is only a few steps away
 				local camelSafe = Util.isSafeAt(camel.position)
-				local afraid = wormHunting and not camelSafe and Util.flatDist(wormPos, camel.position) < 45
+				local afraid = wormHunting and not camelSafe and Util.flatDist(wormPos, camel.position) < 70
 					and not (spot and Util.flatDist(spot, camel.position) < 10)
 				if afraid and not camel.afraid and os.clock() - lastFearNote > 25 then
 					lastFearNote = os.clock()
@@ -7436,9 +7439,9 @@ local function ruleList()
 		gold .. "Sandstorm:</font> move fast, it hides your noise.",
 	}
 	if C.Util.hasRole(player, "CamelDriver") then
-		table.insert(list, gold .. "Camels carry your firewood.</font> Loud on sand: K makes them kneel.")
+		table.insert(list, gold .. "Camels carry your firewood.</font> Sprint and they run, loudly. K: kneel.")
 	else
-		table.insert(list, gold .. "Camels carry your firewood.</font> Loud on sand: keep them on rock.")
+		table.insert(list, gold .. "Camels carry your firewood.</font> Sprint and they run, loudly.")
 	end
 	return list
 end
@@ -10310,8 +10313,8 @@ local function check()
 	end
 	if phase == "Travel" and night == 1 then
 		local text = C.Util.hasRole(player, "CamelDriver")
-				and "Your camels carry the firewood for tonight's fire (3 each) and keep you warm. Their steps are loud on sand: press K to make them kneel."
-			or "Your camels carry the firewood for tonight's fire (3 each) and keep you warm. Their steps are loud on sand: lead them over rock."
+				and "Your camels carry the firewood for tonight's fire (3 each) and keep you warm. If you sprint, they run, and running camels are loud. Press K to make them kneel."
+			or "Your camels carry the firewood for tonight's fire (3 each) and keep you warm. If you sprint, they run, and running camels are loud. Walk, and they stay quiet."
 		if tip("camels", text) then
 			return
 		end

@@ -355,9 +355,9 @@ local function ruleList()
 		gold .. "Sandstorm:</font> move fast, it hides your noise.",
 	}
 	if C.Util.hasRole(player, "CamelDriver") then
-		table.insert(list, gold .. "Camels carry your firewood.</font> Loud on sand: K makes them kneel.")
+		table.insert(list, gold .. "Camels carry your firewood.</font> Sprint and they run, loudly. K: kneel.")
 	else
-		table.insert(list, gold .. "Camels carry your firewood.</font> Loud on sand: keep them on rock.")
+		table.insert(list, gold .. "Camels carry your firewood.</font> Sprint and they run, loudly.")
 	end
 	return list
 end

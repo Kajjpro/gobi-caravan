@@ -265,7 +265,9 @@ function CamelService.noiseOf(camel)
 		return 0
 	end
 	local mult = S.GameManager.modifiers().CamelNoiseMult or 1
-	return Config.Noise.Camel * mult
+	-- walking camels are quiet; running camels (you sprinted ahead) are loud
+	local base = (camel.speed > 13) and Config.Noise.Camel or Config.Noise.CamelWalk
+	return base * mult
 end
 
 function CamelService.nearCamel(pos, radius)
@@ -387,7 +389,7 @@ local function tick(dt)
 				-- the worm is hunting close by: camels on sand freeze in fear (standing camels are
 				-- silent), unless safe rock is only a few steps away
 				local camelSafe = Util.isSafeAt(camel.position)
-				local afraid = wormHunting and not camelSafe and Util.flatDist(wormPos, camel.position) < 45
+				local afraid = wormHunting and not camelSafe and Util.flatDist(wormPos, camel.position) < 70
 					and not (spot and Util.flatDist(spot, camel.position) < 10)
 				if afraid and not camel.afraid and os.clock() - lastFearNote > 25 then
 					lastFearNote = os.clock()

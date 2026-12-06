@@ -84,8 +84,8 @@ local function check()
 	end
 	if phase == "Travel" and night == 1 then
 		local text = C.Util.hasRole(player, "CamelDriver")
-				and "Your camels carry the firewood for tonight's fire (3 each) and keep you warm. Their steps are loud on sand: press K to make them kneel."
-			or "Your camels carry the firewood for tonight's fire (3 each) and keep you warm. Their steps are loud on sand: lead them over rock."
+				and "Your camels carry the firewood for tonight's fire (3 each) and keep you warm. If you sprint, they run, and running camels are loud. Press K to make them kneel."
+			or "Your camels carry the firewood for tonight's fire (3 each) and keep you warm. If you sprint, they run, and running camels are loud. Walk, and they stay quiet."
 		if tip("camels", text) then
 			return
 		end
