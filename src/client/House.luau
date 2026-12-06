@@ -101,21 +101,43 @@ local function play(id, at, volume, pitch)
 	return s
 end
 
--- camera shake through the humanoid's CameraOffset
+-- camera shake: shakeVec is applied together with the bob fix in applyCameraOffset below
+local shakeVec = Vector3.new(0, 0, 0)
+local shakeUntil = 0
 local function shake(strength, duration)
-	local hum = C.Util.humanoid(player)
-	if not hum then
-		return
-	end
+	local t0 = os.clock()
+	shakeUntil = math.max(shakeUntil, t0 + duration)
 	task.spawn(function()
-		local t0 = os.clock()
 		while os.clock() - t0 < duration do
 			local k = 1 - (os.clock() - t0) / duration
-			hum.CameraOffset = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * strength * k
+			shakeVec = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * strength * k
 			RunService.RenderStepped:Wait()
 		end
-		hum.CameraOffset = Vector3.new(0, 0, 0)
+		if os.clock() >= shakeUntil - 0.05 then
+			shakeVec = Vector3.new(0, 0, 0)
+		end
 	end)
+end
+
+-- In first person the camera sits on the head, and the walking animation bobs the head up
+-- and down on every step. Cancel that bob so the view glides instead of heaving.
+local function applyCameraOffset()
+	local hum = C.Util.humanoid(player)
+	local hrp = C.Util.hrp(player)
+	local head = player.Character and player.Character:FindFirstChild("Head")
+	if not hum or not hrp then
+		return
+	end
+	local fix = Vector3.new(0, 0, 0)
+	if firstPerson and head then
+		-- where the head would be with no animation: a steady height above the root
+		local steady = hrp.Position.Y + 1.5
+		fix = Vector3.new(0, steady - head.Position.Y, 0)
+	end
+	if os.clock() > shakeUntil then
+		shakeVec = Vector3.new(0, 0, 0)
+	end
+	hum.CameraOffset = fix + shakeVec
 end
 
 -- every lamp in the house goes dark for a moment (only on your screen)
@@ -513,10 +535,8 @@ local function ghostEffects(cam)
 	end
 	ghostSeen = seen
 	if d < 9 then
-		local hum = C.Util.humanoid(player)
-		if hum then
-			hum.CameraOffset = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * 0.12 * (9 - d) / 9
-		end
+		shakeUntil = math.max(shakeUntil, os.clock() + 0.15)
+		shakeVec = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * 0.12 * (9 - d) / 9
 	end
 end
 
@@ -699,6 +719,9 @@ function House.init(ctx)
 				warn("[House] " .. tostring(err))
 			end
 		end)
+	end)
+	RunService.RenderStepped:Connect(function()
+		pcall(applyCameraOffset)
 	end)
 	task.spawn(weatherLoop)
 	task.spawn(function()
