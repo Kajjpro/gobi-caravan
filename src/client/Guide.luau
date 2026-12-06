@@ -645,7 +645,7 @@ local function updateWaypoint()
 	local pos = step and targetPosition(step.target)
 	local hrp = C.Util.hrp(player)
 	local cam = Workspace.CurrentCamera
-	if not pos or not hrp or not cam or cam.CameraType ~= Enum.CameraType.Custom or player:GetAttribute("Dead") then
+	if not pos or not hrp or not cam or cam.CameraType ~= Enum.CameraType.Custom or player:GetAttribute("Dead") or (C.Panels and C.Panels.busy and C.Panels.busy()) then
 		refs.wp.Visible = false
 		return
 	end
