@@ -784,6 +784,33 @@ function MonsterService.init(services)
 end
 
 function MonsterService.start()
+	if game:GetService("RunService"):IsStudio() then
+		-- playtest helpers: ServerStorage.DebugSpawn:Invoke("Brute", Vector3, {hunt = true}) and DebugKill:Invoke()
+		local sp = Instance.new("BindableFunction")
+		sp.Name = "DebugSpawn"
+		sp.OnInvoke = function(kind, pos, opts)
+			local m = MonsterService.spawn(kind, pos, opts)
+			return m and m.id
+		end
+		sp.Parent = game:GetService("ServerStorage")
+		local kl = Instance.new("BindableFunction")
+		kl.Name = "DebugKill"
+		kl.OnInvoke = function()
+			MonsterService.clearAll()
+			return true
+		end
+		kl.Parent = game:GetService("ServerStorage")
+		local st = Instance.new("BindableFunction")
+		st.Name = "DebugMonsters"
+		st.OnInvoke = function()
+			local out = {}
+			for _, m in ipairs(MonsterService.list()) do
+				table.insert(out, string.format("%s#%d hp=%d/%d anim=%s state=%s pos=(%d,%d,%d)", m.kind, m.id, m.hp, m.maxHp, tostring(m.anim), tostring(m.state), m.pos.X, m.pos.Y, m.pos.Z))
+			end
+			return table.concat(out, "\n")
+		end
+		st.Parent = game:GetService("ServerStorage")
+	end
 	local last = os.clock()
 	while true do
 		task.wait(0.1)

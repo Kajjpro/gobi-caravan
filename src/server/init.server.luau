@@ -86,6 +86,21 @@ for _, name in ipairs(ORDER) do
 	end
 end
 
+-- Studio only: ServerStorage.DebugCall:Invoke("BaseService", "build", player, "N1") calls a service function
+-- on the real running module (a plain require() from a test script would get a separate copy).
+if game:GetService("RunService"):IsStudio() then
+	local bf = Instance.new("BindableFunction")
+	bf.Name = "DebugCall"
+	bf.OnInvoke = function(service, fn, ...)
+		local mod = S[service]
+		if not mod or type(mod[fn]) ~= "function" then
+			return "no such function " .. tostring(service) .. "." .. tostring(fn)
+		end
+		return mod[fn](...)
+	end
+	bf.Parent = game:GetService("ServerStorage")
+end
+
 -- Key actions sent by clients
 local lastAction = {}
 S.Remotes.get("Action").OnServerEvent:Connect(function(player, action, arg)
