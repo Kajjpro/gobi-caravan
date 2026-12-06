@@ -567,6 +567,12 @@ local function buildCamp(i, parent)
 		pitPos = center + Vector3.new(-12, 0, -6)
 		gerPos = center + Vector3.new(14, 0, -8)
 	end
+	if i == 1 then
+		-- Camp 1 is where the fort stands (it fills the middle of the camp), so the fire, the ger
+		-- and the shagai mat sit in the yard south of the gate.
+		pitPos = center + Vector3.new(-18, 0, -30)
+		gerPos = center + Vector3.new(20, 0, -32)
+	end
 	pitPos = Util.ground(pitPos)
 	gerPos = Util.ground(gerPos)
 
@@ -593,7 +599,8 @@ local function buildCamp(i, parent)
 	end
 
 	if i == 1 or i == 2 then
-		camp.shagaiMat = buildShagaiMat(Util.ground(center + Vector3.new(-9, 0, 5)), folder)
+		local matOffset = (i == 1) and Vector3.new(-6, 0, -38) or Vector3.new(-9, 0, 5)
+		camp.shagaiMat = buildShagaiMat(Util.ground(center + matOffset), folder)
 	end
 
 	return camp
@@ -605,6 +612,9 @@ function MapBuilder.spawnCFrame(campIndex, slot)
 	local p = camp.center + Vector3.new(math.cos(a) * 6, 0, -10 + math.sin(a) * 4)
 	if campIndex == 3 then
 		p = camp.center + Vector3.new(math.cos(a) * 6, 0, -20)
+	elseif campIndex == 1 then
+		-- the yard in front of the fort's gate
+		p = camp.center + Vector3.new(math.cos(a) * 8, 0, -29 + math.sin(a) * 2.5)
 	end
 	local g = Util.ground(p) + Vector3.new(0, 4, 0)
 	-- face the next camp so the camera starts pointing the right way

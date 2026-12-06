@@ -26,7 +26,18 @@ gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 ctx.gui = gui
 
-local modules = { "Audio", "HUD", "Panels", "Cinematic", "Smooth", "Guide", "Events", "Scares", "House", "Dread", "Effects", "Tips", "Input", "Prompts", "Voice" }
+-- Any open modal (shop, armory, cutscene...) registers a function here; combat and aiming stand down while one is open.
+ctx.uiBlockers = {}
+ctx.uiBlocking = function()
+	for _, fn in pairs(ctx.uiBlockers) do
+		if fn() then
+			return true
+		end
+	end
+	return false
+end
+
+local modules = { "Audio", "HUD", "Panels", "Cinematic", "Smooth", "Guide", "Events", "Scares", "House", "Dread", "Effects", "Tips", "Input", "Prompts", "Voice", "MonsterFX", "Combat", "BaseUI", "WaveHUD", "QuestUI" }
 for _, name in ipairs(modules) do
 	local mod = require(script:WaitForChild(name))
 	local ok, err = pcall(mod.init, ctx)

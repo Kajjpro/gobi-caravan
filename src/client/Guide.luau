@@ -123,7 +123,7 @@ local function buildSteps()
 	local phase = State:GetAttribute("Phase") or "Lobby"
 	local night = State:GetAttribute("Night") or 0
 	local list = {}
-	if phase ~= "Travel" and phase ~= "Camp" then
+	if (phase ~= "Travel" and phase ~= "Camp") or State:GetAttribute("Siege") == true then
 		return list, phase
 	end
 	local folder = campFolder(night)

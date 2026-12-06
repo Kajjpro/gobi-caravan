@@ -54,12 +54,21 @@ local ORDER = {
 	"RuinService",
 	"HouseService",
 	"GhostService",
+	"EconomyService",
+	"WeaponService",
+	"MonsterService",
+	"BaseService",
+	"BossService",
+	"SiegeService",
+	"QuestService",
+	"VillageService",
 	"GameManager",
 }
 
 for _, name in ipairs(ORDER) do
 	S[name] = require(script:WaitForChild(name))
 end
+S.Economy = S.EconomyService -- short alias used by the chapter-1 services
 
 for _, name in ipairs(ORDER) do
 	local mod = S[name]

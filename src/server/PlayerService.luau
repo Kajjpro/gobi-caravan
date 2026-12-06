@@ -211,6 +211,7 @@ function PlayerService.revive(player)
 	if hum then
 		hum.PlatformStand = false
 		hum.WalkSpeed = Config.WalkSpeed
+		hum.Health = math.max(hum.Health, Config.Combat.ReviveHealth)
 		hum:ChangeState(Enum.HumanoidStateType.GettingUp)
 	end
 	local hrp = Util.hrp(player)
@@ -283,6 +284,8 @@ local function onCharacterAdded(player, char)
 	end
 	hum.WalkSpeed = Config.WalkSpeed
 	hum.BreakJointsOnDeath = false
+	hum.MaxHealth = Config.Combat.PlayerHealth
+	hum.Health = Config.Combat.PlayerHealth
 
 	local light = Instance.new("PointLight")
 	light.Name = "Lantern"
@@ -351,6 +354,47 @@ function PlayerService.toggleLantern(player)
 	end
 end
 
+---------------------------------------------------------------- combat damage (monsters hurt players here)
+
+local lastHurt = {} -- [player] = os.clock()
+
+-- Health reaching zero never kills outright: at night the player is downed (a teammate can revive
+-- them at a fire or the fort hearth); in the village they are carried back to the square.
+function PlayerService.damage(player, amount, cause)
+	if not PlayerService.isActive(player) or amount <= 0 then
+		return
+	end
+	local hum = Util.humanoid(player)
+	if not hum then
+		return
+	end
+	lastHurt[player] = os.clock()
+	S.Remotes.get("Combat"):FireClient(player, "Hurt", amount)
+	local left = hum.Health - amount
+	if left > 0.5 then
+		hum.Health = left
+		return
+	end
+	hum.Health = 1
+	if S.GameManager.isNight() then
+		PlayerService.down(player, cause or "monster")
+	else
+		S.Remotes.get("Notify"):FireClient(player, "You were knocked out. Someone dragged you back to the village.", "danger")
+		task.delay(1.2, function()
+			if player.Parent and not player:GetAttribute("Dead") then
+				PlayerService.spawn(player, S.MapBuilder.spawnCFrame(0, 1))
+			end
+		end)
+	end
+end
+
+function PlayerService.heal(player, amount)
+	local hum = Util.humanoid(player)
+	if hum and hum.Health > 0 and not player:GetAttribute("Downed") then
+		hum.Health = math.min(hum.MaxHealth, hum.Health + amount)
+	end
+end
+
 function PlayerService.setVoice(player, level)
 	if type(level) ~= "number" or level ~= level then
 		return
@@ -385,7 +429,7 @@ local function tickPlayer(player, dt, night, mods)
 	if player:GetAttribute("Downed") then
 		setAttr(player, "Noise", 0)
 		-- revive next to a fire or stove
-		if S.FireService.isReviveZone(hrp.Position) or S.HouseService.isReviveZone(hrp.Position) then
+		if S.FireService.isReviveZone(hrp.Position) or S.HouseService.isReviveZone(hrp.Position) or (S.BaseService and S.BaseService.isReviveZone(hrp.Position)) then
 			reviveProgress[player] = (reviveProgress[player] or 0) + dt
 			setAttr(player, "ReviveProgress", reviveProgress[player] / W.ReviveTime)
 			if reviveProgress[player] >= W.ReviveTime then
@@ -434,6 +478,9 @@ local function tickPlayer(player, dt, night, mods)
 	end
 	local pos = hrp.Position
 	local gain = S.FireService.warmthGainAt(pos)
+	if S.BaseService then
+		gain = math.max(gain, S.BaseService.warmthAt(pos))
+	end
 	local drain = W.BaseDrain[math.clamp(S.State:GetAttribute("Night"), 1, 3)] * (mods.ColdMult or 1) * S.EventService.coldMult() * S.HouseService.shelterMult(hrp.Position)
 	if S.WindService.isGust() then
 		drain = drain * W.GustDrainMult
@@ -511,6 +558,9 @@ function PlayerService.start()
 		for _, player in ipairs(Players:GetPlayers()) do
 			local hum = Util.humanoid(player)
 			if hum and hum.Health > 0 and not player:GetAttribute("Dead") then
+				if not player:GetAttribute("Downed") and hum.Health < hum.MaxHealth and os.clock() - (lastHurt[player] or -99) > Config.Combat.RegenDelay then
+					hum.Health = math.min(hum.MaxHealth, hum.Health + Config.Combat.RegenRate * dt)
+				end
 				local ok, err = pcall(tickPlayer, player, dt, night, mods)
 				if not ok then
 					warn("[PlayerService] " .. tostring(err))

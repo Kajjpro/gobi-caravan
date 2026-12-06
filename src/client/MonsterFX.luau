@@ -1,0 +1,480 @@
+-- Monster animation, on every client. The server only publishes where a monster is and what it is
+-- doing (attributes); this module smooths the motion and plays every animation procedurally:
+--   idle breathing, walk / run gaits, attack lunges and slams, wind-ups, hit flinch + white flash,
+--   stun wobble, rising from the ground, collapsing and fading on death.
+-- It also draws the small health bars and the world-space effects (telegraph rings, shockwaves).
+local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+
+local MonsterFX = {}
+
+local C, UI
+local player = Players.LocalPlayer
+local actors = {} -- [model] = state
+
+-- per-kind gait settings
+local PROFILE = {
+	Stalker = { stride = 1.05, bobWalk = 0.1, bobRun = 0.3, pitchRun = -0.05, rollRun = 0.05, lunge = 2.4, bar = 3.2 },
+	Brute = { stride = 0.62, bobWalk = 0.3, bobRun = 0.45, pitchRun = -0.05, rollRun = 0.1, lunge = 2.0, bar = 7 },
+	Screecher = { stride = 0.5, bobWalk = 0.5, bobRun = 0.7, pitchRun = -0.22, rollRun = 0.1, lunge = 1.5, bar = 3.2 },
+	Ravager = { stride = 0.95, bobWalk = 0.14, bobRun = 0.4, pitchRun = -0.1, rollRun = 0.06, lunge = 2.6, bar = 3.6 },
+	Mangas = { stride = 0.42, bobWalk = 0.4, bobRun = 0.7, pitchRun = -0.04, rollRun = 0.06, lunge = 4, bar = 12 },
+}
+
+local function ease(t)
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+---------------------------------------------------------------- effects
+
+local fxFolder
+
+local function fxPart(props)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	for k, v in pairs(props) do
+		p[k] = v
+	end
+	p.Parent = fxFolder
+	return p
+end
+
+-- expanding flat ring on the ground
+function MonsterFX.ring(pos, radius, color, duration, thickness)
+	local ring = fxPart({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(thickness or 0.5, 2, 2),
+		CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Material = Enum.Material.Neon,
+		Color = color or Color3.fromRGB(255, 120, 60),
+		Transparency = 0.25,
+	})
+	local d = radius * 2
+	TweenService:Create(ring, TweenInfo.new(duration or 0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(thickness or 0.5, d, d),
+		Transparency = 1,
+	}):Play()
+	task.delay((duration or 0.6) + 0.1, function()
+		ring:Destroy()
+	end)
+end
+
+-- puff of dust / sand
+function MonsterFX.dust(pos, amount, size, color)
+	local p = fxPart({ Size = Vector3.new(1, 1, 1), Transparency = 1, CFrame = CFrame.new(pos) })
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Rate = 0
+	e.Lifetime = NumberRange.new(0.7, 1.4)
+	e.Speed = NumberRange.new(6, 16)
+	e.SpreadAngle = Vector2.new(70, 70)
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size or 3), NumberSequenceKeypoint.new(1, (size or 3) * 2.4) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1) })
+	e.Color = ColorSequence.new(color or Color3.fromRGB(200, 170, 120))
+	e.Drag = 3
+	e.Parent = p
+	e:Emit(amount or 14)
+	task.delay(2, function()
+		p:Destroy()
+	end)
+end
+
+-- a warning marker on the ground (circle) that fills up until the attack lands
+function MonsterFX.telegraph(pos, radius, duration, color)
+	local base = fxPart({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.2, radius * 2, radius * 2),
+		CFrame = CFrame.new(pos + Vector3.new(0, 0.25, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Material = Enum.Material.Neon,
+		Color = color or Color3.fromRGB(255, 60, 40),
+		Transparency = 0.8,
+	})
+	local fill = fxPart({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.25, 1, 1),
+		CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Material = Enum.Material.Neon,
+		Color = color or Color3.fromRGB(255, 60, 40),
+		Transparency = 0.55,
+	})
+	TweenService:Create(fill, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Size = Vector3.new(0.25, radius * 2, radius * 2) }):Play()
+	task.delay(duration, function()
+		TweenService:Create(base, TweenInfo.new(0.25), { Transparency = 1 }):Play()
+		TweenService:Create(fill, TweenInfo.new(0.25), { Transparency = 1 }):Play()
+		task.delay(0.3, function()
+			base:Destroy()
+			fill:Destroy()
+		end)
+	end)
+end
+
+---------------------------------------------------------------- health bars
+
+local function makeBar(a)
+	local height = a.model:GetAttribute("Height") or 4
+	local prof = PROFILE[a.kind] or PROFILE.Stalker
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "HealthBar"
+	bb.Adornee = a.body
+	bb.Size = UDim2.new(0, 110 * math.clamp(prof.bar / 4, 0.8, 2.2), 0, 22)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, height * 0.62 + 1.2, 0)
+	bb.AlwaysOnTop = true
+	bb.MaxDistance = 140
+	bb.ResetOnSpawn = false
+	bb.Enabled = false
+	local name = UI.make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 12),
+		Font = UI.FontLabel,
+		TextSize = 12,
+		Text = string.upper(a.model:GetAttribute("Name") or a.kind),
+		TextColor3 = UI.Colors.Text,
+		Parent = bb,
+	})
+	UI.textShadow(name, 0.3)
+	local back = UI.make("Frame", {
+		Position = UDim2.new(0, 0, 0, 14),
+		Size = UDim2.new(1, 0, 0, 7),
+		BackgroundColor3 = Color3.fromRGB(10, 8, 10),
+		BackgroundTransparency = 0.25,
+		Parent = bb,
+	}, { UI.corner(3), UI.stroke(Color3.new(0, 0, 0), 1, 0.2) })
+	local fill = UI.make("Frame", {
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundColor3 = UI.Colors.Danger,
+		Parent = back,
+	}, { UI.corner(3) })
+	bb.Parent = a.body
+	a.bar = { gui = bb, fill = fill }
+end
+
+---------------------------------------------------------------- registering
+
+local function register(model)
+	if actors[model] then
+		return
+	end
+	local root = model:WaitForChild("Root", 5)
+	local body = model:WaitForChild("Body", 5)
+	if not root or not body then
+		return
+	end
+	local a = {
+		model = model,
+		root = root,
+		body = body,
+		kind = model:GetAttribute("Type") or "Stalker",
+		baseSize = body.Size,
+		baseY = body:GetAttribute("BaseY") or body.Size.Y / 2,
+		cur = nil,
+		phase = math.random() * 6,
+		speed = 0,
+		lastEv = model:GetAttribute("EvId"),
+		evName = nil,
+		evT = -10,
+		lastHealth = model:GetAttribute("Health"),
+		hitT = -10,
+		lastDamaged = -10,
+		born = os.clock(),
+		deadT = nil,
+		stepAt = 0,
+	}
+	local hl = Instance.new("Highlight")
+	hl.Name = "HitFlash"
+	hl.Adornee = body
+	hl.FillColor = Color3.new(1, 1, 1)
+	hl.OutlineTransparency = 1
+	hl.FillTransparency = 1
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Parent = body
+	a.flash = hl
+	makeBar(a)
+	actors[model] = a
+	-- rising dust when it appears
+	local pose = model:GetAttribute("Pose")
+	if typeof(pose) == "CFrame" then
+		MonsterFX.dust(pose.Position, 16, 3.5)
+	end
+end
+
+---------------------------------------------------------------- per frame
+
+local function nearCamera(pos, dist)
+	local cam = Workspace.CurrentCamera
+	return cam and (cam.CFrame.Position - pos).Magnitude < dist
+end
+
+local function stompShake(a, pos, strength)
+	if C.shakeCamera and nearCamera(pos, 60) then
+		local d = (Workspace.CurrentCamera.CFrame.Position - pos).Magnitude
+		C.shakeCamera(strength * (1 - d / 60), 0.25)
+	end
+end
+
+local function animate(a, dt, now)
+	local model, body, root = a.model, a.body, a.root
+	if not model.Parent then
+		return
+	end
+	local pose = model:GetAttribute("Pose")
+	if typeof(pose) ~= "CFrame" then
+		return
+	end
+	local prof = PROFILE[a.kind] or PROFILE.Stalker
+	local kindDef = C.Config.Monsters[a.kind]
+	local height = (kindDef and kindDef.Height) or 4
+
+	-- glide toward the server pose
+	if not a.cur or (a.cur.Position - pose.Position).Magnitude > 40 then
+		a.cur = pose
+	else
+		a.cur = a.cur:Lerp(pose, 1 - math.exp(-dt * 14))
+	end
+	local base = a.cur
+	local anim = model:GetAttribute("Anim") or "Idle"
+	local speed = model:GetAttribute("Speed") or 0
+	a.speed = a.speed + (speed - a.speed) * (1 - math.exp(-dt * 8))
+
+	-- one-shot events
+	local evId = model:GetAttribute("EvId")
+	if evId ~= a.lastEv then
+		a.lastEv = evId
+		a.evName = model:GetAttribute("EvName")
+		a.evT = now
+		if a.evName == "Hit" then
+			a.hitT = now
+		elseif a.evName == "Slam" or (a.evName == "Attack" and (a.kind == "Brute" or a.kind == "Mangas")) then
+			task.delay(a.kind == "Mangas" and 0.28 or 0.22, function()
+				if model.Parent then
+					local p = a.cur.Position + a.cur.LookVector * (height * 0.45)
+					MonsterFX.ring(Vector3.new(p.X, a.cur.Position.Y, p.Z), height * 0.55, Color3.fromRGB(255, 190, 120), 0.45, 0.3)
+					MonsterFX.dust(Vector3.new(p.X, a.cur.Position.Y + 0.5, p.Z), 10, 3)
+					stompShake(a, p, 0.7)
+				end
+			end)
+		elseif a.evName == "Charge" then
+			MonsterFX.dust(a.cur.Position, 10, 3)
+		end
+	end
+
+	-- health drop -> show the bar, flash
+	local health = model:GetAttribute("Health") or 0
+	local maxHealth = model:GetAttribute("MaxHealth") or 1
+	if a.lastHealth and health < a.lastHealth then
+		a.lastDamaged = now
+		a.hitT = now
+	end
+	a.lastHealth = health
+	if a.bar then
+		local show = health > 0 and health < maxHealth and now - a.lastDamaged < 6 and not model:GetAttribute("Boss")
+		a.bar.gui.Enabled = show
+		if show then
+			a.bar.fill.Size = UDim2.new(math.clamp(health / maxHealth, 0, 1), 0, 1, 0)
+		end
+	end
+	local sinceHit = now - a.hitT
+	a.flash.FillTransparency = sinceHit < 0.16 and (0.35 + sinceHit * 4) or 1
+
+	-- composite pose (all in the monster's local frame; front = -Z, pitch up = positive about X)
+	local bob, pitch, roll, yaw, forward, lift, sx = 0, 0, 0, 0, 0, 0, 1
+	local sy, sz = 1, 1
+	local t = now + a.phase
+
+	if anim == "Walk" or anim == "Run" then
+		local run = anim == "Run"
+		a.phase = a.phase + dt * a.speed * prof.stride
+		local ph = a.phase
+		if a.kind == "Screecher" then
+			local flap = math.sin(now * 9)
+			bob = 0.45 * math.sin(now * 2.6) + 0.15 * flap
+			sx = 1 + 0.12 * flap
+			pitch = run and -0.3 or -0.14
+			roll = math.sin(now * 1.7) * 0.08
+		else
+			local amp = run and prof.bobWalk + (prof.bobRun - prof.bobWalk) or prof.bobWalk
+			bob = math.abs(math.sin(ph)) * amp
+			pitch = (run and prof.pitchRun or 0) + math.sin(ph * 2) * (a.kind == "Stalker" and (run and 0.1 or 0.04) or 0.025)
+			roll = math.sin(ph) * (run and prof.rollRun or prof.rollRun * 0.6)
+			yaw = math.sin(ph) * (a.kind == "Brute" and 0.05 or 0.02)
+			-- heavy steps: shake the ground and play a stomp
+			if (a.kind == "Brute" or a.kind == "Mangas") and math.sin(ph) * (a.lastSin or 0) < 0 and a.lastSin ~= nil and a.speed > 1 then
+				stompShake(a, base.Position, a.kind == "Mangas" and 0.5 or 0.28)
+			end
+			a.lastSin = math.sin(ph)
+		end
+	elseif anim == "Windup" then
+		local k = ease((now - (a.windStart or now)) / 0.9)
+		if a.lastAnim ~= "Windup" then
+			a.windStart = now
+		end
+		if a.kind == "Brute" or a.kind == "Mangas" then
+			pitch = 0.22 * k
+			lift = 0.9 * k * (height / 11)
+			forward = 0.3 * k
+		elseif a.kind == "Ravager" then
+			-- pawing the ground
+			pitch = 0.1 - 0.12 * k
+			bob = math.abs(math.sin(now * 14)) * 0.35
+			forward = 0.5 * k
+			if math.random() < dt * 8 then
+				MonsterFX.dust(base.Position + base.LookVector * 2, 2, 1.8)
+			end
+		else
+			pitch = 0.2
+			bob = math.sin(now * 20) * 0.1
+		end
+	elseif anim == "Scream" then
+		if a.lastAnim ~= "Scream" then
+			a.windStart = now
+		end
+		local k = ease((now - a.windStart) / 1.3)
+		lift = 1.6 * k
+		pitch = 0.35 * k
+		sx = 1 + 0.25 * k
+		sy = 1 + 0.06 * math.sin(now * 40) * k
+	elseif anim == "Stunned" then
+		if a.lastAnim ~= "Stunned" then
+			a.windStart = now
+		end
+		local k = math.exp(-(now - a.windStart) * 0.5)
+		roll = math.sin(now * 7) * 0.14 * k
+		pitch = -0.2 * k
+		lift = -0.2
+	else
+		-- idle: slow breathing and sway
+		bob = math.sin(t * 1.8) * 0.05
+		sy = 1 + math.sin(t * 1.8) * 0.012
+		roll = math.sin(t * 0.9) * 0.015
+		if a.kind == "Screecher" then
+			bob = math.sin(now * 2.6) * 0.45
+			sx = 1 + 0.1 * math.sin(now * 7)
+		end
+	end
+	a.lastAnim = anim
+
+	-- one-shot overlays
+	local evAge = now - a.evT
+	if a.evName == "Attack" and evAge < 0.4 then
+		local k = evAge / 0.4
+		local w = math.sin(k * math.pi)
+		if a.kind == "Brute" or a.kind == "Mangas" then
+			-- raise on the way in, slam down hard
+			pitch = pitch + (k < 0.45 and 0.25 * k / 0.45 or 0.25 - 0.55 * (k - 0.45) / 0.55) * 1.0
+			lift = lift + (k < 0.45 and 1.2 * k / 0.45 or 1.2 * (1 - (k - 0.45) / 0.55))
+			forward = forward + w * prof.lunge * 0.6
+		else
+			forward = forward + w * prof.lunge
+			pitch = pitch - w * 0.22
+		end
+	elseif a.evName == "Roar" and evAge < 0.9 then
+		local k = math.sin(ease(evAge / 0.9) * math.pi)
+		pitch = pitch + 0.3 * k
+		sx = sx * (1 + 0.18 * k)
+		sy = sy * (1 + 0.08 * k)
+	elseif a.evName == "Slam" and evAge < 0.7 then
+		local k = evAge / 0.7
+		pitch = pitch - 0.3 * math.sin(k * math.pi)
+		forward = forward + 1.0 * math.sin(k * math.pi)
+	end
+	if sinceHit < 0.3 then
+		local k = 1 - sinceHit / 0.3
+		forward = forward - 0.7 * k * (height / 6)
+		roll = roll + math.sin(sinceHit * 60) * 0.09 * k
+		pitch = pitch + 0.1 * k
+	end
+
+	-- appearing: rise from the ground
+	local sinceBirth = now - a.born
+	if sinceBirth < 0.9 then
+		lift = lift - (1 - ease(sinceBirth / 0.9)) * height * 0.9
+	end
+
+	-- death: fall over, sink, fade
+	if anim == "Dead" then
+		a.deadT = a.deadT or now
+		local k = now - a.deadT
+		local fall = ease(k / 1.1)
+		if a.kind == "Mangas" then
+			-- the boss kneels, then crumbles
+			pitch = -0.5 * fall
+			lift = lift - height * 0.18 * fall
+			forward = forward + 1.5 * fall
+			roll = roll + math.sin(now * 30) * 0.03 * (1 - fall)
+		else
+			roll = roll + (math.pi / 2) * 0.95 * fall * (a.kind == "Screecher" and 1.6 or 1) * (model.Name:byte(-1) % 2 == 0 and 1 or -1)
+			lift = lift - height * 0.12 * fall
+		end
+		local fade = math.clamp((k - 1.8) / 1.8, 0, 1)
+		body.Transparency = fade
+		if a.bar then
+			a.bar.gui.Enabled = false
+		end
+		if k > 1.0 and not a.dusted then
+			a.dusted = true
+			MonsterFX.dust(base.Position + Vector3.new(0, 0.5, 0), a.kind == "Mangas" and 40 or 14, a.kind == "Mangas" and 8 or 3.5)
+			stompShake(a, base.Position, a.kind == "Mangas" and 1.2 or 0.35)
+		end
+	end
+
+	-- apply: size pulse first (breathing, wing flap, roar), then the CFrame
+	body.Size = Vector3.new(a.baseSize.X * sx, a.baseSize.Y * sy, a.baseSize.Z * sz)
+	local offset = CFrame.new(0, a.baseY * sy + bob + lift, -forward) * CFrame.Angles(pitch, yaw, roll)
+	local final = base * offset
+	body.CFrame = final
+	root.CFrame = base
+end
+
+local function step(dt)
+	local now = os.clock()
+	for model, a in pairs(actors) do
+		if not model.Parent then
+			actors[model] = nil
+		else
+			local ok, err = pcall(animate, a, dt, now)
+			if not ok then
+				warn("[MonsterFX] " .. tostring(err))
+			end
+		end
+	end
+end
+
+function MonsterFX.init(ctx)
+	C = ctx
+	UI = ctx.UI
+	ctx.MonsterFX = MonsterFX
+	fxFolder = Workspace:FindFirstChild("MonsterFX") or Instance.new("Folder")
+	fxFolder.Name = "MonsterFX"
+	fxFolder.Parent = Workspace
+
+	for _, m in ipairs(CollectionService:GetTagged("Monster")) do
+		task.spawn(register, m)
+	end
+	CollectionService:GetInstanceAddedSignal("Monster"):Connect(function(m)
+		task.spawn(register, m)
+	end)
+	RunService:BindToRenderStep("GobiMonsters", Enum.RenderPriority.Camera.Value - 1, step)
+
+	-- world effects asked for by the server
+	C.Remotes.get("Combat").OnClientEvent:Connect(function(kind, a, b, c, d)
+		if kind == "Telegraph" then
+			MonsterFX.telegraph(a, b, c, d)
+		elseif kind == "Ring" then
+			MonsterFX.ring(a, b, c, d)
+		elseif kind == "Scream" then
+			MonsterFX.ring(a, b, Color3.fromRGB(180, 200, 255), 0.9, 0.4)
+			MonsterFX.ring(a, b * 0.6, Color3.fromRGB(230, 235, 255), 0.7, 0.3)
+		elseif kind == "Dust" then
+			MonsterFX.dust(a, b, c)
+		end
+	end)
+end
+
+return MonsterFX

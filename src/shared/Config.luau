@@ -199,6 +199,14 @@ Config.Models = {
 	Herder = { Mesh = "rbxassetid://71943648176093", Texture = "rbxassetid://91628867361676", Height = 5.4 },
 	Fossil = { Mesh = "rbxassetid://103102406966807", Texture = "rbxassetid://71036026368619", Height = 4.2 },
 	Wreck = { Mesh = "rbxassetid://103098970044879", Texture = "rbxassetid://73852702003462", Height = 4.4 },
+	-- Chapter 1: monsters and the village people (generated)
+	Stalker = { Mesh = "rbxassetid://99315266167295", Texture = "rbxassetid://88039069956063", Height = 4.2 },
+	Brute = { Mesh = "rbxassetid://119649708143538", Texture = "rbxassetid://86970503417931", Height = 11.5 },
+	Screecher = { Mesh = "rbxassetid://71832024248139", Texture = "rbxassetid://116905287418921", Height = 7.6 },
+	Ravager = { Mesh = "rbxassetid://99647105404278", Texture = "rbxassetid://122923755354555", Height = 6.2 },
+	Mangas = { Mesh = "rbxassetid://77920569685539", Texture = "rbxassetid://76424078084808", Height = 24 },
+	Blacksmith = { Mesh = "rbxassetid://140286661632269", Texture = "rbxassetid://132814517382772", Height = 5.4 },
+	Lama = { Mesh = "rbxassetid://137567526276399", Texture = "rbxassetid://123295106543444", Height = 5.6 },
 	-- the merchant's house furniture (generated)
 	HouseClock = { Mesh = "rbxassetid://130470999015286", Texture = "rbxassetid://72721056946357", Height = 8.4 },
 	Sofa = { Mesh = "rbxassetid://90066189703841", Texture = "rbxassetid://133039592165050", Height = 3.2 },
@@ -231,5 +239,200 @@ Config.NightNames = {
 	"Stone Valley",
 	"Monastery Road",
 }
+
+---------------------------------------------------------------- Chapter 1: coins, stock, weapons, fort, monsters, waves
+
+-- Economy. Coins belong to each player. The stockpile (Wood / Iron / Felt) belongs to the whole
+-- caravan: it is what the fort is built from, so everything you haul back from the village matters.
+Config.Econ = {
+	StartCoins = 20,
+	Resources = { "Wood", "Iron", "Felt" },
+	Names = { Wood = "Saxaul", Iron = "Iron scrap", Felt = "Felt" },
+	-- the village's gift: enough to raise a few walls even if nobody gathers anything
+	StockStart = { Wood = 12, Iron = 4, Felt = 4 },
+	StockCap = { 120, 260, 520 }, -- by Storage tier
+	CarryLimit = 40, -- what one player can carry before dropping it at the supply wagon
+}
+
+Config.Weapons = {
+	Knife = { Name = "Hunting Knife", Kind = "melee", Damage = 16, Cooldown = 0.42, Range = 7.5, Arc = 120, Targets = 2, Price = 0, Desc = "Quick and light. Never leave the village without it." },
+	Bow = { Name = "Composite Bow", Kind = "ranged", Damage = 30, Cooldown = 0.85, Range = 150, Price = 90, Desc = "Shoot from the walls. Steady and quiet." },
+	Saber = { Name = "Cavalry Saber", Kind = "melee", Damage = 36, Cooldown = 0.6, Range = 9, Arc = 140, Targets = 3, Price = 120, Desc = "Wide, fast cuts for when they get through the gate." },
+	Axe = { Name = "Battle Axe", Kind = "melee", Damage = 78, Cooldown = 1.05, Range = 8.5, Arc = 110, Targets = 4, Price = 210, Desc = "Slow and heavy. Brutes fear it." },
+	Rifle = { Name = "Berdan Rifle", Kind = "ranged", Damage = 88, Cooldown = 1.7, Range = 260, Pierce = 2, Price = 260, Desc = "One loud shot that goes through two monsters." },
+}
+Config.WeaponOrder = { "Knife", "Bow", "Saber", "Axe", "Rifle" }
+Config.WeaponTierMult = { 1, 1.35, 1.75 }
+Config.WeaponUpgrade = { -- cost to reach tier 2 / 3
+	[2] = { Coins = 60, Iron = 6 },
+	[3] = { Coins = 140, Iron = 14 },
+}
+
+-- Players in combat
+Config.Combat = {
+	PlayerHealth = 100,
+	RegenDelay = 7, -- seconds without damage before health returns by itself
+	RegenRate = 1.2,
+	ReviveHealth = 45,
+	HitMarker = 0.18,
+}
+
+-- Monsters (all numbers are for one player; the server scales health and counts for the party)
+Config.Monsters = {
+	Stalker = { Name = "Khar Chono", Title = "The Stalker", Health = 62, Walk = 11, Run = 24, Damage = 9, AttackRange = 4.4, AttackCooldown = 0.85, StructDamage = 5, Aggro = 46, Radius = 2.4, Bounty = 6, Height = 4.2 },
+	Brute = { Name = "Dev", Title = "The Brute", Health = 480, Walk = 6, Run = 9, Damage = 36, AttackRange = 8.5, AttackCooldown = 2.4, Windup = 0.95, StructDamage = 95, Aggro = 15, Radius = 5.5, Bounty = 28, Height = 11.5 },
+	Screecher = { Name = "Shuvuu", Title = "The Screecher", Health = 170, Walk = 10, Run = 14, Damage = 0, AttackRange = 4, AttackCooldown = 2, StructDamage = 0, Aggro = 70, Radius = 3.4, Bounty = 22, Height = 7.6, ScreamCooldown = 9, ScreamWindup = 1.3, ScreamRadius = 85, ScreamHurtRadius = 42, KeepDistance = 40 },
+	Ravager = { Name = "Buh", Title = "The Ravager", Health = 340, Walk = 9, Run = 13, Damage = 40, AttackRange = 6.2, AttackCooldown = 1.6, StructDamage = 70, Aggro = 38, Radius = 4.2, Bounty = 32, Height = 6.2, ChargeSpeed = 36, ChargeDamage = 170, ChargeWindup = 1.15, ChargeCooldown = 8, ChargeStun = 2.4, ChargeRange = 70 },
+	Mangas = { Name = "Mangas", Title = "Devourer of Seals", Health = 4200, Walk = 7.5, Run = 11, Damage = 55, AttackRange = 15, AttackCooldown = 2.6, StructDamage = 150, Aggro = 80, Radius = 9, Bounty = 150, Height = 24 },
+}
+
+-- Party scaling: health multiplier and extra monsters per extra player
+Config.Scale = { Health = { 1, 1.55, 2.0, 2.45 }, Count = { 1, 1.4, 1.8, 2.2 } }
+
+-- The fort. Each kind has tiers; tier 0 is the ruined starting state.
+Config.Base = {
+	Size = Vector3.new(36, 0, 28), -- inner footprint (x, -, z)
+	Defs = {
+		Wall = {
+			Name = "Wall",
+			Tiers = {
+				[0] = { Name = "Rubble", Hp = 60 },
+				[1] = { Name = "Timber palisade", Hp = 340, Cost = { Wood = 5, Felt = 1 } },
+				[2] = { Name = "Stone wall", Hp = 880, Cost = { Wood = 3, Iron = 7 } },
+				[3] = { Name = "Ironbound wall", Hp = 1800, Cost = { Wood = 3, Iron = 14 } },
+			},
+		},
+		Door = {
+			Name = "Gate",
+			Tiers = {
+				[0] = { Name = "Open gap", Hp = 0 },
+				[1] = { Name = "Wooden door", Hp = 380, Cost = { Wood = 6 } },
+				[2] = { Name = "Reinforced door", Hp = 900, Cost = { Wood = 4, Iron = 7 } },
+				[3] = { Name = "Iron gate", Hp = 1900, Cost = { Iron = 15 } },
+			},
+		},
+		Floor2 = {
+			Name = "Second floor",
+			Tiers = { [0] = { Name = "Open to the sky", Hp = 0 }, [1] = { Name = "Second floor and stairs", Hp = 900, Cost = { Wood = 14, Felt = 4 } } },
+		},
+		Roof = {
+			Name = "Roof deck",
+			Requires = "Floor2",
+			Tiers = { [0] = { Name = "No roof", Hp = 0 }, [1] = { Name = "Roof deck", Hp = 900, Cost = { Wood = 10, Iron = 4 } } },
+		},
+		Platform = {
+			Name = "Shooting platform",
+			Requires = "Floor2",
+			Tiers = {
+				[0] = { Name = "No platform", Hp = 0 },
+				[1] = { Name = "Timber platform", Hp = 420, Cost = { Wood = 6, Iron = 2 } },
+				[2] = { Name = "Shielded platform", Hp = 900, Cost = { Iron = 7, Felt = 2 } },
+			},
+		},
+		Turret = {
+			Name = "Crossbow turret",
+			Requires = "Platform",
+			Tiers = {
+				[0] = { Name = "No turret", Hp = 0 },
+				[1] = { Name = "Crossbow turret", Hp = 240, Cost = { Wood = 6, Iron = 12 }, Damage = 22, Cooldown = 1.1, Range = 80 },
+				[2] = { Name = "Rapid crossbow", Hp = 340, Cost = { Iron = 14, Felt = 2 }, Damage = 26, Cooldown = 0.65, Range = 90 },
+				[3] = { Name = "Fire-bolt ballista", Hp = 520, Cost = { Iron = 22, Wood = 4 }, Damage = 44, Cooldown = 0.8, Range = 105, Burn = 6 },
+			},
+		},
+		Barricade = {
+			Name = "Spike barricade",
+			Tiers = {
+				[0] = { Name = "Empty ground", Hp = 0 },
+				[1] = { Name = "Wooden spikes", Hp = 220, Cost = { Wood = 3 }, Dps = 12 },
+				[2] = { Name = "Iron-tipped spikes", Hp = 460, Cost = { Iron = 5, Wood = 1 }, Dps = 24 },
+			},
+		},
+		Hearth = {
+			Name = "Healing hearth",
+			Tiers = {
+				[0] = { Name = "Cold stones", Hp = 0 },
+				[1] = { Name = "Hearth", Hp = 300, Cost = { Wood = 6, Felt = 2 }, Heal = 2.5, Radius = 13 },
+				[2] = { Name = "Warm hearth with herbs", Hp = 500, Cost = { Iron = 6, Felt = 3 }, Heal = 5.5, Radius = 17 },
+			},
+		},
+		Storage = {
+			Name = "Storage chest",
+			Tiers = {
+				[0] = { Name = "Empty corner", Hp = 0 },
+				[1] = { Name = "Storage chest", Hp = 300, Cost = { Wood = 8 }, Cap = 200 },
+				[2] = { Name = "Storage shed", Hp = 500, Cost = { Wood = 6, Iron = 4 }, Cap = 320 },
+				[3] = { Name = "Warehouse", Hp = 800, Cost = { Wood = 10, Iron = 10 }, Cap = 520 },
+			},
+		},
+		Armory = {
+			Name = "Armory and anvil",
+			Tiers = {
+				[0] = { Name = "Empty corner", Hp = 0 },
+				[1] = { Name = "Armory", Hp = 300, Cost = { Wood = 6, Iron = 6 }, MaxWeaponTier = 2 },
+				[2] = { Name = "Master forge", Hp = 600, Cost = { Iron = 12, Felt = 2 }, MaxWeaponTier = 3 },
+			},
+		},
+	},
+	RepairShare = 0.6, -- repairing missing health costs this share of the build price
+}
+
+-- Defense rounds. Each group: { delay, side, { type = count, ... } }. Sides: N E S W (S = the gate)
+Config.Waves = {
+	PrepTime = { 240, 130, 160 }, -- before round 1 (build time), 2 and 3
+	ClearTime = 10,
+	[1] = {
+		Name = "The First Howl",
+		Hint = "Lean and fast. They go for you, not the walls.",
+		Groups = {
+			{ 0, "N", { Stalker = 3 } },
+			{ 28, "E", { Stalker = 2 } },
+			{ 28, "W", { Stalker = 2 } },
+			{ 55, "N", { Brute = 1 } },
+		},
+		Reward = { Coins = 45, Wood = 22, Iron = 12, Felt = 8 },
+	},
+	[2] = {
+		Name = "The Pincer",
+		Hint = "Two directions at once. Brutes break walls, a Screecher calls the pack.",
+		Groups = {
+			{ 0, "W", { Stalker = 4 } },
+			{ 12, "E", { Brute = 1, Stalker = 2 } },
+			{ 36, "N", { Screecher = 1, Stalker = 3 } },
+			{ 60, "W", { Brute = 1 } },
+			{ 85, "S", { Ravager = 1 } },
+		},
+		Reward = { Coins = 80, Wood = 26, Iron = 22, Felt = 10 },
+	},
+	[3] = {
+		Name = "The Breaking of the Seal",
+		Hint = "Everything at once, then the thing under the stone.",
+		Groups = {
+			{ 0, "N", { Stalker = 4 } },
+			{ 0, "S", { Stalker = 3 } },
+			{ 14, "E", { Brute = 1, Ravager = 1 } },
+			{ 30, "W", { Brute = 1, Screecher = 1 } },
+			{ 52, "N", { Screecher = 1, Stalker = 3 } },
+			{ 75, "S", { Ravager = 1 } },
+		},
+		BossDelay = 38, -- seconds after the last group has spawned (or all dead) before the boss
+		Reward = { Coins = 220, Wood = 30, Iron = 30, Felt = 10 },
+	},
+}
+
+Config.Chapter1 = {
+	PrepSeconds = 600, -- the village phase ends by itself after this long
+	DepartCountdown = 8,
+}
+
+-- Between rounds the caravan votes for one of three of these.
+Config.Perks = {
+	Fury = { Name = "War Cry", Desc = "Every weapon hits 25% harder for the rest of the siege." },
+	Bulwark = { Name = "Bulwark", Desc = "Every wall, gate and turret is fully repaired right now." },
+	Cache = { Name = "Hidden Cache", Desc = "A buried cache turns up: +30 wood, +20 iron, +10 felt." },
+	Rite = { Name = "Healing Rite", Desc = "Everyone is healed and warmed, and anyone down gets back up." },
+	Sharpshot = { Name = "Sharpened Bolts", Desc = "Crossbow turrets deal 40% more damage." },
+	Mender = { Name = "Mender's Pouch", Desc = "Repairs cost half as much for the rest of the siege." },
+}
+Config.PerkOrder = { "Fury", "Bulwark", "Cache", "Rite", "Sharpshot", "Mender" }
 
 return Config

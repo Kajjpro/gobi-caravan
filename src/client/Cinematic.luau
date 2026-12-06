@@ -90,29 +90,29 @@ end
 
 -- Panels routes "title" notifications here
 function Cinematic.title(text)
+	if string.find(text, "^Chapter 1") then
+		-- the story, once, before the first chapter (dimmed so the words read clearly)
+		Cinematic.black(0, 1.6)
+		Cinematic.black(0.75, 0.8)
+		showCard(
+			"THE SHAMAN'S DRUM",
+			"WHY YOU ARE HERE",
+			"Old Shaman Oyuun is dead, and under the Gobi the Death Worm is waking.\n"
+				.. "Only her drum, beaten inside the White Monastery, can put it back to sleep.\n"
+				.. "Carry it there: three nights across the desert. Make camp each night. Keep the fire alive.",
+			7
+		)
+		task.wait(7.6)
+		Cinematic.black(0, 1.2)
+		showCard(spaced("CHAPTER ONE"), spaced("THE LAST VILLAGE"), "Dusk is coming. Be gone before it falls.", 4.2)
+		return
+	end
 	local n, name = string.match(text, "^Night (%d+): ([^%(]+)")
 	if n then
 		n = tonumber(n)
 		name = string.gsub(name, "%s+$", "")
 		local retry = string.find(text, "retry", 1, true) ~= nil
 		Cinematic.black(0, 1.6)
-		if n == 1 and not retry then
-			-- the story, once, before the first night (dimmed so the words read clearly)
-			Cinematic.black(0.75, 0.8)
-			showCard(
-				"THE SHAMAN'S DRUM",
-				"WHY YOU ARE HERE",
-				"Old Shaman Oyuun is dead, and under the Gobi the Death Worm is waking.\n"
-					.. "Only her drum, beaten inside the White Monastery, can put it back to sleep.\n"
-					.. "Carry it there: three nights across the desert. Make camp each night. Keep the fire alive.",
-				7
-			)
-			task.wait(7.6)
-			Cinematic.black(0, 1.2)
-			if C.State:GetAttribute("Night") ~= 1 then
-				return
-			end
-		end
 		showCard(
 			spaced("NIGHT " .. (NUMBERS[n] or tostring(n))),
 			spaced(string.upper(name)),
@@ -284,7 +284,7 @@ local function onPhase()
 	end
 	local prev = lastPhase
 	lastPhase = phase
-	if phase == "Intro" then
+	if phase == "Intro" or phase == "Prep" then
 		-- hide the respawn teleport; the title card fades us back in
 		Cinematic.black(1, 0.35)
 		local stamp = os.clock()

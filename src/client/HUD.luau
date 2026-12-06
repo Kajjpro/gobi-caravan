@@ -27,6 +27,7 @@ local ROMAN = { "I", "II", "III" }
 
 local PHASE_NAMES = {
 	Lobby = "LOBBY",
+	Prep = "THE LAST VILLAGE",
 	Intro = "NIGHT IS FALLING",
 	Travel = "DAWN IN",
 	Camp = "DAWN IN",
@@ -70,8 +71,28 @@ local function gerBuilt(folder)
 	return site ~= nil and site.Transparency >= 0.99
 end
 
+local SIEGE_HINTS = {
+	Build = "Build and repair the fort. Ring the war bell when ready",
+	Round = "Hold the fort. Defend the walls and the gate",
+	Boss = "Defeat the Warden",
+	Clear = "The wave is broken. Catch your breath",
+	Victory = "The Warden is down",
+	Defeat = "The fort has fallen. Regroup",
+}
+
 local function objective(phase, night, dist)
-	if phase == "Lobby" then
+	if C.State:GetAttribute("Prep") == true then
+		local o = C.State:GetAttribute("QuestTitle") or ""
+		return o ~= "" and ("Task: " .. o) or "Prepare the caravan before dusk"
+	elseif C.State:GetAttribute("Siege") == true then
+		local sp = C.State:GetAttribute("SiegePhase") or ""
+		local hint = SIEGE_HINTS[sp] or "Camp One: hold the waystation"
+		local r = C.State:GetAttribute("SiegeRound") or 0
+		if (sp == "Build" or sp == "Round") and r > 0 then
+			hint = "Round " .. r .. ": " .. hint
+		end
+		return hint
+	elseif phase == "Lobby" then
 		return "Press START when your group is ready"
 	elseif phase == "Intro" then
 		return "Night is falling. Stay together."
@@ -687,12 +708,17 @@ function HUD.update(dt)
 	local phase = State:GetAttribute("Phase") or "Lobby"
 	local night = State:GetAttribute("Night") or 0
 	local inGame = phase ~= "Lobby"
-	local inNight = phase == "Travel" or phase == "Camp"
+	local siege = State:GetAttribute("Siege") == true
+	local inNight = (phase == "Travel" or phase == "Camp") and not siege
 	local hrp = C.Util.hrp(player)
 	local k = math.min(1, (dt or 0.016) * 8)
 
 	-- title + dawn line
-	if night > 0 then
+	if phase == "Prep" then
+		refs.night.Text = spaced("CHAPTER ONE") .. "   ·   " .. spaced("THE LAST VILLAGE")
+	elseif siege then
+		refs.night.Text = spaced("NIGHT I") .. "   ·   " .. spaced("THE OLD WAYSTATION")
+	elseif night > 0 then
 		refs.night.Text = spaced("NIGHT " .. (ROMAN[night] or night)) .. "   ·   " .. spaced(string.upper(Config.NightNames[night] or ""))
 	else
 		refs.night.Text = spaced("GOBI CARAVAN")
@@ -703,6 +729,12 @@ function HUD.update(dt)
 		local p = 1 - math.clamp(timeLeft / Config.NightLength, 0, 1)
 		shown.night = shown.night + (p - shown.night) * k
 		refs.dawnFill.Size = UDim2.new(shown.night, 0, 1, 0)
+	elseif siege then
+		local r = State:GetAttribute("SiegeRound") or 0
+		refs.timer.Text = r > 0 and ("SIEGE  ROUND " .. r .. " OF 3") or "SIEGE"
+	elseif phase == "Prep" then
+		local left = State:GetAttribute("PrepLeft") or 0
+		refs.timer.Text = "DUSK IN  " .. C.Util.formatTime(left)
 	else
 		refs.timer.Text = PHASE_NAMES[phase] or phase
 	end

@@ -89,6 +89,29 @@ local function lightingLobby(time)
 	}, { Density = 0.35, Color = Color3.fromRGB(190, 130, 110), Haze = 2 }, time)
 end
 
+-- The village afternoon slides into dusk while the caravan prepares. progress is 0..1.
+function GameManager.prepLook(progress, time)
+	local p = math.clamp(progress or 0, 0, 1)
+	local function mix(a, b)
+		return a:Lerp(b, p)
+	end
+	tweenLighting({
+		ClockTime = 15.4 + p * 3.3,
+		Brightness = 2.2 - p * 0.9,
+		Ambient = mix(Color3.fromRGB(96, 82, 78), Color3.fromRGB(58, 46, 62)),
+		OutdoorAmbient = mix(Color3.fromRGB(150, 126, 108), Color3.fromRGB(96, 74, 90)),
+		FogEnd = 700 - p * 330,
+		FogStart = 0,
+		FogColor = mix(Color3.fromRGB(226, 190, 150), Color3.fromRGB(150, 96, 92)),
+		ExposureCompensation = -0.1 * p,
+	}, {
+		Density = 0.28 + p * 0.1,
+		Color = mix(Color3.fromRGB(226, 186, 146), Color3.fromRGB(190, 120, 110)),
+		Decay = mix(Color3.fromRGB(150, 110, 90), Color3.fromRGB(70, 44, 60)),
+		Haze = 1.8,
+	}, time or 3)
+end
+
 ---------------------------------------------------------------- helpers
 
 local function stopMonsters()
@@ -184,9 +207,24 @@ end
 ---------------------------------------------------------------- nights
 
 local runNight -- forward declaration
+local runPrep
+
+-- Everything chapter 1 owns goes back to its starting state (coins, weapons, quests, fort, monsters).
+local function resetChapter()
+	S.VillageService.abort()
+	S.SiegeService.abort()
+	S.MonsterService.clearAll()
+	S.EconomyService.resetRun()
+	S.WeaponService.resetRun()
+	S.QuestService.reset()
+	for _, p in ipairs(Players:GetPlayers()) do
+		S.WeaponService.giveLoadout(p)
+	end
+end
 
 local function toLobby()
 	token = token + 1
+	resetChapter()
 	stopMonsters()
 	S.CamelService.clear()
 	S.DrumService.remove()
@@ -330,7 +368,7 @@ runNight = function(night, isRetry)
 	end
 	notifyAll(title, "title")
 	-- the very first night opens with the story card
-	task.wait((night == 1 and not isRetry) and 11.6 or 4)
+	task.wait(4)
 	if my ~= token then
 		return
 	end
@@ -369,6 +407,22 @@ runNight = function(night, isRetry)
 		if not reached and partyInCamp(target) then
 			reached = true
 			setPhase("Camp")
+			if night == 1 then
+				-- Camp One is the siege: the night timer stops, the fort fight takes over
+				stopMonsters()
+				S.State:SetAttribute("TimeLeft", Config.NightLength)
+				notifyAll("Camp One. The waystation.", "good")
+				local result = S.SiegeService.run()
+				if my ~= token then
+					return
+				end
+				if result == "won" then
+					dayBreak(1)
+				else
+					toLobby()
+				end
+				return
+			end
 			if target.isMonastery then
 				notifyAll("You reached the White Monastery! Keep the drum inside the walls until dawn.", "good")
 			else
@@ -395,6 +449,38 @@ runNight = function(night, isRetry)
 	end
 end
 
+---------------------------------------------------------------- the village (chapter 1, phase 1)
+
+runPrep = function()
+	token = token + 1
+	local my = token
+	stopMonsters()
+	S.CamelService.clear()
+	S.FireService.extinguishAll()
+	resetChapter()
+	S.State:SetAttribute("Night", 0)
+	S.State:SetAttribute("TimeLeft", 0)
+	S.State:SetAttribute("Objective", S.MapBuilder.camps[0].center)
+	setPhase("Prep")
+	GameManager.prepLook(0, 0.5)
+	spawnAll(0)
+	S.FireService.lightLobbyFire()
+	notifyAll("Chapter 1: The Last Village", "title")
+	task.wait(14.5)
+	if my ~= token then
+		return
+	end
+	local departed = S.VillageService.run()
+	if my ~= token then
+		return
+	end
+	if not departed then
+		toLobby()
+		return
+	end
+	runNight(1, false)
+end
+
 ---------------------------------------------------------------- start
 
 function GameManager.requestStart(player)
@@ -419,7 +505,7 @@ function GameManager.requestStart(player)
 	S.State:SetAttribute("RunStart", workspace:GetServerTimeNow())
 	S.State:SetAttribute("Deaths", 0)
 	S.State:SetAttribute("Retries", 0)
-	task.spawn(runNight, 1, false)
+	task.spawn(runPrep)
 end
 
 function GameManager.init(services)
@@ -486,6 +572,45 @@ function GameManager.start()
 			return true
 		end
 		bf.Parent = game:GetService("ServerStorage")
+
+		-- ServerStorage.DebugPrep:Invoke() starts the village; DebugSiege:Invoke(skipTo) jumps straight to the fort
+		local bp = Instance.new("BindableFunction")
+		bp.Name = "DebugPrep"
+		bp.OnInvoke = function()
+			assignRoles()
+			task.spawn(runPrep)
+			return true
+		end
+		bp.Parent = game:GetService("ServerStorage")
+
+		local bs = Instance.new("BindableFunction")
+		bs.Name = "DebugSiege"
+		bs.OnInvoke = function()
+			token = token + 1
+			local my = token
+			assignRoles()
+			stopMonsters()
+			resetChapter()
+			S.State:SetAttribute("Night", 1)
+			S.State:SetAttribute("Objective", S.MapBuilder.camps[1].center)
+			setPhase("Camp")
+			lightingNight(2, 1)
+			spawnAll(1)
+			S.DrumService.ensure(nil)
+			task.spawn(function()
+				local result = S.SiegeService.run()
+				if my ~= token then
+					return
+				end
+				if result == "won" then
+					dayBreak(1)
+				else
+					toLobby()
+				end
+			end)
+			return true
+		end
+		bs.Parent = game:GetService("ServerStorage")
 	end
 	S.State:SetAttribute("Objective", S.MapBuilder.camps[0].center)
 	lightingLobby(0.1)
