@@ -126,15 +126,36 @@ function UI.panel(props, children)
 	if not p:FindFirstChildOfClass("UIStroke") then
 		UI.stroke().Parent = p
 	end
+	-- lit from above: brighter top, darker bottom, so the panel reads as a raised slab
 	UI.make("UIGradient", {
 		Rotation = 90,
-		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 165)),
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+			ColorSequenceKeypoint.new(0.12, Color3.fromRGB(215, 212, 222)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(105, 102, 118)),
+		}),
 		Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0),
-			NumberSequenceKeypoint.new(1, 0.12),
+			NumberSequenceKeypoint.new(1, 0.08),
 		}),
 		Parent = p,
 	})
+	-- bevel: the edge stroke is lit on top and falls into shadow at the bottom (no extra frames, so
+	-- panels that use a list layout are not disturbed)
+	local edge = p:FindFirstChildOfClass("UIStroke")
+	if edge and not edge:FindFirstChildOfClass("UIGradient") then
+		edge.Thickness = math.max(edge.Thickness, 1.6)
+		edge.Transparency = math.min(edge.Transparency, 0.45)
+		UI.make("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 236, 196)),
+				ColorSequenceKeypoint.new(0.45, Color3.fromRGB(150, 122, 80)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 16, 14)),
+			}),
+			Parent = edge,
+		})
+	end
 	-- sheen line along the top edge
 	UI.make("Frame", {
 		Name = "Sheen",
@@ -207,7 +228,33 @@ function UI.button(props, onActivated)
 	local b = UI.make("TextButton", props, { UI.corner(8), UI.stroke(UI.Colors.Gold, 1.2, 0.35) })
 	UI.make("UIGradient", {
 		Rotation = 90,
-		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 150, 140)),
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(215, 196, 186)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(130, 110, 100)),
+		}),
+		Parent = b,
+	})
+	-- raised key: a darker lip along the bottom edge and a highlight along the top
+	UI.make("Frame", {
+		Name = "Lip",
+		AnchorPoint = Vector2.new(0, 1),
+		Size = UDim2.new(1, 0, 0, 4),
+		Position = UDim2.new(0, 0, 1, 0),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		ZIndex = b.ZIndex,
+		Parent = b,
+	})
+	UI.make("Frame", {
+		Name = "Shine",
+		Size = UDim2.new(1, -8, 0, 1),
+		Position = UDim2.new(0, 4, 0, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.6,
+		BorderSizePixel = 0,
+		ZIndex = b.ZIndex,
 		Parent = b,
 	})
 	local scale = UI.make("UIScale", { Scale = 1, Parent = b })

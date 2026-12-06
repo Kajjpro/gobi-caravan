@@ -40,9 +40,20 @@ function MapBuilder.routePoint(fromIndex, t)
 	return Vector2.new(p.X + bend, p.Y)
 end
 
+local function campRadius(i)
+	if i == 3 then
+		return 55
+	elseif i == 1 then
+		return Config.Map.FortCampRadius
+	elseif i == 0 then
+		return Config.Map.VillageRadius
+	end
+	return Config.Map.CampRadius
+end
+
 local function nearCamp(x, z, extra)
-	for _, c in pairs(CAMP_XZ) do
-		local r = (c == CAMP_XZ[3]) and 55 or Config.Map.CampRadius
+	for i, c in pairs(CAMP_XZ) do
+		local r = campRadius(i)
 		if (Vector2.new(x, z) - c).Magnitude < r + extra then
 			return true
 		end
@@ -95,7 +106,7 @@ local function buildTerrain()
 
 	-- camp plateaus (slate)
 	for i = 0, 2 do
-		terrain:FillCylinder(CFrame.new(CAMP_XZ[i].X, -2.5, CAMP_XZ[i].Y), 8, Config.Map.CampRadius, Enum.Material.Slate)
+		terrain:FillCylinder(CFrame.new(CAMP_XZ[i].X, -2.5, CAMP_XZ[i].Y), 8, campRadius(i), Enum.Material.Slate)
 	end
 	-- monastery plateau
 	terrain:FillCylinder(CFrame.new(CAMP_XZ[3].X, -2.5, CAMP_XZ[3].Y), 8, 55, Enum.Material.Basalt)
@@ -555,7 +566,7 @@ local function buildCamp(i, parent)
 	local camp = {
 		index = i,
 		center = center,
-		radius = (i == 3) and Config.Map.MonasteryRadius or Config.Map.CampRadius,
+		radius = (i == 3) and Config.Map.MonasteryRadius or ((i == 1) and Config.Map.FortCampRadius or Config.Map.CampRadius),
 		isMonastery = (i == 3),
 		folder = folder,
 	}
@@ -570,8 +581,8 @@ local function buildCamp(i, parent)
 	if i == 1 then
 		-- Camp 1 is where the fort stands (it fills the middle of the camp), so the fire, the ger
 		-- and the shagai mat sit in the yard south of the gate.
-		pitPos = center + Vector3.new(-18, 0, -30)
-		gerPos = center + Vector3.new(20, 0, -32)
+		pitPos = center + Vector3.new(-28, 0, -46)
+		gerPos = center + Vector3.new(30, 0, -48)
 	end
 	pitPos = Util.ground(pitPos)
 	gerPos = Util.ground(gerPos)
@@ -599,7 +610,7 @@ local function buildCamp(i, parent)
 	end
 
 	if i == 1 or i == 2 then
-		local matOffset = (i == 1) and Vector3.new(-6, 0, -38) or Vector3.new(-9, 0, 5)
+		local matOffset = (i == 1) and Vector3.new(-12, 0, -56) or Vector3.new(-9, 0, 5)
 		camp.shagaiMat = buildShagaiMat(Util.ground(center + matOffset), folder)
 	end
 
@@ -614,7 +625,7 @@ function MapBuilder.spawnCFrame(campIndex, slot)
 		p = camp.center + Vector3.new(math.cos(a) * 6, 0, -20)
 	elseif campIndex == 1 then
 		-- the yard in front of the fort's gate
-		p = camp.center + Vector3.new(math.cos(a) * 8, 0, -29 + math.sin(a) * 2.5)
+		p = camp.center + Vector3.new(math.cos(a) * 8, 0, -42 + math.sin(a) * 2.5)
 	end
 	local g = Util.ground(p) + Vector3.new(0, 4, 0)
 	-- face the next camp so the camera starts pointing the right way

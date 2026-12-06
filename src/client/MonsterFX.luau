@@ -232,15 +232,57 @@ local function animate(a, dt, now)
 	local kindDef = C.Config.Monsters[a.kind]
 	local height = (kindDef and kindDef.Height) or 4
 
-	-- glide toward the server pose
-	if not a.cur or (a.cur.Position - pose.Position).Magnitude > 40 then
-		a.cur = pose
-	else
-		a.cur = a.cur:Lerp(pose, 1 - math.exp(-dt * 14))
-	end
-	local base = a.cur
+	-- Motion. The server sends a pose ~10 times a second. Instead of sliding toward each one (which
+	-- reads as robotic), the client estimates the velocity between updates, predicts slightly ahead,
+	-- and follows with a critically damped spring for position and another for heading. The body
+	-- then carries real momentum: it leans into turns, tips forward when it speeds up, and rocks
+	-- back when it brakes.
 	local anim = model:GetAttribute("Anim") or "Idle"
-	local speed = model:GetAttribute("Speed") or 0
+	if pose ~= a.lastPose then
+		if a.lastPose and a.lastPoseT then
+			local gap = now - a.lastPoseT
+			if gap > 0.02 then
+				local v = (pose.Position - a.lastPose.Position) / gap
+				v = Vector3.new(v.X, 0, v.Z)
+				if v.Magnitude > 70 then
+					v = Vector3.zero
+				end
+				a.netVel = a.netVel and a.netVel:Lerp(v, 0.6) or v
+			end
+		end
+		a.lastPose, a.lastPoseT = pose, now
+	end
+	local moving = anim == "Walk" or anim == "Run" or anim == "Charge"
+	local lead = moving and math.min(now - (a.lastPoseT or now), 0.16) or 0
+	local goal = pose.Position + (moving and (a.netVel or Vector3.zero) or Vector3.zero) * lead
+	if not a.pos or (a.pos - goal).Magnitude > 40 then
+		a.pos, a.pv = goal, Vector3.zero
+	end
+	local poseYaw = math.atan2(-pose.LookVector.X, -pose.LookVector.Z)
+	if not a.yawA then
+		a.yawA, a.yawV = poseYaw, 0
+	end
+	local w = (a.kind == "Brute" or a.kind == "Mangas") and 9 or 14
+	local wy = (a.kind == "Brute" or a.kind == "Mangas") and 6 or 10
+	local left = dt
+	while left > 0 do
+		local h = math.min(left, 1 / 60)
+		left = left - h
+		local x = a.pos - goal
+		a.pv = a.pv + (-w * w * x - 2 * w * a.pv) * h
+		a.pos = a.pos + a.pv * h
+		local dy = (poseYaw - a.yawA + math.pi) % (2 * math.pi) - math.pi
+		a.yawV = a.yawV + (wy * wy * dy - 2 * wy * a.yawV) * h
+		a.yawA = a.yawA + a.yawV * h
+	end
+	local flatV = Vector3.new(a.pv.X, 0, a.pv.Z)
+	local dispSpeed = flatV.Magnitude
+	local accel = (dispSpeed - (a.lastDispSpeed or dispSpeed)) / math.max(dt, 1 / 240)
+	a.lastDispSpeed = dispSpeed
+	a.accelS = (a.accelS or 0) + (accel - (a.accelS or 0)) * (1 - math.exp(-dt * 6))
+	local base = CFrame.new(a.pos) * CFrame.Angles(0, a.yawA, 0)
+	a.cur = base
+	local speed = math.max(dispSpeed, (model:GetAttribute("Speed") or 0) * 0.25)
 	a.speed = a.speed + (speed - a.speed) * (1 - math.exp(-dt * 8))
 
 	-- one-shot events
@@ -287,6 +329,7 @@ local function animate(a, dt, now)
 	local bob, pitch, roll, yaw, forward, lift, sx = 0, 0, 0, 0, 0, 0, 1
 	local sy, sz = 1, 1
 	local t = now + a.phase
+	a.sway = 0
 
 	if anim == "Walk" or anim == "Run" then
 		local run = anim == "Run"
@@ -299,11 +342,24 @@ local function animate(a, dt, now)
 			pitch = run and -0.3 or -0.14
 			roll = math.sin(now * 1.7) * 0.08
 		else
-			local amp = run and prof.bobWalk + (prof.bobRun - prof.bobWalk) or prof.bobWalk
-			bob = math.abs(math.sin(ph)) * amp
-			pitch = (run and prof.pitchRun or 0) + math.sin(ph * 2) * (a.kind == "Stalker" and (run and 0.1 or 0.04) or 0.025)
-			roll = math.sin(ph) * (run and prof.rollRun or prof.rollRun * 0.6)
-			yaw = math.sin(ph) * (a.kind == "Brute" and 0.05 or 0.02)
+			local amp = run and prof.bobRun or prof.bobWalk
+			local s1 = math.sin(ph)
+			-- sin^2 instead of |sin|: the body settles softly into each step instead of bouncing off a corner
+			bob = s1 * s1 * amp
+			local biped = a.kind == "Brute" or a.kind == "Mangas"
+			if biped then
+				-- weight moves from foot to foot: sway sideways, hips twist, chest counter-rolls
+				roll = s1 * (run and prof.rollRun * 1.4 or prof.rollRun)
+				yaw = math.sin(ph + 0.6) * 0.06
+				a.sway = s1 * 0.22 * (height / 11)
+				pitch = (run and prof.pitchRun or 0) + math.sin(ph * 2 + 0.8) * 0.03
+			else
+				-- four legs: the spine rocks front to back, the head leads
+				pitch = (run and prof.pitchRun or 0) + math.sin(ph * 2) * (run and 0.09 or 0.045)
+				roll = s1 * (run and prof.rollRun or prof.rollRun * 0.5)
+				yaw = math.sin(ph) * 0.025
+				a.sway = 0
+			end
 			-- heavy steps: shake the ground and play a stomp
 			if (a.kind == "Brute" or a.kind == "Mangas") and math.sin(ph) * (a.lastSin or 0) < 0 and a.lastSin ~= nil and a.speed > 1 then
 				stompShake(a, base.Position, a.kind == "Mangas" and 0.5 or 0.28)
@@ -349,10 +405,13 @@ local function animate(a, dt, now)
 		pitch = -0.2 * k
 		lift = -0.2
 	else
-		-- idle: slow breathing and sway
+		-- idle: breathing, a slow weight shift, and now and then a look around
 		bob = math.sin(t * 1.8) * 0.05
-		sy = 1 + math.sin(t * 1.8) * 0.012
-		roll = math.sin(t * 0.9) * 0.015
+		sy = 1 + math.sin(t * 1.8) * 0.014
+		roll = math.sin(t * 0.9) * 0.02
+		yaw = math.sin(t * 0.37) * 0.14 + math.sin(t * 0.13 + 1) * 0.09
+		pitch = math.sin(t * 0.61) * 0.03
+		a.sway = 0
 		if a.kind == "Screecher" then
 			bob = math.sin(now * 2.6) * 0.45
 			sx = 1 + 0.1 * math.sin(now * 7)
@@ -424,9 +483,15 @@ local function animate(a, dt, now)
 		end
 	end
 
+	-- momentum: bank into turns, tip forward when speeding up, rock back when braking
+	if anim ~= "Dead" then
+		local heavy = (a.kind == "Brute" or a.kind == "Mangas") and 0.5 or 1
+		roll = roll + math.clamp(-a.yawV * a.speed * 0.012 * heavy, -0.22, 0.22)
+		pitch = pitch + math.clamp(-(a.accelS or 0) * 0.008 * heavy, -0.14, 0.12)
+	end
 	-- apply: size pulse first (breathing, wing flap, roar), then the CFrame
 	body.Size = Vector3.new(a.baseSize.X * sx, a.baseSize.Y * sy, a.baseSize.Z * sz)
-	local offset = CFrame.new(0, a.baseY * sy + bob + lift, -forward) * CFrame.Angles(pitch, yaw, roll)
+	local offset = CFrame.new(a.sway or 0, a.baseY * sy + bob + lift, -forward) * CFrame.Angles(pitch, yaw, roll)
 	local final = base * offset
 	body.CFrame = final
 	root.CFrame = base

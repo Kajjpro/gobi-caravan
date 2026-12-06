@@ -1003,6 +1003,9 @@ function BaseService.init(services)
 	Config = S.Config
 	Util = S.Util
 	Fort = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Fort"))
+	Fort.meshProvider = function(name)
+		return S.Assets.mesh(name)
+	end
 end
 
 function BaseService.start()

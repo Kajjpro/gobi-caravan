@@ -153,6 +153,8 @@ Config.Map = {
 	NightLength = 420, -- travel distance per night (studs)
 	HalfWidth = 240,
 	CampRadius = 36,
+	VillageRadius = 50, -- camp 0: room for the village
+	FortCampRadius = 68, -- camp 1: the waystation fort and its yard
 	MonasteryRadius = 34, -- inside the monastery walls
 }
 
@@ -226,6 +228,14 @@ Config.Models = {
 	SideTable = { Mesh = "rbxassetid://103267687004253", Texture = "rbxassetid://120486212632324", Height = 2.7 },
 	Candelabra = { Mesh = "rbxassetid://76480775076014", Texture = "rbxassetid://113916254705744", Height = 1.6 },
 	Pedestal = { Mesh = "rbxassetid://85876996253184", Texture = "rbxassetid://100687298192533", Height = 3.2 },
+	-- chapter 1: village props and fort pieces
+	Wagon = { Mesh = "rbxassetid://80119700903759", Texture = "rbxassetid://133862259473680", Height = 6.4 },
+	Forge = { Mesh = "rbxassetid://116839472323410", Texture = "rbxassetid://111193160437766", Height = 8 },
+	FeltBales = { Mesh = "rbxassetid://120999412666311", Texture = "rbxassetid://77226448418832", Height = 2.8 },
+	IronPile = { Mesh = "rbxassetid://130897393175002", Texture = "rbxassetid://71408789103450", Height = 2 },
+	PalisadeWall = { Mesh = "rbxassetid://73363373940967", Texture = "rbxassetid://118395363804705", Height = 11 },
+	StoneWall = { Mesh = "rbxassetid://127486307384580", Texture = "rbxassetid://97112444883592", Height = 11 },
+	Barricade = { Mesh = "rbxassetid://119805461001185", Texture = "rbxassetid://121422470586305", Height = 3.2 },
 }
 
 -- Roles
@@ -259,7 +269,7 @@ Config.Econ = {
 
 Config.Weapons = {
 	Knife = { Name = "Hunting Knife", Kind = "melee", Damage = 16, Cooldown = 0.42, Range = 7.5, Arc = 120, Targets = 2, Price = 0, Desc = "Quick and light. Never leave the village without it." },
-	Bow = { Name = "Composite Bow", Kind = "ranged", Damage = 30, Cooldown = 0.85, Range = 150, Price = 90, Desc = "Shoot from the walls. Steady and quiet." },
+	Bow = { Name = "Composite Bow", Kind = "ranged", Damage = 30, Cooldown = 0.85, Range = 150, Price = 0, Desc = "Everyone carries one. Shoot from the walls and platforms." },
 	Saber = { Name = "Cavalry Saber", Kind = "melee", Damage = 36, Cooldown = 0.6, Range = 9, Arc = 140, Targets = 3, Price = 120, Desc = "Wide, fast cuts for when they get through the gate." },
 	Axe = { Name = "Battle Axe", Kind = "melee", Damage = 78, Cooldown = 1.05, Range = 8.5, Arc = 110, Targets = 4, Price = 210, Desc = "Slow and heavy. Brutes fear it." },
 	Rifle = { Name = "Berdan Rifle", Kind = "ranged", Damage = 88, Cooldown = 1.7, Range = 260, Pierce = 2, Price = 260, Desc = "One loud shot that goes through two monsters." },
@@ -286,7 +296,7 @@ Config.Monsters = {
 	Brute = { Name = "Dev", Title = "The Brute", Health = 480, Walk = 6, Run = 9, Damage = 36, AttackRange = 8.5, AttackCooldown = 2.4, Windup = 0.95, StructDamage = 95, Aggro = 15, Radius = 5.5, Bounty = 28, Height = 11.5 },
 	Screecher = { Name = "Shuvuu", Title = "The Screecher", Health = 170, Walk = 10, Run = 14, Damage = 0, AttackRange = 4, AttackCooldown = 2, StructDamage = 0, Aggro = 70, Radius = 3.4, Bounty = 22, Height = 7.6, ScreamCooldown = 9, ScreamWindup = 1.3, ScreamRadius = 85, ScreamHurtRadius = 42, KeepDistance = 40 },
 	Ravager = { Name = "Buh", Title = "The Ravager", Health = 340, Walk = 9, Run = 13, Damage = 40, AttackRange = 6.2, AttackCooldown = 1.6, StructDamage = 70, Aggro = 38, Radius = 4.2, Bounty = 32, Height = 6.2, ChargeSpeed = 36, ChargeDamage = 170, ChargeWindup = 1.15, ChargeCooldown = 8, ChargeStun = 2.4, ChargeRange = 70 },
-	Mangas = { Name = "Mangas", Title = "Devourer of Seals", Health = 4200, Walk = 7.5, Run = 11, Damage = 55, AttackRange = 15, AttackCooldown = 2.6, StructDamage = 150, Aggro = 80, Radius = 9, Bounty = 150, Height = 24 },
+	Mangas = { Name = "Mangas", Title = "Devourer of Seals", Health = 3000, Walk = 7.5, Run = 11, Damage = 55, AttackRange = 15, AttackCooldown = 2.6, StructDamage = 150, Aggro = 80, Radius = 9, Bounty = 150, Height = 24 },
 }
 
 -- Party scaling: health multiplier and extra monsters per extra player
@@ -430,10 +440,10 @@ Config.Chapter1 = {
 -- Between rounds the caravan votes for one of three of these.
 Config.Perks = {
 	Fury = { Name = "War Cry", Desc = "Every weapon hits 25% harder for the rest of the siege." },
-	Bulwark = { Name = "Bulwark", Desc = "Every wall, gate and turret is fully repaired right now." },
+	Bulwark = { Name = "Bulwark", Desc = "Every wall, gate and barricade is fully repaired right now." },
 	Cache = { Name = "Hidden Cache", Desc = "A buried cache turns up: +30 wood, +20 iron, +10 felt." },
 	Rite = { Name = "Healing Rite", Desc = "Everyone is healed and warmed, and anyone down gets back up." },
-	Sharpshot = { Name = "Sharpened Bolts", Desc = "Crossbow turrets deal 40% more damage." },
+	Sharpshot = { Name = "Eagle Eye", Desc = "Bows and rifles deal 35% more damage for the rest of the siege." },
 	Mender = { Name = "Mender's Pouch", Desc = "Repairs cost half as much for the rest of the siege." },
 }
 Config.PerkOrder = { "Fury", "Bulwark", "Cache", "Rite", "Sharpshot", "Mender" }

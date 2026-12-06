@@ -43,7 +43,7 @@ local function check()
 	local State = C.State
 	local phase = State:GetAttribute("Phase")
 	local night = State:GetAttribute("Night") or 0
-	if phase ~= "Travel" and phase ~= "Camp" then
+	if (phase ~= "Travel" and phase ~= "Camp") or State:GetAttribute("Siege") == true then
 		return
 	end
 	if player:GetAttribute("Dead") or player:GetAttribute("Downed") then

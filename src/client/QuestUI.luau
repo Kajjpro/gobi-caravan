@@ -95,23 +95,20 @@ local function updateStrip()
 		return
 	end
 	local cfg = C.Config
-	refs.coins.Text = "COINS  " .. (player:GetAttribute("Coins") or 0)
+	refs.coins.Text = (player:GetAttribute("Coins") or 0) .. " coins"
 	local total = 0
 	for _, res in ipairs(cfg.Econ.Resources) do
 		total = total + (player:GetAttribute("Pack_" .. res) or 0)
 	end
-	if inVillage() then
-		refs.pack.Text = "PACK  " .. total .. "/" .. cfg.Econ.CarryLimit
-		refs.pack.Visible = true
-	else
-		refs.pack.Visible = total > 0
-		refs.pack.Text = "PACK  " .. total
-	end
+	refs.pack.Visible = total > 0
+	refs.pack.Text = "pack " .. total .. "/" .. cfg.Econ.CarryLimit
+	-- the shared stockpile only matters at the fort, where it pays for building
+	refs.stock.Visible = inSiege()
 	local parts = {}
 	for _, res in ipairs(cfg.Econ.Resources) do
-		table.insert(parts, string.lower(cfg.Econ.Names[res]) .. " " .. (C.State:GetAttribute("Stock_" .. res) or 0))
+		table.insert(parts, (C.State:GetAttribute("Stock_" .. res) or 0) .. " " .. string.lower(cfg.Econ.Names[res]))
 	end
-	refs.stock.Text = "STOCKPILE  " .. table.concat(parts, "   ") .. "   (max " .. (C.State:GetAttribute("StockCap") or 0) .. ")"
+	refs.stock.Text = table.concat(parts, "  ·  ")
 end
 
 ---------------------------------------------------------------- quest tracker
@@ -121,21 +118,17 @@ local function buildTracker()
 		Name = "QuestTracker",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 14, 0.38, 0),
-		Size = UDim2.new(0, 270, 0, 0),
+		Size = UDim2.new(0, 240, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Visible = false,
 		Parent = C.gui,
 	})
 	UI.padding(12, 14).Parent = f
 	UI.make("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = f })
-	UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 14), Font = UI.FontBold, TextSize = 12, TextColor3 = UI.Colors.Muted, TextXAlignment = Enum.TextXAlignment.Left, Text = "THE LAST VILLAGE", LayoutOrder = 1, Parent = f })
 	refs.qTitle = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = UI.FontDisplay, TextSize = 18, TextColor3 = UI.Colors.Gold, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2, Text = "", Parent = f })
-	refs.qIntro = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = UI.Font, TextSize = 13, TextColor3 = UI.Colors.Muted, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 3, Text = "", Parent = f })
 	refs.qList = UI.make("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 4, Parent = f })
 	UI.make("UIListLayout", { Padding = UDim.new(0, 3), Parent = refs.qList })
-	refs.qDusk = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 16), Font = UI.FontBold, TextSize = 13, TextColor3 = UI.Colors.Warm, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 5, Text = "", Parent = f })
 	refs.qReady = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = UI.FontBold, TextSize = 12, TextColor3 = UI.Colors.Sand, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 6, Text = "", Parent = f })
-	UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 14), Font = UI.Font, TextSize = 12, TextColor3 = UI.Colors.Faint, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 7, Text = "[J] journal and bestiary", Parent = f })
 	refs.tracker = f
 
 	-- big countdown while riding out
@@ -153,7 +146,6 @@ local function updateTracker()
 	end
 	local State = C.State
 	refs.qTitle.Text = State:GetAttribute("QuestTitle") or ""
-	refs.qIntro.Text = State:GetAttribute("QuestIntro") or ""
 	local raw = State:GetAttribute("QuestObjectives") or "[]"
 	if raw ~= lastQ then
 		lastQ = raw
@@ -180,10 +172,10 @@ local function updateTracker()
 			end
 		end
 	end
-	local left = State:GetAttribute("PrepLeft") or 0
-	refs.qDusk.Text = "Night falls in " .. string.format("%d:%02d", math.floor(left / 60), left % 60)
 	local r, n = State:GetAttribute("PrepReady") or 0, State:GetAttribute("PrepPlayers") or 1
-	refs.qReady.Text = "Ride out when everyone is ready: hold F at the wagon  (" .. r .. "/" .. n .. ")"
+	local finalTask = (State:GetAttribute("QuestIndex") or 0) >= #Story.Quests
+	refs.qReady.Visible = r > 0 or finalTask
+	refs.qReady.Text = "Ready to ride: " .. r .. "/" .. n .. "  (hold F at the wagon)"
 	local cd = State:GetAttribute("PrepCountdown") or 0
 	refs.depart.Visible = cd > 0
 	if cd > 0 then
@@ -225,7 +217,9 @@ local function updateMarkers()
 	local hrp = C.Util.hrp(player)
 	for _, m in ipairs(markers) do
 		if m.anchor.Parent and hrp then
-			m.label.Text = m.name .. "  " .. math.floor((m.anchor.Position - hrp.Position).Magnitude) .. "m"
+			local d = math.floor((m.anchor.Position - hrp.Position).Magnitude)
+			m.label.Text = d > 40 and (m.name .. "  " .. d .. "m") or m.name
+			m.gui.Enabled = d > 9 -- right next to it, the prompt says enough
 		end
 	end
 end

@@ -303,12 +303,32 @@ function MonsterService.moveToward(m, target, speed, dt)
 	end
 	local dir = to.Unit
 	turn(m, dir, dt, 10)
-	local stepLen = math.min(dist, speed * MonsterService.speedMult(m) * dt)
-	local nextPos = m.pos + dir * stepLen
+	-- momentum: speed builds up and bleeds off instead of switching on and off, heavy bodies more
+	-- slowly, and nobody runs at full speed while still turning around
+	local now = os.clock()
+	if not m.moveT or now - m.moveT > 0.35 then
+		m.vel = 0
+	end
+	m.moveT = now
+	local want = speed * MonsterService.speedMult(m)
+	local accel = m.def.Accel or (m.def.Radius >= 5 and 12 or (m.def.Radius >= 4 and 22 or 38))
+	m.vel = m.vel or 0
+	if m.vel < want then
+		m.vel = math.min(want, m.vel + accel * dt)
+	else
+		m.vel = math.max(want, m.vel - accel * 2.5 * dt)
+	end
+	local align = math.clamp((m.yaw:Dot(dir) + 1) / 2, 0.3, 1)
+	-- travel along a blend of where it faces and where it wants to go: curves, not zig-zags
+	local moveDir = (m.yaw * 0.45 + dir * 0.55)
+	moveDir = moveDir.Magnitude > 0.05 and moveDir.Unit or dir
+	local stepLen = math.min(dist, m.vel * align * dt)
+	local nextPos = m.pos + moveDir * stepLen
 	-- the fort is solid
 	local blocker = S.BaseService and S.BaseService.blockedBy(m.pos, nextPos + dir * (m.def.Radius * 0.6), m.def.Radius)
 	if blocker then
 		m.speed = 0
+		m.vel = 0
 		return blocker, dist
 	end
 	-- burning, slowing barricades

@@ -64,7 +64,7 @@ Story.Dialogue = {
 			"Take what you can afford. Coins are earned out there, not here. Rich men do not survive the Gobi anyway.",
 		},
 		shop = {
-			"Knife is free, and it is only a knife. The bow is quiet and keeps your distance. The saber is quick. The axe breaks walls and monsters alike. The rifle is loud and slow, and nothing standing in a line survives it.",
+			"Everyone gets a knife and one of my bows; that is the least I owe the caravan. The saber is quick. The axe breaks walls and monsters alike. The rifle is loud and slow, and nothing standing in a line survives it.",
 			"Back at the waystation, a forge will let you improve them. Bring iron.",
 		},
 	},
@@ -217,7 +217,7 @@ Story.Bestiary = {
 	},
 	Brute = {
 		Name = "Brute",
-		Lines = { "A walking pile of stone, slow and heavy.", "It goes for the nearest wall and breaks it. Its slam throws people back.", "Keep it busy with turrets and hit it while it chews the wall." },
+		Lines = { "A walking pile of stone, slow and heavy.", "It goes for the nearest wall and breaks it. Its slam throws people back.", "Shoot it from the platforms while it chews the wall, then repair what it broke." },
 	},
 	Screecher = {
 		Name = "Screecher",

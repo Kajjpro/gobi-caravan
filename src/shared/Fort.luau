@@ -9,7 +9,7 @@ local Config = require(script.Parent:WaitForChild("Config"))
 
 local Fort = {}
 
-Fort.W, Fort.D, Fort.T = 36, 28, 1.6 -- inner footprint and wall thickness
+Fort.W, Fort.D, Fort.T = 52, 40, 1.6 -- inner footprint and wall thickness (the waystation is big)
 Fort.H = 11 -- ground-floor wall height
 Fort.H2 = 8 -- second-floor wall height
 Fort.FloorY = 12 -- top of the second-floor slab
@@ -35,15 +35,18 @@ local function wall(id, x, z, w, rot, out, window)
 	add({ id = id, kind = "Wall", x = x, z = z, w = w, rot = rot, out = out, window = window, anchorY = 5 })
 end
 
-wall("S1", -11, -14, 14, PI, Vector3.new(0, 0, -1), true)
-wall("S2", 11, -14, 14, PI, Vector3.new(0, 0, -1), true)
-add({ id = "D", kind = "Door", x = 0, z = -14, w = 8, rot = PI, out = Vector3.new(0, 0, -1), anchorY = 4 })
-for i, x in ipairs({ -13.5, -4.5, 4.5, 13.5 }) do
-	wall("N" .. i, x, 14, 9, 0, Vector3.new(0, 0, 1), i == 2 or i == 3)
+local HW, HD = Fort.W / 2, Fort.D / 2
+local sideW = HW - 4 -- each south wall piece runs from the gate to the corner
+wall("S1", -(4 + sideW / 2), -HD, sideW, PI, Vector3.new(0, 0, -1), true)
+wall("S2", 4 + sideW / 2, -HD, sideW, PI, Vector3.new(0, 0, -1), true)
+add({ id = "D", kind = "Door", x = 0, z = -HD, w = 8, rot = PI, out = Vector3.new(0, 0, -1), anchorY = 4 })
+for i = 1, 4 do
+	wall("N" .. i, -HW + Fort.W / 8 + (i - 1) * Fort.W / 4, HD, Fort.W / 4, 0, Vector3.new(0, 0, 1), i == 2 or i == 3)
 end
-for i, z in ipairs({ -8.8, 0, 8.8 }) do
-	wall("E" .. i, 18, z, 8.8, PI / 2, Vector3.new(1, 0, 0), i == 2)
-	wall("W" .. i, -18, z, 8.8, -PI / 2, Vector3.new(-1, 0, 0), i == 2)
+for i = 1, 3 do
+	local z = -HD + Fort.D / 6 + (i - 1) * Fort.D / 3
+	wall("E" .. i, HW, z, Fort.D / 3, PI / 2, Vector3.new(1, 0, 0), i == 2)
+	wall("W" .. i, -HW, z, Fort.D / 3, -PI / 2, Vector3.new(-1, 0, 0), i == 2)
 end
 
 add({ id = "F2", kind = "Floor2", anchorY = 12, label = "Second floor" })
@@ -51,27 +54,23 @@ add({ id = "RF", kind = "Roof", anchorY = 21, label = "Roof deck", x = 6, z = -5
 
 local corners = { { "NE", 1, 1 }, { "NW", -1, 1 }, { "SE", 1, -1 }, { "SW", -1, -1 } }
 for _, c in ipairs(corners) do
-	add({ id = "P_" .. c[1], kind = "Platform", x = c[2] * 20, z = c[3] * 16, sx = c[2], sz = c[3], anchorY = 12, label = c[1] .. " platform" })
+	add({ id = "P_" .. c[1], kind = "Platform", x = c[2] * (HW + 2), z = c[3] * (HD + 2), sx = c[2], sz = c[3], anchorY = 12, label = c[1] .. " platform" })
 end
-for _, c in ipairs(corners) do
-	add({ id = "T_" .. c[1], kind = "Turret", x = c[2] * 19.2, z = c[3] * 15.2, y = 12, sx = c[2], sz = c[3], requires = "P_" .. c[1], anchorY = 14, label = c[1] .. " turret" })
-end
-add({ id = "T_R1", kind = "Turret", x = -8, z = 0, y = 21, sx = 1, sz = 1, requires = "RF", anchorY = 23, label = "Roof turret W" })
-add({ id = "T_R2", kind = "Turret", x = 8, z = 0, y = 21, sx = 1, sz = 1, requires = "RF", anchorY = 23, label = "Roof turret E" })
+-- No automatic turrets: the platforms and the roof are where players stand to shoot.
 
 local barricades = {
-	{ -14, -21 }, { -8, -23 }, { 8, -23 }, { 14, -21 },
-	{ -9, 22 }, { 9, 22 },
-	{ 26, -6 }, { 26, 6 },
-	{ -26, -6 }, { -26, 6 },
+	{ -HW * 0.75, -HD - 7 }, { -HW * 0.42, -HD - 9 }, { HW * 0.42, -HD - 9 }, { HW * 0.75, -HD - 7 },
+	{ -HW * 0.5, HD + 8 }, { HW * 0.5, HD + 8 },
+	{ HW + 8, -HD * 0.4 }, { HW + 8, HD * 0.4 },
+	{ -HW - 8, -HD * 0.4 }, { -HW - 8, HD * 0.4 },
 }
 for i, b in ipairs(barricades) do
 	add({ id = "B" .. i, kind = "Barricade", x = b[1], z = b[2], anchorY = 1.5, label = "Barricade " .. i })
 end
 
 add({ id = "HE", kind = "Hearth", x = 0, z = 2, anchorY = 2, label = "Hearth" })
-add({ id = "ST", kind = "Storage", x = -14, z = 9.5, anchorY = 2, label = "Storage" })
-add({ id = "AR", kind = "Armory", x = 14, z = 9.5, anchorY = 3, label = "Armory" })
+add({ id = "ST", kind = "Storage", x = -HW * 0.72, z = HD * 0.62, anchorY = 2, label = "Storage" })
+add({ id = "AR", kind = "Armory", x = HW * 0.72, z = HD * 0.62, anchorY = 3, label = "Armory" })
 
 function Fort.slotCFrame(slot, origin)
 	return origin * CFrame.new(slot.x, slot.y or 0, slot.z) * CFrame.Angles(0, slot.rot or 0, 0)
@@ -358,8 +357,8 @@ local function buildFloor2(model, origin)
 	mk(model, origin * CFrame.new((x0 + x1) / 2, FY - 0.5, 0), Vector3.new(x1 - x0, 1, ID * 2), slabColor, Enum.Material.WoodPlanks)
 	mk(model, origin * CFrame.new(-IW + 1.95, FY - 0.5, (6.4 + ID) / 2), Vector3.new(3.9, 1, ID - 6.4), slabColor, Enum.Material.WoodPlanks)
 	-- joists underneath
-	for i = -2, 2 do
-		mk(model, origin * CFrame.new(i * 7, FY - 1.4, 0), Vector3.new(0.7, 0.8, ID * 2), WOOD_DARK, Enum.Material.Wood)
+	for i = -3, 3 do
+		mk(model, origin * CFrame.new(i * Fort.W / 7.5, FY - 1.4, 0), Vector3.new(0.7, 0.8, ID * 2), WOOD_DARK, Enum.Material.Wood)
 	end
 	-- stairs along the west wall: 12 solid steps of height 1
 	local run = (6.4 + ID) / 12
@@ -382,21 +381,23 @@ local function buildFloor2(model, origin)
 		end
 		return o
 	end
-	run(origin * CFrame.new(0, y0, Fort.D / 2) , 24, slits(4, 24)) -- north
-	run(origin * CFrame.new(0, y0, -Fort.D / 2) * CFrame.Angles(0, PI, 0), 24, slits(4, 24)) -- south
-	run(origin * CFrame.new(Fort.W / 2, y0, 0) * CFrame.Angles(0, PI / 2, 0), 16, slits(3, 16)) -- east
-	run(origin * CFrame.new(-Fort.W / 2, y0, 0) * CFrame.Angles(0, -PI / 2, 0), 16, slits(3, 16)) -- west
+	local LW, LD = Fort.W - 12, Fort.D - 12 -- the corners stay open for the platforms
+	run(origin * CFrame.new(0, y0, Fort.D / 2), LW, slits(math.floor(LW / 6), LW)) -- north
+	run(origin * CFrame.new(0, y0, -Fort.D / 2) * CFrame.Angles(0, PI, 0), LW, slits(math.floor(LW / 6), LW)) -- south
+	run(origin * CFrame.new(Fort.W / 2, y0, 0) * CFrame.Angles(0, PI / 2, 0), LD, slits(math.floor(LD / 5.5), LD)) -- east
+	run(origin * CFrame.new(-Fort.W / 2, y0, 0) * CFrame.Angles(0, -PI / 2, 0), LD, slits(math.floor(LD / 5.5), LD)) -- west
 	-- ceiling beams and torches
-	for _, p in ipairs({ { -12, -11 }, { 12, -11 }, { -12, 11 }, { 12, 11 }, { 0, 12.5 }, { 0, -12.5 } }) do
+	local tx, tz = Fort.W / 3, Fort.D / 2 - 3
+	for _, p in ipairs({ { -tx, -tz }, { tx, -tz }, { -tx, tz }, { tx, tz }, { 0, Fort.D / 2 - 1.5 }, { 0, -Fort.D / 2 + 1.5 } }) do
 		torch(model, origin * CFrame.new(p[1], FY + 0.7, p[2]), PREVIEW)
 	end
 	-- hanging banner
-	mk(model, origin * CFrame.new(0, FY + 5, 13.3), Vector3.new(3, 4, 0.15), FELT, Enum.Material.Fabric)
+	mk(model, origin * CFrame.new(0, FY + 5, Fort.D / 2 - 0.7), Vector3.new(3, 4, 0.15), FELT, Enum.Material.Fabric)
 	-- the ladder to the roof
 	local truss = Instance.new("TrussPart")
 	truss.Anchored = true
 	truss.Size = Vector3.new(2, 9, 2)
-	truss.CFrame = origin * CFrame.new(16.2, FY + 4.5, -4.8)
+	truss.CFrame = origin * CFrame.new(Fort.W / 2 - 1.8, FY + 4.5, -4.8)
 	truss.Color = WOOD_DARK
 	truss.Material = Enum.Material.Wood
 	truss.CanCollide = not PREVIEW
@@ -407,13 +408,14 @@ local function buildRoof(model, origin)
 	local RY = Fort.RoofY
 	local W2, D2 = Fort.W / 2 + 0.8, Fort.D / 2 + 0.8
 	local col = Color3.fromRGB(118, 88, 58)
-	-- deck with a hatch above the ladder: x 15..18.8, z -6.2..-3.4
+	-- deck with a hatch above the ladder (x from W/2-3 to the edge, z -6.2..-3.4)
 	local function deck(x0, x1, z0, z1)
 		mk(model, origin * CFrame.new((x0 + x1) / 2, RY - 0.5, (z0 + z1) / 2), Vector3.new(x1 - x0, 1, z1 - z0), col, Enum.Material.WoodPlanks)
 	end
-	deck(-W2, 15, -D2, D2)
-	deck(15, W2, -D2, -6.2)
-	deck(15, W2, -3.4, D2)
+	local hx = Fort.W / 2 - 3
+	deck(-W2, hx, -D2, D2)
+	deck(hx, W2, -D2, -6.2)
+	deck(hx, W2, -3.4, D2)
 	-- merlons all round
 	local function merlons(cf, length)
 		local n = math.floor(length / 3.2)
@@ -433,8 +435,8 @@ local function buildRoof(model, origin)
 		mk(model, origin * CFrame.new(px, RY + 4, pz), Vector3.new(0.3, 8, 0.3), WOOD_DARK, Enum.Material.Wood)
 		mk(model, origin * CFrame.new(px + c[2] * 1.2, RY + 6.8, pz), Vector3.new(2.4, 1.8, 0.1), FELT, Enum.Material.Fabric)
 	end
-	torch(model, origin * CFrame.new(-13, RY + 0.7, 0), PREVIEW)
-	torch(model, origin * CFrame.new(13, RY + 0.7, 5), PREVIEW)
+	torch(model, origin * CFrame.new(-(Fort.W / 2 - 5), RY + 0.7, 0), PREVIEW)
+	torch(model, origin * CFrame.new(Fort.W / 2 - 5, RY + 0.7, 5), PREVIEW)
 end
 
 local function buildPlatform(model, origin, slot, tier)
@@ -637,7 +639,8 @@ function Fort.buildStatic(origin, parent)
 		mk(m, origin * CFrame.new(0 + math.sin(i) * 0.5, 0.15, -Fort.D / 2 - 1 - i * 2.4) * CFrame.Angles(0, i * 0.4, 0), Vector3.new(3.4, 0.3, 2.2), STONE, Enum.Material.Slate)
 	end
 	-- braziers inside
-	for _, p in ipairs({ { -15, -9 }, { 15, -9 }, { -15, 0 }, { 15, 0 }, { -7, 11 }, { 7, 11 } }) do
+	local bxs, bzs = Fort.W / 2 - 3, Fort.D / 2
+	for _, p in ipairs({ { -bxs, -bzs * 0.64 }, { bxs, -bzs * 0.64 }, { -bxs, 0 }, { bxs, 0 }, { -Fort.W * 0.19, bzs * 0.78 }, { Fort.W * 0.19, bzs * 0.78 } }) do
 		local legCF = origin * CFrame.new(p[1], 0, p[2])
 		for i = 0, 2 do
 			local a = i / 3 * PI * 2
@@ -670,7 +673,7 @@ function Fort.buildStatic(origin, parent)
 	t.TextColor3 = Color3.fromRGB(240, 222, 180)
 	t.Parent = gui
 	-- the war bell: ring it to call the next round early
-	local bx, bz = 11, -10
+	local bx, bz = Fort.W * 0.3, -(Fort.D / 2 - 4)
 	for _, sx in ipairs({ -1, 1 }) do
 		mk(m, origin * CFrame.new(bx + sx * 1.6, 3, bz), Vector3.new(0.5, 6, 0.5), WOOD_DARK, Enum.Material.Wood)
 	end
@@ -687,6 +690,42 @@ end
 
 -- Returns a Model (anchored parts). For walls and doors a part named "Hit" is added: an invisible box
 -- the monsters collide with (turned on only while the structure stands).
+-- Real 3D meshes. The server sets Fort.meshProvider (name -> fresh MeshPart or nil). When a mesh is
+-- available it is shown and the block parts underneath turn invisible but keep their collision, so
+-- walking, shooting and monster blocking all stay exactly as before. Previews stay see-through blocks.
+Fort.meshProvider = nil
+
+local function dress(model, meshName, cf, size, tiles)
+	if PREVIEW or not Fort.meshProvider then
+		return false
+	end
+	local mesh = Fort.meshProvider(meshName)
+	if not mesh then
+		return false
+	end
+	tiles = tiles or 1
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") and d.Name ~= "Hit" then
+			d.Transparency = 1
+			d.CastShadow = false
+		end
+	end
+	-- long pieces are several tiles side by side, so the texture is not stretched
+	local tileW = size.X / tiles
+	for i = 1, tiles do
+		local m = (i == 1) and mesh or mesh:Clone()
+		m.Name = "Mesh"
+		m.Size = Vector3.new(tileW + 0.15, size.Y, size.Z)
+		m.CFrame = cf * CFrame.new(-size.X / 2 + tileW * (i - 0.5), 0, 0)
+		m.Anchored = true
+		m.CanCollide = false
+		m.CanQuery = false
+		m.CanTouch = false
+		m.Parent = model
+	end
+	return true
+end
+
 function Fort.build(slot, tier, origin, opts)
 	PREVIEW = opts and opts.preview == true
 	rngSeed = (slot.x * 131 + slot.z * 17 + 7) % 2147483648
@@ -701,6 +740,19 @@ function Fort.build(slot, tier, origin, opts)
 			wallPalisade(model, base, slot.w, slot.window)
 		else
 			wallStone(model, base, slot.w, slot.window, tier)
+		end
+		if tier >= 1 then
+			local thick = tier == 1 and 1.8 or 2.4
+			local tiles = math.max(1, math.floor(slot.w / (tier == 1 and 10 or 9) + 0.5))
+			local dressed = dress(model, tier == 1 and "PalisadeWall" or "StoneWall", base * CFrame.new(0, Fort.H / 2, 0), Vector3.new(slot.w + 0.4, Fort.H, thick), tiles)
+			if dressed and tier == 3 then
+				-- ironbound: dark iron straps across both faces of the stone
+				for _, y in ipairs({ 2.2, 7.6 }) do
+					for _, side in ipairs({ -1, 1 }) do
+						mk(model, base * CFrame.new(0, y, side * (thick / 2 + 0.05)), Vector3.new(slot.w + 0.2, 0.5, 0.12), IRON, Enum.Material.Metal, { CanCollide = false })
+					end
+				end
+			end
 		end
 		local hit = Instance.new("Part")
 		hit.Name = "Hit"
@@ -735,6 +787,10 @@ function Fort.build(slot, tier, origin, opts)
 		buildTurret(model, origin, slot, tier)
 	elseif kind == "Barricade" then
 		buildBarricade(model, origin, slot, tier)
+		if tier >= 1 then
+			local base = origin * CFrame.new(slot.x, 0, slot.z) * CFrame.Angles(0, (slot.x * 0.37) % 1, 0)
+			dress(model, "Barricade", base * CFrame.new(0, 1.6, 0), Vector3.new(5.6, 3.2, 2.4))
+		end
 	elseif kind == "Hearth" then
 		buildHearth(model, origin, slot, tier)
 	elseif kind == "Storage" then

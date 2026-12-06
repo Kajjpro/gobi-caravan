@@ -179,7 +179,7 @@ end
 function WeaponService.resetRun()
 	for _, p in ipairs(Players:GetPlayers()) do
 		for _, id in ipairs(Config.WeaponOrder) do
-			p:SetAttribute("Own_" .. id, id == "Knife" and 1 or 0)
+			p:SetAttribute("Own_" .. id, (id == "Knife" or id == "Bow") and 1 or 0)
 		end
 	end
 end
@@ -224,7 +224,8 @@ function WeaponService.damageOf(player, id)
 	local def = Config.Weapons[id]
 	local tier = math.max(1, WeaponService.tier(player, id))
 	local mult = Config.WeaponTierMult[tier] or 1
-	return def.Damage * mult * (S.State:GetAttribute("DamageMult") or 1)
+	local ranged = def.Kind == "ranged" and (S.State:GetAttribute("RangedMult") or 1) or 1
+	return def.Damage * mult * ranged * (S.State:GetAttribute("DamageMult") or 1)
 end
 
 ---------------------------------------------------------------- attacks
@@ -378,7 +379,7 @@ function WeaponService.start()
 	local function hook(player)
 		for _, id in ipairs(Config.WeaponOrder) do
 			if player:GetAttribute("Own_" .. id) == nil then
-				player:SetAttribute("Own_" .. id, id == "Knife" and 1 or 0)
+				player:SetAttribute("Own_" .. id, (id == "Knife" or id == "Bow") and 1 or 0)
 			end
 		end
 		player.CharacterAdded:Connect(function()

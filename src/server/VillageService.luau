@@ -22,6 +22,14 @@ local nextEncounter = 0
 local lastDogs = 0
 local ambushedSites = {}
 
+-- The abandoned places, well out from the village so each is a short trip of its own.
+local SITE_SPOTS = {
+	ger = Vector3.new(-92, 0, 64),
+	well = Vector3.new(98, 0, -50),
+	wreck = Vector3.new(-54, 0, -114),
+	cairn = Vector3.new(46, 0, 132),
+}
+
 local WOOD = Color3.fromRGB(122, 86, 52)
 local WOOD_DARK = Color3.fromRGB(78, 54, 34)
 local IRON = Color3.fromRGB(60, 60, 68)
@@ -49,6 +57,35 @@ end
 
 local function remote()
 	return S.Remotes.get("Village")
+end
+
+-- A generated 3D mesh standing on the ground. The first child is an invisible box that carries the
+-- collision and the prompts (meshes do not collide). Returns model, box or nil when the mesh is missing.
+local function meshProp(name, pos, yaw, scale, boxSize, boxOffset)
+	local mesh = S.Assets.mesh(name)
+	if not mesh then
+		return nil
+	end
+	local m = Instance.new("Model")
+	if scale and scale ~= 1 then
+		mesh.Size = mesh.Size * scale
+	end
+	local g = ground(pos)
+	local cf = CFrame.new(g + Vector3.new(0, mesh.Size.Y / 2 - 0.15, 0)) * CFrame.Angles(0, yaw or 0, 0)
+	local box = mk(m, {
+		Name = "Anchor",
+		Size = boxSize or mesh.Size,
+		CFrame = cf * CFrame.new(boxOffset or Vector3.new()),
+		Transparency = 1,
+		CanCollide = true,
+	})
+	mesh.CFrame = cf
+	mesh.Anchored = true
+	mesh.CanCollide = false
+	mesh.CanQuery = false
+	mesh.Parent = m
+	m.PrimaryPart = box
+	return m, box
 end
 
 local function toPlayer(player, text, ok)
@@ -98,7 +135,13 @@ end
 
 ---------------------------------------------------------------- props
 
-local function buildWagon(pos)
+local function buildWagon(pos, yaw)
+	local cart, box = meshProp("Wagon", pos, yaw, 1.25, Vector3.new(7, 3.4, 9), Vector3.new(0, -1.6, 0))
+	if cart then
+		cart.Name = "Wagon"
+		cart.Parent = folder
+		return cart, box
+	end
 	local m = Instance.new("Model")
 	m.Name = "Wagon"
 	local base = CFrame.new(pos) * CFrame.Angles(0, math.rad(25), 0)
@@ -142,6 +185,11 @@ local function buildWagon(pos)
 end
 
 local function buildWoodNode(pos)
+	local tree = meshProp("Saxaul", pos, rng:NextNumber() * 6.28, 1.5, Vector3.new(2, 5, 2), Vector3.new(0, -0.6, 0))
+	if tree then
+		tree.Name = "WoodNode"
+		return tree
+	end
 	local m = Instance.new("Model")
 	m.Name = "WoodNode"
 	for i = 0, 4 do
@@ -156,6 +204,11 @@ local function buildWoodNode(pos)
 end
 
 local function buildIronNode(pos)
+	local pile = meshProp("IronPile", pos, rng:NextNumber() * 6.28, 1.5)
+	if pile then
+		pile.Name = "IronNode"
+		return pile
+	end
 	local m = Instance.new("Model")
 	m.Name = "IronNode"
 	for i = 1, 7 do
@@ -167,6 +220,11 @@ local function buildIronNode(pos)
 end
 
 local function buildFeltNode(pos)
+	local bales = meshProp("FeltBales", pos, rng:NextNumber() * 6.28, 1.2)
+	if bales then
+		bales.Name = "FeltNode"
+		return bales
+	end
 	local m = Instance.new("Model")
 	m.Name = "FeltNode"
 	for i = 0, 2 do
@@ -198,6 +256,7 @@ local function buildNPC(id, pos, faceTo)
 	end
 	model.PrimaryPart = part
 	model:SetAttribute("Pose", part.CFrame)
+	model:SetAttribute("Idle", true)
 	CollectionService:AddTag(model, "SmoothPose")
 	-- name tag
 	local gui = Instance.new("BillboardGui")
@@ -241,7 +300,7 @@ local function buildSites()
 	local c = center
 	-- 1. the herder's ger, torn open from the inside
 	do
-		local pos = ground(c + Vector3.new(-66, 0, 46))
+		local pos = ground(c + SITE_SPOTS.ger)
 		local m = Instance.new("Model")
 		m.Name = "Site_ger"
 		local mesh = S.Assets.mesh("Ger")
@@ -265,7 +324,7 @@ local function buildSites()
 	end
 	-- 2. the well pushed open from below
 	do
-		local pos = ground(c + Vector3.new(70, 0, -36))
+		local pos = ground(c + SITE_SPOTS.well)
 		local m = Instance.new("Model")
 		m.Name = "Site_well"
 		for i = 0, 11 do
@@ -284,7 +343,7 @@ local function buildSites()
 	end
 	-- 3. the wrecked caravan
 	do
-		local pos = ground(c + Vector3.new(-38, 0, -82))
+		local pos = ground(c + SITE_SPOTS.wreck)
 		local m = Instance.new("Model")
 		m.Name = "Site_wreck"
 		mk(m, { Size = Vector3.new(9, 0.8, 4.4), CFrame = CFrame.new(pos + Vector3.new(0, 1.2, 0)) * CFrame.Angles(0.18, 0.7, 0.3), Color = WOOD_DARK, Material = Enum.Material.WoodPlanks })
@@ -304,7 +363,7 @@ local function buildSites()
 	end
 	-- 4. the ovoo on the ridge
 	do
-		local pos = ground(c + Vector3.new(32, 0, 96))
+		local pos = ground(c + SITE_SPOTS.cairn)
 		local m = Instance.new("Model")
 		m.Name = "Site_cairn"
 		local mesh = S.Assets.mesh("Ovoo")
@@ -335,14 +394,18 @@ end
 local function placeNodes()
 	local c = center
 	local layout = {
-		{ "Wood", 11, buildWoodNode, "Gather timber", "Timber pile", 8 },
-		{ "Iron", 9, buildIronNode, "Pull scrap iron", "Scrap heap", 5 },
-		{ "Felt", 7, buildFeltNode, "Take felt", "Felt bundle", 3 },
+		{ "Wood", 7, buildWoodNode, "Cut saxaul", "Saxaul tree", 10 },
+		{ "Iron", 6, buildIronNode, "Pull scrap iron", "Scrap heap", 6 },
+		{ "Felt", 5, buildFeltNode, "Take felt", "Felt bales", 4 },
 	}
 	local taken = {}
+	for _, sp in pairs(SITE_SPOTS) do
+		table.insert(taken, ground(c + sp))
+		table.insert(taken, ground(c + sp)) -- counted twice: nothing within 22 studs of a site
+	end
 	local function free(p)
 		for _, q in ipairs(taken) do
-			if (p - q).Magnitude < 12 then
+			if (p - q).Magnitude < 22 then
 				return false
 			end
 		end
@@ -355,10 +418,10 @@ local function placeNodes()
 		while placed < count and tries < 200 do
 			tries = tries + 1
 			local a = rng:NextNumber() * math.pi * 2
-			local r = 30 + rng:NextNumber() * 40
+			local r = 60 + rng:NextNumber() * 55
 			local p = ground(c + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r))
 			local flatFromCenter = Util.flatDist(p, c)
-			if free(p) and flatFromCenter > 28 then
+			if free(p) and flatFromCenter > 56 then
 				table.insert(taken, p)
 				placed = placed + 1
 				local node = { res = res, pos = p, left = yield, max = yield, builder = builder, text = text, objText = objText }
@@ -533,43 +596,69 @@ local function build()
 	folder.Parent = Workspace
 	nodes, npcs, prompts, readyVotes, ambushedSites = {}, {}, {}, {}, {}
 
-	local wagonPos = ground(center + Vector3.new(-17, 0, -13))
-	local _, bed = buildWagon(wagonPos)
+	-- the wagon waits at the north edge, on the road to Camp One
+	local wagonPos = ground(center + Vector3.new(8, 0, 40))
+	local _, bed = buildWagon(wagonPos, math.rad(8))
 	table.insert(prompts, prompt(bed, "Load supplies", "Supply wagon", Enum.KeyCode.E, 0, 14, VillageService.deposit))
 	table.insert(prompts, prompt(bed, "Ride out (ready)", "Supply wagon", Enum.KeyCode.F, 0.6, 14, toggleReady))
 	target(folder, "wagon", wagonPos, 11)
 
-	buildNPC("Dorj", center + Vector3.new(-6, 0, 8), center)
-	-- blacksmith stall
-	local sp = ground(center + Vector3.new(24, 0, -8))
-	mk(folder, { Size = Vector3.new(8, 0.5, 4), CFrame = CFrame.new(sp + Vector3.new(0, 3.2, 0)), Color = WOOD, Material = Enum.Material.WoodPlanks })
-	for _, sx in ipairs({ -3.6, 3.6 }) do
-		mk(folder, { Size = Vector3.new(0.5, 6.4, 0.5), CFrame = CFrame.new(sp + Vector3.new(sx, 3.2, -1.7)), Color = WOOD_DARK, Material = Enum.Material.Wood })
+	buildNPC("Dorj", center + Vector3.new(16, 0, -24), center)
+	-- blacksmith stall, east side of the village
+	local sp = ground(center + Vector3.new(50, 0, -6))
+	local stall = meshProp("Forge", sp, math.atan2(sp.X - center.X, sp.Z - center.Z), 1.15, Vector3.new(8, 4, 5), Vector3.new(0, -2.4, 0))
+	if stall then
+		stall.Name = "Forge"
+		stall.Parent = folder
+		local glow = mk(folder, { Name = "ForgeGlow", Size = Vector3.new(0.4, 0.4, 0.4), CFrame = CFrame.new(sp + Vector3.new(0, 3.6, 0)), Transparency = 1, CanCollide = false, CanQuery = false })
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 140, 70)
+		light.Range = 20
+		light.Brightness = 1.6
+		light.Parent = glow
+		local sparks = Instance.new("Fire")
+		sparks.Size = 2
+		sparks.Heat = 4
+		sparks.Parent = glow
+		local toC = Util.flat(center - sp).Unit
+		buildNPC("Blacksmith", sp + toC * 6, center)
 	end
-	mk(folder, { Size = Vector3.new(9, 0.3, 5), CFrame = CFrame.new(sp + Vector3.new(0, 6.5, -0.5)) * CFrame.Angles(0.15, 0, 0), Color = FELT_RED, Material = Enum.Material.Fabric })
-	mk(folder, { Size = Vector3.new(2.4, 1.6, 1.4), CFrame = CFrame.new(sp + Vector3.new(-5.5, 0.8, 1)), Color = IRON, Material = Enum.Material.Metal })
-	local forge = mk(folder, { Size = Vector3.new(3, 2.6, 2.6), CFrame = CFrame.new(sp + Vector3.new(6, 1.3, 0.5)), Color = Color3.fromRGB(96, 94, 96), Material = Enum.Material.Cobblestone })
-	local coal = mk(folder, { Size = Vector3.new(2.2, 0.3, 1.8), CFrame = CFrame.new(sp + Vector3.new(6, 2.7, 0.5)), Color = Color3.fromRGB(255, 110, 40), Material = Enum.Material.Neon })
-	local fire = Instance.new("Fire")
-	fire.Size = 4
-	fire.Parent = coal
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 140, 70)
-	light.Range = 18
-	light.Parent = coal
-	for i = 0, 4 do
-		mk(folder, { Size = Vector3.new(0.18, 2.6, 0.18), CFrame = CFrame.new(sp + Vector3.new(-3 + i * 1.5, 4.7, -1.2)) * CFrame.Angles(0, 0, 0.1 * (i - 2)), Color = (i % 2 == 0) and IRON or WOOD, Material = (i % 2 == 0) and Enum.Material.Metal or Enum.Material.Wood })
+	if not stall then
+		mk(folder, { Size = Vector3.new(8, 0.5, 4), CFrame = CFrame.new(sp + Vector3.new(0, 3.2, 0)), Color = WOOD, Material = Enum.Material.WoodPlanks })
+		for _, sx in ipairs({ -3.6, 3.6 }) do
+			mk(folder, { Size = Vector3.new(0.5, 6.4, 0.5), CFrame = CFrame.new(sp + Vector3.new(sx, 3.2, -1.7)), Color = WOOD_DARK, Material = Enum.Material.Wood })
+		end
+		mk(folder, { Size = Vector3.new(9, 0.3, 5), CFrame = CFrame.new(sp + Vector3.new(0, 6.5, -0.5)) * CFrame.Angles(0.15, 0, 0), Color = FELT_RED, Material = Enum.Material.Fabric })
+		mk(folder, { Size = Vector3.new(2.4, 1.6, 1.4), CFrame = CFrame.new(sp + Vector3.new(-5.5, 0.8, 1)), Color = IRON, Material = Enum.Material.Metal })
+		local forge = mk(folder, { Size = Vector3.new(3, 2.6, 2.6), CFrame = CFrame.new(sp + Vector3.new(6, 1.3, 0.5)), Color = Color3.fromRGB(96, 94, 96), Material = Enum.Material.Cobblestone })
+		local coal = mk(folder, { Size = Vector3.new(2.2, 0.3, 1.8), CFrame = CFrame.new(sp + Vector3.new(6, 2.7, 0.5)), Color = Color3.fromRGB(255, 110, 40), Material = Enum.Material.Neon })
+		local fire = Instance.new("Fire")
+		fire.Size = 4
+		fire.Parent = coal
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 140, 70)
+		light.Range = 18
+		light.Parent = coal
+		for i = 0, 4 do
+			mk(folder, { Size = Vector3.new(0.18, 2.6, 0.18), CFrame = CFrame.new(sp + Vector3.new(-3 + i * 1.5, 4.7, -1.2)) * CFrame.Angles(0, 0, 0.1 * (i - 2)), Color = (i % 2 == 0) and IRON or WOOD, Material = (i % 2 == 0) and Enum.Material.Metal or Enum.Material.Wood })
+		end
+		buildNPC("Blacksmith", sp + Vector3.new(0, 0, 3.4), center)
 	end
-	buildNPC("Blacksmith", sp + Vector3.new(0, 0, 3.4), center)
-	-- Lama's shrine
-	local lp = ground(center + Vector3.new(-26, 0, 24))
+	-- Lama's shrine, west side
+	local lp = ground(center + Vector3.new(-50, 0, 20))
 	for i = 1, 3 do
 		mk(folder, { Size = Vector3.new(0.12, 5, 0.9), CFrame = CFrame.new(lp + Vector3.new(math.cos(i * 2.1) * 4, 4, math.sin(i * 2.1) * 4)) * CFrame.Angles(0.1, i, 0.1), Color = Color3.fromRGB(226, 232, 244), Material = Enum.Material.Fabric, CanCollide = false })
 	end
-	for i = 1, 9 do
-		mk(folder, { Size = Vector3.new(3.4 - i * 0.28, 0.8, 3.4 - i * 0.28), CFrame = CFrame.new(lp + Vector3.new(0, i * 0.4, 0)) * CFrame.Angles(0, i, 0), Color = STONE, Material = Enum.Material.Slate })
+	local ovoo = meshProp("Ovoo", lp, 0, 1, Vector3.new(4, 5, 4))
+	if ovoo then
+		ovoo.Name = "Shrine"
+		ovoo.Parent = folder
+	else
+		for i = 1, 9 do
+			mk(folder, { Size = Vector3.new(3.4 - i * 0.28, 0.8, 3.4 - i * 0.28), CFrame = CFrame.new(lp + Vector3.new(0, i * 0.4, 0)) * CFrame.Angles(0, i, 0), Color = STONE, Material = Enum.Material.Slate })
+		end
 	end
-	buildNPC("Lama", lp + Vector3.new(4, 0, 4), lp)
+	buildNPC("Lama", lp + Util.flat(center - lp).Unit * 6, center)
 
 	placeNodes()
 	buildSites()
@@ -607,14 +696,14 @@ local function encounters(p, now)
 	local count = p > 0.5 and 2 or 1
 	local a = rng:NextNumber() * math.pi * 2
 	for i = 1, math.max(1, math.floor(count * (S.MonsterService.countScale() > 1.5 and 1.5 or 1) + 0.5)) do
-		local pos = center + Vector3.new(math.cos(a + i * 0.4) * (74 + rng:NextNumber() * 14), 0, math.sin(a + i * 0.4) * (74 + rng:NextNumber() * 14))
+		local pos = center + Vector3.new(math.cos(a + i * 0.4) * (128 + rng:NextNumber() * 14), 0, math.sin(a + i * 0.4) * (128 + rng:NextNumber() * 14))
 		S.MonsterService.spawn("Stalker", pos, { face = center, hunt = p > 0.5 })
 	end
 end
 
 local function safeZone(now)
 	for _, m in ipairs(S.MonsterService.list()) do
-		if m.alive and Util.flatDist(m.pos, center) < 22 then
+		if m.alive and Util.flatDist(m.pos, center) < 32 then
 			S.MonsterService.kill(m, nil)
 			if now - lastDogs > 25 then
 				lastDogs = now

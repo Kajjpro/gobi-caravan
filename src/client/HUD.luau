@@ -709,6 +709,7 @@ function HUD.update(dt)
 	local night = State:GetAttribute("Night") or 0
 	local inGame = phase ~= "Lobby"
 	local siege = State:GetAttribute("Siege") == true
+	local prep = phase == "Prep"
 	local inNight = (phase == "Travel" or phase == "Camp") and not siege
 	local hrp = C.Util.hrp(player)
 	local k = math.min(1, (dt or 0.016) * 8)
@@ -763,6 +764,8 @@ function HUD.update(dt)
 		end
 	end
 	refs.objective.Text = text
+	-- the village has its own task list and the siege its own panel: no duplicate line up here
+	refs.objFrame.Visible = not (prep or siege)
 	local sc = (refs.topScale and refs.topScale.Scale > 0) and refs.topScale.Scale or 1
 	refs.objDiamond.Position = UDim2.new(0.5, -refs.objective.TextBounds.X / sc / 2 - 12, 0.5, 0)
 	if refs.compass.Visible ~= showCompass then
@@ -771,7 +774,7 @@ function HUD.update(dt)
 	updateCompass(obj, hrp, showCompass)
 
 	-- top right
-	refs.right.Visible = inGame
+	refs.right.Visible = inGame and not prep and not siege
 	local windKey = State:GetAttribute("Wind") or "Calm"
 	local wind = WIND[windKey] or WIND.Calm
 	refs.windRow.Visible = windKey ~= "Calm"
@@ -792,8 +795,8 @@ function HUD.update(dt)
 	refs.blessing.Text = string.upper(blessText)
 
 	-- vitals
-	refs.vitals.Visible = inGame
-	refs.vitalsShade.Visible = inGame
+	refs.vitals.Visible = inGame and not prep
+	refs.vitalsShade.Visible = inGame and not prep
 	local warmth = player:GetAttribute("Warmth") or 100
 	local w = math.clamp(warmth / Config.Warmth.Max, 0, 1)
 	shown.warmth = shown.warmth + (w - shown.warmth) * k

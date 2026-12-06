@@ -431,7 +431,7 @@ local function buildGui()
 		Name = "SiegePanel",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 14, 0.38, 0),
-		Size = UDim2.new(0, 250, 0, 0),
+		Size = UDim2.new(0, 220, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Visible = false,
 		Parent = gui,
@@ -515,14 +515,15 @@ local function updatePanel()
 	end
 	local phase = State:GetAttribute("SiegePhase") or ""
 	local r = State:GetAttribute("SiegeRound") or 1
-	refs.sTitle.Text = "THE OLD WAYSTATION  ·  ROUND " .. r .. " OF 3"
+	refs.sTitle.Text = "ROUND " .. r .. " OF 3"
 	refs.sName.Text = State:GetAttribute("RoundName") or ""
 	local integrity = State:GetAttribute("FortIntegrity") or 0
 	refs.fortFill.Size = UDim2.new(integrity / 100, 0, 1, 0)
 	refs.fortFill.BackgroundColor3 = integrity > 60 and UI.Colors.Good or (integrity > 30 and UI.Colors.Warn or UI.Colors.Danger)
 	refs.fortText.Text = "WALLS  " .. integrity .. "%"
 	local gate = State:GetAttribute("GateOpen")
-	refs.sGate.Text = gate and "GATE OPEN" or "GATE CLOSED"
+	refs.sGate.Visible = gate == true -- only worth a line when it is a problem
+	refs.sGate.Text = "GATE OPEN (E to shut)"
 	refs.sGate.TextColor3 = gate and UI.Colors.Warn or UI.Colors.Good
 	if phase == "Build" then
 		local left = State:GetAttribute("SiegeTimer") or 0
@@ -530,19 +531,19 @@ local function updatePanel()
 		refs.sBig.TextColor3 = left < 20 and UI.Colors.Danger or UI.Colors.Text
 		refs.sSub.Text = State:GetAttribute("RoundHint") or ""
 		local ready, total = State:GetAttribute("SiegeReady") or 0, State:GetAttribute("SiegePlayers") or 1
-		refs.sHelp.Text = "BUILD TIME. Look at a wall: Q build or upgrade, R repair. Ring the war bell inside the gate when you are ready (" .. ready .. "/" .. total .. ")."
+		refs.sHelp.Text = "Q build · R repair · bell when ready (" .. ready .. "/" .. total .. ")"
 	elseif phase == "Round" then
 		local total = State:GetAttribute("SiegeTotal") or 0
 		local kills = State:GetAttribute("SiegeKills") or 0
 		refs.sBig.Text = math.max(0, total - kills) .. " left"
 		refs.sBig.TextColor3 = UI.Colors.Danger
-		refs.sSub.Text = State:GetAttribute("RoundHint") or ""
-		refs.sHelp.Text = "Hold the walls. Repair with R. Keep the gate shut (E)."
+		refs.sSub.Text = ""
+		refs.sHelp.Text = "Shoot from the platforms · R repair"
 	elseif phase == "Boss" then
 		refs.sBig.Text = "BOSS"
 		refs.sBig.TextColor3 = UI.Colors.Danger
-		refs.sSub.Text = "Watch the marks on the ground. Every attack is telegraphed."
-		refs.sHelp.Text = "Turrets and the whole caravan: focus it."
+		refs.sSub.Text = ""
+		refs.sHelp.Text = "Everyone shoot it. Get high when it slams."
 	else
 		refs.sBig.Text = ""
 		refs.sSub.Text = ""

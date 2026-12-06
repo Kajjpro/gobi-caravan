@@ -2,7 +2,7 @@
 --
 -- Three phases, driven by health:
 --   1  (100-66%)  walks to the walls; wide swing at anyone close; ground slam that breaks stone.
---   2  (66-33%)   adds boulders thrown at turrets and walls, and a roar that calls Stalkers.
+--   2  (66-33%)   adds boulders thrown at walls, and a roar that calls Stalkers.
 --   3  (33-0%)    enraged: faster, shorter cooldowns, shockwave rings, heavier summons.
 -- Every attack is telegraphed on the ground first, so the player who watches the floor can dodge.
 local TweenService = game:GetService("TweenService")
@@ -122,7 +122,7 @@ local function finishSlam(m)
 end
 
 local function boulderTarget(m)
-	-- prefer a turret or the nearest wall; otherwise a player
+	-- prefer the nearest wall; otherwise a player
 	local best
 	if math.random() < 0.55 then
 		for _, e in ipairs(S.BaseService.entries()) do

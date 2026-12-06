@@ -194,7 +194,7 @@ local function applyPerk(id)
 	elseif id == "Rite" then
 		reviveEveryone(true)
 	elseif id == "Sharpshot" then
-		setS("TurretMult", (S.State:GetAttribute("TurretMult") or 1) * 1.4)
+		setS("RangedMult", (S.State:GetAttribute("RangedMult") or 1) * 1.35)
 	elseif id == "Mender" then
 		setS("RepairMult", 0.5)
 	end
@@ -274,7 +274,7 @@ local function takeSnapshot(r)
 		eco = S.Economy.snapshot(),
 		perks = table.clone(takenPerks),
 		dmg = S.State:GetAttribute("DamageMult"),
-		turret = S.State:GetAttribute("TurretMult"),
+		ranged = S.State:GetAttribute("RangedMult"),
 		repair = S.State:GetAttribute("RepairMult"),
 	}
 end
@@ -287,7 +287,7 @@ local function restoreSnapshot()
 	S.Economy.restore(snapshotData.eco)
 	takenPerks = table.clone(snapshotData.perks)
 	setS("DamageMult", snapshotData.dmg)
-	setS("TurretMult", snapshotData.turret)
+	setS("RangedMult", snapshotData.ranged)
 	setS("RepairMult", snapshotData.repair)
 end
 
@@ -525,7 +525,7 @@ function SiegeService.run()
 	setS("FortOpen", false)
 	setS("FreezeMonsters", false)
 	setS("DamageMult", 1)
-	setS("TurretMult", 1)
+	setS("RangedMult", 1)
 	setS("RepairMult", 1)
 	setS("BreachCount", 0)
 	setS("StructuresBuilt", 0)
