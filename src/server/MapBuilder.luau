@@ -658,7 +658,7 @@ local function buildSkullTotem(pos, parent)
 	for side = -1, 1, 2 do
 		bp(parent, { Name = "SkullSocket", Shape = Enum.PartType.Ball, Size = Vector3.new(0.5, 0.6, 0.3), CFrame = top * CFrame.new(side * 0.38, 0.1, -0.72), Color = Color3.fromRGB(8, 4, 4), Material = Enum.Material.SmoothPlastic })
 		glowPart = bp(parent, { Name = "SkullEye", Shape = Enum.PartType.Ball, Size = Vector3.new(0.2, 0.2, 0.15), CFrame = top * CFrame.new(side * 0.38, 0.1, -0.84), Color = Color3.fromRGB(255, 30, 20), Material = Enum.Material.Neon })
-		bp(parent, { Name = "Horn", Size = Vector3.new(0.4, 2.6, 0.4), CFrame = top * CFrame.new(side * 1.5, 0.9, 0) * CFrame.Angles(0, 0, -side * 0.85), Color = Color3.fromRGB(150, 138, 116), Material = Enum.Material.Slate })
+		bp(parent, { Name = "Horn", Size = Vector3.new(0.4, 2.6, 0.4), CFrame = top * CFrame.new(side * 1.6, 0.3, 0) * CFrame.Angles(0, 0, -side * 1.3), Color = Color3.fromRGB(150, 138, 116), Material = Enum.Material.Slate })
 	end
 	-- long bones and rags swaying from the crossbar
 	for _, x in ipairs({ -2.0, -0.9, 0.9, 2.0 }) do
@@ -675,7 +675,7 @@ local function buildSkullTotem(pos, parent)
 		bp(parent, { Name = "SkullSocket", Shape = Enum.PartType.Ball, Size = Vector3.new(0.3, 0.3, 0.2), CFrame = c * CFrame.new(0.2, 0.1, -0.42), Color = Color3.fromRGB(8, 4, 4), Material = Enum.Material.SmoothPlastic })
 	end
 	if glowPart then
-		eerieLight(glowPart, Color3.fromRGB(255, 50, 30), 22, 1.2)
+		eerieLight(glowPart, Color3.fromRGB(255, 50, 30), 13, 0.35)
 	end
 end
 
@@ -711,7 +711,7 @@ local function buildRitualCircle(pos, parent)
 		bp(parent, { Name = "RedCandle", Size = Vector3.new(0.3, 0.9, 0.3), CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 2.6, 0.55, math.sin(a) * 2.6)), Color = Color3.fromRGB(120, 12, 12), Material = Enum.Material.SmoothPlastic })
 		last = bp(parent, { Name = "RedFlame", Size = Vector3.new(0.2, 0.34, 0.2), CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 2.6, 1.15, math.sin(a) * 2.6)), Color = Color3.fromRGB(255, 70, 40), Material = Enum.Material.Neon })
 		if i % 2 == 0 then
-			eerieLight(last, Color3.fromRGB(255, 60, 30), 14, 0.9)
+			eerieLight(last, Color3.fromRGB(255, 60, 30), 11, 0.5)
 		end
 	end
 	-- a small bundle in the middle
