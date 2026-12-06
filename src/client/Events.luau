@@ -107,6 +107,7 @@ local function clashes(x, y, w, h)
 	if C.Guide then
 		table.insert(zones, C.Guide.tracker)
 		table.insert(zones, C.Guide.waypoint)
+		table.insert(zones, C.Guide.bannerFrame)
 	end
 	for _, g in ipairs(zones) do
 		if overlaps(x, y, w, h, g) then
@@ -135,7 +136,8 @@ local function update()
 	local inNight = phase == "Travel" or phase == "Camp"
 	local hrp = C.Util.hrp(player)
 	local cam = Workspace.CurrentCamera
-	local hideAll = (not inNight) or not hrp or not cam or busy() or player:GetAttribute("Dead")
+	local cards = (not C.gui.Enabled) or (C.Panels and C.Panels.busy and C.Panels.busy())
+	local hideAll = (not inNight) or not hrp or not cam or cards or player:GetAttribute("Dead")
 
 	local seen = {}
 	for _, model in ipairs(folder:GetChildren()) do

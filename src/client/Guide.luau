@@ -638,6 +638,10 @@ local function avoidText(px, py)
 	end
 	refs.wpLabel.Visible = not clash
 	refs.wpDist.Visible = not clash
+	-- the diamond never sits on top of the big banner title
+	if refs.banner.Visible and overlaps(px - 12, py - 12, 24, 24, refs.banner) then
+		refs.wpDiamond.Visible = false
+	end
 end
 
 local function updateWaypoint()
@@ -676,8 +680,8 @@ local function updateWaypoint()
 	local top, bottom = math.min(250, vp.Y * 0.3), vp.Y - math.min(240, vp.Y * 0.28)
 	if onScreen and sp.X > left and sp.X < right and sp.Y > top and sp.Y < bottom then
 		refs.wp.Position = UDim2.new(0, sp.X, 0, sp.Y)
-		avoidText(sp.X, sp.Y)
 		refs.wpDiamond.Visible = true
+		avoidText(sp.X, sp.Y)
 		refs.wpArrow.Visible = false
 		-- far targets get quieter
 		refs.wpDiamond.BackgroundTransparency = math.clamp((dist - 40) / 300, 0, 0.5)

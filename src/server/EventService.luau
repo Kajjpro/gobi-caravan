@@ -143,8 +143,17 @@ DEFS.Wreck = {
 	offset = { 24, 38 },
 	build = function(ev, at)
 		local wood = Color3.fromRGB(96, 66, 42)
-		-- broken carts
+		-- broken carts (generated mesh, or simple parts)
+		local cart = S.Assets.mesh("Wreck")
+		if cart then
+			cart.CanCollide = true
+			cart.CFrame = CFrame.new(at + Vector3.new(3, cart.Size.Y / 2 - 0.3, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0)
+			cart.Parent = ev.model
+		end
 		for k = -1, 1, 2 do
+			if cart then
+				break
+			end
 			local c = at + Vector3.new(k * 5, 0, k * 2)
 			part(ev, { Name = "Cart", Size = Vector3.new(4.5, 0.5, 7), CFrame = CFrame.new(c + Vector3.new(0, 1.2, 0)) * CFrame.Angles(0.25 * k, rng:NextNumber(0, 6), 0.35), Color = wood, Material = Enum.Material.WoodPlanks, CanCollide = true })
 			part(ev, { Name = "Wheel", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5, 3.2, 3.2), CFrame = CFrame.new(c + Vector3.new(2.6, 1.2, 1)) * CFrame.Angles(0, 0.4, 1.1), Color = wood, Material = Enum.Material.Wood })
@@ -228,14 +237,28 @@ DEFS.Herder = {
 		-- the family: two figures in deels by the door
 		ev.figures = {}
 		local deels = { Color3.fromRGB(40, 70, 150), Color3.fromRGB(150, 40, 50) }
-		for i, col in ipairs(deels) do
+		for i = 1, 2 do
+			local mesh = S.Assets.mesh("Herder")
+			if not mesh then
+				break
+			end
+			if i == 2 then
+				mesh.Size = mesh.Size * 0.9
+			end
+			local base = face * CFrame.new(i == 1 and -2.6 or 2.6, 0, -7) * CFrame.Angles(0, i == 1 and 0.35 or -0.35, 0)
+			mesh.Name = "Herder"
+			mesh.CFrame = base * CFrame.new(0, mesh.Size.Y / 2, 0)
+			mesh.Parent = ev.model
+			table.insert(ev.figures, { parts = { mesh }, offsets = { mesh.Size.Y / 2 }, base = base, phase = i * 1.7 })
+		end
+		for i, col in ipairs(#ev.figures == 0 and deels or {}) do
 			local base = face * CFrame.new(i == 1 and -2.6 or 2.6, 0, -7)
 			local body = part(ev, { Name = "Herder", Size = Vector3.new(1.6, 2.8, 1), CFrame = base * CFrame.new(0, 2.2, 0), Color = col, Material = Enum.Material.Fabric })
 			local sash = part(ev, { Name = "Sash", Size = Vector3.new(1.65, 0.3, 1.05), CFrame = base * CFrame.new(0, 2.1, 0), Color = Color3.fromRGB(230, 180, 60), Material = Enum.Material.Fabric })
 			local head = part(ev, { Name = "Head", Shape = Enum.PartType.Ball, Size = Vector3.new(1.1, 1.1, 1.1), CFrame = base * CFrame.new(0, 4.2, 0), Color = Color3.fromRGB(196, 150, 112), Material = Enum.Material.SmoothPlastic })
 			local hat = part(ev, { Name = "Hat", Size = Vector3.new(1.3, 0.5, 1.3), CFrame = base * CFrame.new(0, 4.8, 0), Color = Color3.fromRGB(150, 40, 40), Material = Enum.Material.Fabric })
 			local legs = part(ev, { Name = "Boots", Size = Vector3.new(1.4, 0.9, 0.9), CFrame = base * CFrame.new(0, 0.45, 0), Color = Color3.fromRGB(60, 36, 24), Material = Enum.Material.Leather })
-			table.insert(ev.figures, { parts = { body, sash, head, hat, legs }, base = base, phase = i * 1.7 })
+			table.insert(ev.figures, { parts = { body, sash, head, hat, legs }, offsets = { 2.2, 2.1, 4.2, 4.8, 0.45 }, base = base, phase = i * 1.7 })
 		end
 		ev.anchor.Position = (face * CFrame.new(0, 3, -6.5)).Position
 		addPrompt(ev.anchor, "Drink milk tea", "Herder family", 2, function(player)
@@ -274,10 +297,10 @@ DEFS.Herder = {
 		-- the living family shifts and breathes; the fake one never moves
 		local t = os.clock()
 		for _, f in ipairs(ev.figures) do
-			local sway = math.sin(t * 1.3 + f.phase) * 0.06
-			local offsets = { 2.2, 2.1, 4.2, 4.8, 0.45 }
+			local sway = math.sin(t * 1.3 + f.phase) * 0.05
+			local breathe = math.sin(t * 2 + f.phase) * 0.04
 			for i, p in ipairs(f.parts) do
-				p.CFrame = f.base * CFrame.Angles(0, 0, sway) * CFrame.new(0, offsets[i], 0)
+				p.CFrame = f.base * CFrame.Angles(0, 0, sway) * CFrame.new(0, f.offsets[i] + breathe, 0)
 			end
 		end
 	end,
@@ -328,15 +351,32 @@ DEFS.Ovoo = {
 	build = function(ev, at)
 		local stone = Color3.fromRGB(120, 116, 112)
 		local y = at.Y
-		for i, s in ipairs({ 7, 5.4, 3.8, 2.4 }) do
-			part(ev, { Name = "Stones", Size = Vector3.new(s, 1.6, s), CFrame = CFrame.new(at.X, y + 0.8, at.Z) * CFrame.Angles(0, i * 0.5, 0), Color = stone, Material = Enum.Material.Slate, CanCollide = true })
-			y = y + 1.6
+		local mesh = S.Assets.mesh("Ovoo")
+		local pole
+		if mesh then
+			mesh.Size = mesh.Size * 1.9
+			mesh.CFrame = CFrame.new(at + Vector3.new(0, mesh.Size.Y / 2 - 0.4, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0)
+			mesh.Parent = ev.model
+			part(ev, { Name = "Collider", Size = Vector3.new(mesh.Size.X * 0.6, mesh.Size.Y * 0.5, mesh.Size.Z * 0.6), Position = at + Vector3.new(0, mesh.Size.Y * 0.25, 0), Transparency = 1, CanCollide = true })
+			y = at.Y + mesh.Size.Y * 0.8
+			pole = part(ev, { Name = "Pole", Size = Vector3.new(0.4, 5, 0.4), Position = Vector3.new(at.X, y + 2.5, at.Z), Color = Color3.fromRGB(96, 70, 48), Material = Enum.Material.Wood })
+		else
+			for i, sz in ipairs({ 7, 5.4, 3.8, 2.4 }) do
+				part(ev, { Name = "Stones", Size = Vector3.new(sz, 1.6, sz), CFrame = CFrame.new(at.X, y + 0.8, at.Z) * CFrame.Angles(0, i * 0.5, 0), Color = stone, Material = Enum.Material.Slate, CanCollide = true })
+				y = y + 1.6
+			end
+			pole = part(ev, { Name = "Pole", Size = Vector3.new(0.4, 6, 0.4), Position = Vector3.new(at.X, y + 3, at.Z), Color = Color3.fromRGB(96, 70, 48), Material = Enum.Material.Wood })
 		end
-		local pole = part(ev, { Name = "Pole", Size = Vector3.new(0.4, 6, 0.4), Position = Vector3.new(at.X, y + 3, at.Z), Color = Color3.fromRGB(96, 70, 48), Material = Enum.Material.Wood })
+		-- blue and white khadag silk tied from the pole down to stakes in a ring
 		local blue = Color3.fromRGB(50, 120, 220)
-		for i = 1, 6 do
-			local a = i * math.pi / 3
-			part(ev, { Name = "Khadag", Size = Vector3.new(0.1, 0.5, 3.4), CFrame = CFrame.new(at.X, y + 4.6 - i * 0.25, at.Z) * CFrame.Angles(0, a, 0.5) * CFrame.new(0, 0, 1.6), Color = i % 2 == 0 and blue or Color3.fromRGB(240, 240, 245), Material = Enum.Material.Fabric })
+		local topP = pole.Position + Vector3.new(0, 2, 0)
+		for i = 1, 8 do
+			local a = i * math.pi / 4
+			local stake = at + Vector3.new(math.cos(a) * 7.5, 0.6, math.sin(a) * 7.5)
+			part(ev, { Name = "Stake", Size = Vector3.new(0.3, 1.2, 0.3), Position = stake, Color = Color3.fromRGB(96, 70, 48), Material = Enum.Material.Wood })
+			local mid = (topP + stake) / 2
+			local len = (topP - stake).Magnitude
+			part(ev, { Name = "Khadag", Size = Vector3.new(0.35, 0.08, len), CFrame = CFrame.lookAt(mid, stake), Color = i % 2 == 0 and blue or Color3.fromRGB(240, 240, 245), Material = Enum.Material.Fabric })
 		end
 		local glow = Instance.new("PointLight")
 		glow.Color = Color3.fromRGB(140, 180, 255)
@@ -492,16 +532,24 @@ DEFS.Cliffs = {
 		-- the skeleton on top
 		local bone = Color3.fromRGB(232, 224, 204)
 		local c = Vector3.new(at.X + 2, top, at.Z - 1)
+		local fossil = S.Assets.mesh("Fossil")
+		if fossil then
+			fossil.CFrame = CFrame.new(c + Vector3.new(0, fossil.Size.Y / 2 - 0.2, 0)) * CFrame.Angles(0, math.pi / 2 + 0.2, 0)
+			fossil.Parent = ev.model
+		end
 		for i = 0, 7 do
+			if fossil then
+				break
+			end
 			part(ev, { Name = "Spine", Shape = Enum.PartType.Ball, Size = Vector3.new(0.9, 0.9, 0.9), Position = c + Vector3.new(-5 + i * 1.3, 0.5 + math.sin(i * 0.5) * 0.4, 0), Color = bone, Material = Enum.Material.SmoothPlastic })
 		end
-		for i = 1, 5 do
+		for i = 1, (fossil and 0 or 5) do
 			for side = -1, 1, 2 do
 				part(ev, { Name = "Rib", Size = Vector3.new(0.3, 2.8 - i * 0.25, 0.3), CFrame = CFrame.new(c + Vector3.new(-3 + i * 1.1, 1.3, side * 0.9)) * CFrame.Angles(side * 0.55, 0, 0), Color = bone, Material = Enum.Material.SmoothPlastic })
 			end
 		end
-		local skull = part(ev, { Name = "Skull", Size = Vector3.new(2.6, 1.6, 1.8), CFrame = CFrame.new(c + Vector3.new(6, 0.8, 0)) * CFrame.Angles(0, 0, -0.2), Color = bone, Material = Enum.Material.SmoothPlastic })
-		part(ev, { Name = "Jaw", Size = Vector3.new(2.2, 0.4, 1.4), CFrame = CFrame.new(c + Vector3.new(6.4, 0.1, 0)) * CFrame.Angles(0, 0, 0.15), Color = bone, Material = Enum.Material.SmoothPlastic })
+		local skull = part(ev, { Name = "Skull", Size = Vector3.new(2.6, 1.6, 1.8), CFrame = CFrame.new(c + Vector3.new(6, 0.8, 0)) * CFrame.Angles(0, 0, -0.2), Color = bone, Material = Enum.Material.SmoothPlastic, Transparency = fossil and 1 or 0 })
+		part(ev, { Transparency = fossil and 1 or 0, Name = "Jaw", Size = Vector3.new(2.2, 0.4, 1.4), CFrame = CFrame.new(c + Vector3.new(6.4, 0.1, 0)) * CFrame.Angles(0, 0, 0.15), Color = bone, Material = Enum.Material.SmoothPlastic })
 		ev.anchor.Position = skull.Position + Vector3.new(0, 1.5, 0)
 		-- the edge where stones fall onto the sand
 		local edge = Util.ground(at + Vector3.new(19, 0, 0), 4)
@@ -650,6 +698,17 @@ function EventService.begin(n)
 	night = n
 	for slot, id in ipairs(pickEvents(#SLOTS)) do
 		spawnEvent(id, slot)
+	end
+end
+
+-- Studio testing: spawn these events tonight instead of random ones
+function EventService.force(ids)
+	EventService.stop()
+	night = math.max(1, S.State:GetAttribute("Night") or 1)
+	for slot, id in ipairs(ids) do
+		if DEFS[id] and SLOTS[slot] then
+			spawnEvent(id, slot)
+		end
 	end
 end
 

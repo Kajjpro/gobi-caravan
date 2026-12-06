@@ -186,6 +186,9 @@ Config.Models = {
 	Ovoo = { Mesh = "rbxassetid://121571187952308", Texture = "rbxassetid://73925991460954", Height = 6.5 },
 	Ger = { Mesh = "rbxassetid://124684151929602", Texture = "rbxassetid://124091665883904", Height = 8 },
 	DrumMesh = { Mesh = "rbxassetid://103294652001159", Texture = "rbxassetid://77804427131648", Height = 2.6 },
+	Herder = { Mesh = "rbxassetid://71943648176093", Texture = "rbxassetid://91628867361676", Height = 5.4 },
+	Fossil = { Mesh = "rbxassetid://103102406966807", Texture = "rbxassetid://71036026368619", Height = 3.2 },
+	Wreck = { Mesh = "rbxassetid://103098970044879", Texture = "rbxassetid://73852702003462", Height = 4.4 },
 }
 
 -- Roles
