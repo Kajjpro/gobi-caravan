@@ -265,7 +265,7 @@ function CamelService.noiseOf(camel)
 		if Util.isSafeAt(camel.position) then
 			return 0
 		end
-		return (math.sin(os.clock() * 0.9 + camel.index) > 0.55) and 32 or 0
+		return (math.sin(os.clock() * 0.9 + camel.index) > 0.55) and 22 or 0
 	end
 	if camel.kneeling or camel.speed < 1 then
 		return 0
@@ -372,7 +372,51 @@ local function tick(dt)
 		end
 
 		camel.speed = 0
-		if not camel.kneeling and not camel.lost then
+		-- at camp the camels settle down near the fire instead of following you indoors
+		local restAt
+		if S.State:GetAttribute("Phase") == "Camp" and not camel.lost then
+			local camp = S.MapBuilder.camps[S.State:GetAttribute("Night") or 0]
+			if camp then
+				local side = (camel.index % 2 == 1) and -1 or 1
+				restAt = Util.ground(camp.center + Vector3.new(side * (8 + camel.index * 2), 0, -18))
+				-- walled ruins: walk in through the south gate, not through the walls
+				if S.RuinService.hasRuin(camp.index) then
+					local rel = camel.position - camp.center
+					local inside = math.abs(rel.X) < 28 and math.abs(rel.Z) < 28
+					if not inside then
+						if rel.Z < -27 and math.abs(rel.X) < 4 then
+							restAt = Util.ground(camp.center + Vector3.new(0, 0, -22))
+						else
+							restAt = Util.ground(camp.center + Vector3.new(0, 0, -54))
+							if Util.flatDist(restAt, camel.position) < 2 then
+								restAt = Util.ground(camp.center + Vector3.new(0, 0, -22))
+							end
+						end
+					end
+				end
+			end
+		end
+		if restAt then
+			local diff = Util.flat(restAt - camel.position)
+			if diff.Magnitude > 1 then
+				camel.kneeling = false
+				local step = math.min(Config.Camel.MaxSpeed * 0.7 * dt, diff.Magnitude)
+				local dir = diff.Unit
+				camel.position = Util.ground(camel.position + dir * step)
+				local turned = camel.facing:Lerp(dir, math.min(1, dt * 5))
+				camel.facing = turned.Magnitude > 0.01 and turned.Unit or dir
+				camel.speed = step / dt
+			else
+				camel.resting = true
+				camel.kneeling = true
+			end
+			setPose(camel, dt)
+		elseif camel.resting then
+			-- a new night: get up and follow again
+			camel.resting = false
+			camel.kneeling = false
+		end
+		if not restAt and not camel.kneeling and not camel.lost then
 			local leader = leaderFor(camel)
 			local hrp = Util.hrp(leader)
 			if hrp then

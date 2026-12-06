@@ -225,7 +225,8 @@ local function update()
 	local cam = Workspace.CurrentCamera
 	local cards = (not C.gui.Enabled) or (C.Panels and C.Panels.busy and C.Panels.busy())
 	local hideAll = (not inNight) or not hrp or not cam or cards or player:GetAttribute("Dead")
-	updateBeacon(inNight and not cards and not player:GetAttribute("Dead"), hrp, cam)
+	local indoors = C.Scares and C.Scares.indoors
+	updateBeacon(inNight and not cards and not indoors and not player:GetAttribute("Dead"), hrp, cam)
 
 	local seen = {}
 	for _, model in ipairs(folder:GetChildren()) do

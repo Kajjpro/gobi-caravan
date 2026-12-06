@@ -176,6 +176,7 @@ local function check()
 			break
 		end
 	end
+	Scares.indoors = zone ~= nil
 	if zone ~= currentZone then
 		currentZone = zone
 		if zone and not visited[zone] then
@@ -196,6 +197,7 @@ end
 function Scares.init(ctx)
 	C = ctx
 	UI = ctx.UI
+	ctx.Scares = Scares
 	task.spawn(function()
 		while true do
 			task.wait(0.25)

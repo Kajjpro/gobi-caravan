@@ -392,7 +392,7 @@ local function tick(dt)
 		if state == "Wander" and mods.WormVision then
 			S.Remotes.get("WormVision"):FireAllClients(pos)
 		end
-		if heard.kind == "camel" and (state ~= "Hunt" or target == nil or target.kind ~= "camel") and now - lastCamelWarn > 20 then
+		if heard.kind == "camel" and not heard.camel.lost and (state ~= "Hunt" or target == nil or target.kind ~= "camel") and now - lastCamelWarn > 20 then
 			lastCamelWarn = now
 			S.Remotes.get("Notify"):FireAllClients("The worm hears your camels! Lead them onto grey rock, or press K so they kneel (silent).", "warn")
 		end
