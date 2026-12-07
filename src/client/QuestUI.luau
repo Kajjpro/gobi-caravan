@@ -77,7 +77,7 @@ local function buildStrip()
 		Name = "Resources",
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -14, 1, -24),
-		Size = UDim2.new(0, 320, 0, 34),
+		Size = UDim2.new(0, 420, 0, 34),
 		Visible = false,
 		Parent = C.gui,
 	})
@@ -101,8 +101,22 @@ local function updateStrip()
 	for _, res in ipairs(cfg.Econ.Resources) do
 		total = total + (player:GetAttribute("Pack_" .. res) or 0)
 	end
-	refs.pack.Visible = total > 0
-	refs.pack.Text = "pack " .. total .. "/" .. cfg.Econ.CarryLimit
+	refs.pack.Visible = total > 0 or inVillage()
+	local full = total >= cfg.Econ.CarryLimit
+	if total == 0 then
+		refs.pack.Text = "pack empty"
+		refs.pack.TextColor3 = UI.Colors.Muted
+	else
+		local parts = {}
+		for _, res in ipairs(cfg.Econ.Resources) do
+			local n = player:GetAttribute("Pack_" .. res) or 0
+			if n > 0 then
+				table.insert(parts, n .. " " .. string.lower(cfg.Econ.Names[res]))
+			end
+		end
+		refs.pack.Text = (full and "PACK FULL: " or "carrying ") .. table.concat(parts, ", ") .. (inVillage() and "  → wagon" or "")
+		refs.pack.TextColor3 = full and UI.Colors.Warm or UI.Colors.Sand
+	end
 	-- the shared stockpile only matters at the fort, where it pays for building
 	refs.stock.Visible = inSiege()
 	local parts = {}
@@ -221,6 +235,93 @@ local function updateMarkers()
 			local d = math.floor((m.anchor.Position - hrp.Position).Magnitude)
 			m.label.Text = d > 40 and (m.name .. "  " .. d .. "m") or m.name
 			m.gui.Enabled = d > 9 -- right next to it, the prompt says enough
+		end
+	end
+end
+
+---------------------------------------------------------------- resource markers
+
+-- While the wagon still needs supplies, the nearest pile of each missing resource gets a marker,
+-- so it is always clear where to go: resource while the pack has room, wagon once it is loaded.
+local resMarkers = {} -- res -> { gui, label, anchor }
+local RES_WORD = { Wood = "wood", Iron = "iron", Felt = "felt" }
+local RES_LABEL = { Wood = "Saxaul (wood)", Iron = "Scrap iron", Felt = "Felt" }
+
+local function neededResources()
+	local need = {}
+	local raw = C.State:GetAttribute("QuestObjectives") or "[]"
+	local ok, list = pcall(HttpService.JSONDecode, HttpService, raw)
+	if not ok then
+		return need
+	end
+	for _, o in ipairs(list) do
+		if o.have < o.need then
+			local text = string.lower(o.text)
+			if string.find(text, "deliver") then
+				for res, word in pairs(RES_WORD) do
+					if string.find(text, word) then
+						need[res] = o.need - o.have - (player:GetAttribute("Pack_" .. res) or 0)
+					end
+				end
+			end
+		end
+	end
+	return need
+end
+
+local function updateResourceMarkers()
+	local folder = Workspace:FindFirstChild("Village")
+	local hrp = C.Util.hrp(player)
+	local need = (inVillage() and folder and hrp) and neededResources() or {}
+	local total = 0
+	for _, res in ipairs(C.Config.Econ.Resources) do
+		total = total + (player:GetAttribute("Pack_" .. res) or 0)
+	end
+	local full = total >= C.Config.Econ.CarryLimit
+	for _, res in ipairs(C.Config.Econ.Resources) do
+		local best, bestD
+		if (need[res] or 0) > 0 and not full then
+			for _, node in ipairs(folder:GetChildren()) do
+				local a = node:FindFirstChild("Anchor") or node:FindFirstChildWhichIsA("BasePart")
+				if a and a:GetAttribute("Resource") == res then
+					local d = (a.Position - hrp.Position).Magnitude
+					if not bestD or d < bestD then
+						best, bestD = a, d
+					end
+				end
+			end
+		end
+		local m = resMarkers[res]
+		if best then
+			if not m or m.anchor ~= best or not m.gui.Parent then
+				if m then
+					m.gui:Destroy()
+				end
+				local g = Instance.new("BillboardGui")
+				g.Size = UDim2.new(0, 140, 0, 44)
+				g.StudsOffset = Vector3.new(0, 5, 0)
+				g.AlwaysOnTop = true
+				g.MaxDistance = 500
+				g.Adornee = best
+				g.Parent = best
+				local dia = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 22), Text = "◆", Font = UI.FontHeavy, TextSize = 20, TextColor3 = UI.Colors.Sand, Parent = g })
+				UI.textShadow(dia, 0.2)
+				local t = UI.make("TextLabel", { Position = UDim2.new(0, 0, 0, 22), Size = UDim2.new(1, 0, 0, 18), Font = UI.FontBold, TextSize = 13, TextColor3 = UI.Colors.Sand, Text = "", Parent = g })
+				UI.textShadow(t, 0.3)
+				m = { gui = g, label = t, anchor = best }
+				resMarkers[res] = m
+			end
+			m.label.Text = bestD > 14 and (RES_LABEL[res] .. "  " .. math.floor(bestD) .. "m") or (RES_LABEL[res] .. "  [hold E]")
+		elseif m then
+			m.gui:Destroy()
+			resMarkers[res] = nil
+		end
+	end	-- with an empty pack and supplies still to fetch, the wagon marker would send you the wrong way
+	if total == 0 and next(resMarkers) ~= nil then
+		for _, mk in ipairs(markers) do
+			if mk.name == "Supply wagon" then
+				mk.gui.Enabled = false
+			end
 		end
 	end
 end
@@ -630,6 +731,7 @@ function QuestUI.init(ctx)
 			rebuildMarkers()
 		end
 		updateMarkers()
+		updateResourceMarkers()
 		-- walking away closes conversations and shops
 		local hrp = C.Util.hrp(player)
 		if hrp and (dialogue.open or shopOpen) then

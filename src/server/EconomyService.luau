@@ -181,6 +181,85 @@ function Economy.restore(snap)
 	end
 end
 
+---------------------------------------------------------------- the load you can see on a player's back
+
+-- A carrying frame strapped to the back: saxaul sticks, scrap plates and rolled felt appear on it
+-- as the pack fills, so everyone can see who is hauling what.
+local RES_LOOK = {
+	Wood = { color = Color3.fromRGB(122, 84, 50), material = Enum.Material.Wood },
+	Iron = { color = Color3.fromRGB(92, 88, 86), material = Enum.Material.CorrodedMetal },
+	Felt = { color = Color3.fromRGB(232, 226, 210), material = Enum.Material.Fabric },
+}
+
+local function backPart(char)
+	return char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+end
+
+local function renderLoad(player)
+	local char = player.Character
+	local torso = char and backPart(char)
+	if not torso then
+		return
+	end
+	local old = char:FindFirstChild("CarriedLoad")
+	if old then
+		old:Destroy()
+	end
+	local total = Economy.packTotal(player)
+	if total <= 0 then
+		return
+	end
+	local model = Instance.new("Model")
+	model.Name = "CarriedLoad"
+	local back = torso.CFrame * CFrame.new(0, 0.2, torso.Size.Z / 2 + 0.55)
+	local function piece(size, offset, look, shape)
+		local part = Instance.new("Part")
+		part.Size = size
+		part.Shape = shape or Enum.PartType.Block
+		part.Color = look.color
+		part.Material = look.material
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.Massless = true
+		part.CFrame = back * offset
+		part.Parent = model
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = torso
+		w.Part1 = part
+		w.Parent = part
+		return part
+	end
+	-- the wooden frame
+	local frameLook = { color = Color3.fromRGB(84, 58, 38), material = Enum.Material.Wood }
+	piece(Vector3.new(0.2, 2.4, 0.2), CFrame.new(-0.7, 0, 0), frameLook)
+	piece(Vector3.new(0.2, 2.4, 0.2), CFrame.new(0.7, 0, 0), frameLook)
+	piece(Vector3.new(1.6, 0.2, 0.5), CFrame.new(0, -1.1, 0.15), frameLook)
+	-- the load, stacked bottom to top in proportion to what is carried
+	local y = -0.9
+	local limit = Config.Econ.CarryLimit
+	for _, res in ipairs(Config.Econ.Resources) do
+		local n = player:GetAttribute("Pack_" .. res) or 0
+		if n > 0 then
+			local h = math.max(0.35, 2.6 * n / limit)
+			local look = RES_LOOK[res]
+			if res == "Wood" then
+				local sticks = math.clamp(math.ceil(n / 3), 2, 7)
+				for i = 1, sticks do
+					local x = -0.55 + (i - 1) * (1.1 / math.max(1, sticks - 1))
+					piece(Vector3.new(0.22, h + 0.6, 0.22), CFrame.new(x, y + h / 2, 0.25) * CFrame.Angles(0, 0, (i % 2 == 0) and 0.08 or -0.08), look)
+				end
+			elseif res == "Felt" then
+				piece(Vector3.new(1.5, h, h), CFrame.new(0, y + h / 2, 0.25 + h / 2) * CFrame.Angles(0, 0, math.pi / 2), look, Enum.PartType.Cylinder)
+			else
+				piece(Vector3.new(1.3, h, 0.55), CFrame.new(0, y + h / 2, 0.3) * CFrame.Angles(0.1, 0, 0), look)
+			end
+			y = y + h
+		end
+	end
+	model.Parent = char
+end
+
 function Economy.init(services)
 	S = services
 	Config = S.Config
@@ -198,9 +277,22 @@ function Economy.init(services)
 			end
 		end
 	end
-	Players.PlayerAdded:Connect(setup)
-	for _, p in ipairs(Players:GetPlayers()) do
+	local function watch(p)
 		setup(p)
+		for _, res in ipairs(Config.Econ.Resources) do
+			p:GetAttributeChangedSignal("Pack_" .. res):Connect(function()
+				renderLoad(p)
+			end)
+		end
+		p.CharacterAdded:Connect(function(char)
+			char:WaitForChild("HumanoidRootPart", 5)
+			task.wait(0.2)
+			renderLoad(p)
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, p in ipairs(Players:GetPlayers()) do
+		watch(p)
 	end
 end
 

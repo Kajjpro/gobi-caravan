@@ -418,10 +418,10 @@ local function placeNodes()
 		while placed < count and tries < 200 do
 			tries = tries + 1
 			local a = rng:NextNumber() * math.pi * 2
-			local r = 60 + rng:NextNumber() * 55
+			local r = 38 + rng:NextNumber() * 42
 			local p = ground(c + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r))
 			local flatFromCenter = Util.flatDist(p, c)
-			if free(p) and flatFromCenter > 56 then
+			if free(p) and flatFromCenter > 34 then
 				table.insert(taken, p)
 				placed = placed + 1
 				local node = { res = res, pos = p, left = yield, max = yield, builder = builder, text = text, objText = objText }
@@ -435,7 +435,8 @@ local function placeNodes()
 					if node.prompt then
 						node.prompt:Destroy()
 					end
-					node.prompt = prompt(anchor, text .. " (" .. node.left .. ")", objText, Enum.KeyCode.E, 1.1, 9, function(player)
+					anchor:SetAttribute("Resource", res)
+					node.prompt = prompt(anchor, text .. " (" .. node.left .. ")", objText, Enum.KeyCode.E, 0.7, 12, function(player)
 						VillageService.gather(player, node)
 					end)
 				end
@@ -468,7 +469,7 @@ function VillageService.gather(player, node)
 	local want = node.left
 	local took = S.Economy.addPack(player, node.res, want)
 	if took <= 0 then
-		toPlayer(player, "Your pack is full. Bring it to the wagon (E) first.", false)
+		toPlayer(player, "Your pack is full. Unload it at the supply wagon (E).", false)
 		return
 	end
 	node.left = node.left - took
@@ -499,7 +500,7 @@ function VillageService.deposit(player)
 	end
 	local stored, any = S.Economy.deposit(player)
 	if not any then
-		toPlayer(player, "You are not carrying anything.", false)
+		toPlayer(player, "Your pack is empty. Gather saxaul, scrap and felt (the gold markers) and bring them here.", false)
 		return
 	end
 	local parts = {}
