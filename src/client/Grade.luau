@@ -82,13 +82,13 @@ local KEYS = {
 		cover = 0.46, cdens = 0.55, cloud = rgb(255, 204, 156),
 	},
 	{
-		t = 18.45, -- sunset: red sun on the dunes, sky on fire
+		t = 18.45, -- sunset: the horizon burns, the sky above goes violet, the dunes go dark
 		bright = 1.6, exposure = 0.12, ambient = rgb(42, 30, 42), outdoor = rgb(98, 66, 82), top = rgb(255, 128, 86),
 		envD = 0.85, envS = 0.9, soft = 0.16,
-		density = 0.4, offset = 0.25, aColor = rgb(226, 128, 104), decay = rgb(120, 58, 80), glare = 2.6, haze = 2.4,
+		density = 0.36, offset = 0.18, aColor = rgb(236, 152, 112), decay = rgb(96, 72, 112), glare = 1.6, haze = 1.5,
 		tint = rgb(255, 228, 214), sat = 0.24, contrast = 0.21, cbright = 0,
 		bloom = 0.75, bloomSize = 28, threshold = 1.1, rays = 0.16, spread = 0.92,
-		cover = 0.5, cdens = 0.55, cloud = rgb(255, 142, 112),
+		cover = 0.5, cdens = 0.55, cloud = rgb(255, 156, 124),
 	},
 	{
 		t = 19.35, -- blue hour: the sun is gone, the sky goes violet, the first fires light up

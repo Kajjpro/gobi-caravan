@@ -604,7 +604,7 @@ function GameManager.init(services)
 	local SIDE, DOWN, UP = "rbxassetid://91458024", "rbxassetid://91457980", "rbxassetid://91458002"
 	skyBox.SkyboxBk, skyBox.SkyboxFt, skyBox.SkyboxLf, skyBox.SkyboxRt = SIDE, SIDE, SIDE, SIDE
 	skyBox.SkyboxDn, skyBox.SkyboxUp = DOWN, UP
-	skyBox.MoonAngularSize = 11
+	skyBox.MoonAngularSize = 7
 	skyBox.SunAngularSize = 14
 	skyBox.StarCount = 6000
 	skyBox.CelestialBodiesShown = true
