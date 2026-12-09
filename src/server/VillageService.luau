@@ -448,14 +448,134 @@ local function placeNodes()
 	end
 end
 
+---------------------------------------------------------------- the trail of boot prints
+
+-- Six patches of boot prints from Dorj's ger toward the cairn. Only the next one can be examined,
+-- and each appears once the one before it is read, so the trail is followed, not shortcut.
+local trail = {}
+
+local function setTrailVisible(step, on)
+	local t = trail[step]
+	if not t then
+		return
+	end
+	for _, d in ipairs(t.model:GetDescendants()) do
+		if d:IsA("BasePart") and d.Name ~= "Anchor" then
+			d.Transparency = on and (d:GetAttribute("BaseTransparency") or 0) or 1
+		end
+	end
+	t.prompt.Enabled = on and not t.done
+end
+
+local function refreshTrail()
+	local n = S.QuestService.trailCount()
+	local started = S.QuestService.hasClue("felt")
+	for i, t in ipairs(trail) do
+		t.done = i <= n
+		setTrailVisible(i, started and i <= n + 1)
+	end
+	-- the quest marker sits on the next patch to read
+	local nextT = trail[n + 1]
+	local anchor = folder and folder:FindFirstChild("T_trail")
+	if anchor then
+		anchor.Position = nextT and (nextT.pos + Vector3.new(0, 4, 0)) or Vector3.new(0, -500, 0)
+	end
+end
+VillageService.refreshTrail = refreshTrail
+
+local function buildTrail()
+	trail = {}
+	local from = ground(center + SITE_SPOTS.ger)
+	local to = ground(center + SITE_SPOTS.cairn)
+	local dir = Util.flat(to - from).Unit
+	local side = Vector3.new(-dir.Z, 0, dir.X)
+	target(folder, "trail", from, 4)
+	for i = 1, 6 do
+		local k = i / 7
+		local p = ground(from:Lerp(to, k) + side * math.sin(i * 1.3) * 6)
+		local m = Instance.new("Model")
+		m.Name = "Tracks_" .. i
+		local anchor = mk(m, { Name = "Anchor", Size = Vector3.new(3, 1, 3), CFrame = CFrame.new(p + Vector3.new(0, 0.5, 0)), Transparency = 1, CanCollide = false, CanQuery = false })
+		-- three men's boot prints walking side by side, and the furrow of a dragged pick
+		local yaw = math.atan2(-dir.X, -dir.Z)
+		for man = -1, 1 do
+			for step = 0, 2 do
+				local foot = (step % 2 == 0) and -0.35 or 0.35
+				local fp = p + side * (man * 1.6 + foot) + dir * (step * 1.7 - 1.7)
+				local print = mk(m, { Name = "Print", Size = Vector3.new(0.6, 0.06, 1.1), CFrame = CFrame.new(ground(fp) + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, yaw + rng:NextNumber(-0.15, 0.15), 0), Color = Color3.fromRGB(120, 86, 50), Material = Enum.Material.Sand, CanCollide = false, CanQuery = false })
+				print:SetAttribute("BaseTransparency", 0.15)
+			end
+		end
+		local furrow = mk(m, { Name = "Furrow", Size = Vector3.new(0.25, 0.05, 5), CFrame = CFrame.new(ground(p + side * 2.6) + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, yaw, 0), Color = Color3.fromRGB(100, 72, 44), Material = Enum.Material.Sand, CanCollide = false, CanQuery = false })
+		furrow:SetAttribute("BaseTransparency", 0.2)
+		m.Parent = folder
+		local t = { model = m, pos = p, done = false }
+		t.prompt = prompt(anchor, "Examine the tracks", "Boot prints (" .. i .. "/6)", Enum.KeyCode.E, 0.6, 11, function(player)
+			if not running or t.done or S.QuestService.trailCount() ~= i - 1 then
+				return
+			end
+			local hrp = Util.hrp(player)
+			if not hrp or (hrp.Position - p).Magnitude > 16 then
+				return
+			end
+			t.done = true
+			local lines = {
+				"Three men, side by side. Walking, not running.",
+				"The furrow again: something heavy and iron, dragged.",
+				"They stopped here. Sand scraped flat: they rested, then went on.",
+				"No claw marks anywhere near them. Nobody was chasing.",
+				"The prints get deeper. They were carrying more now.",
+				"The trail bends toward the ridge with the old cairn on it.",
+			}
+			toPlayer(player, lines[i], true)
+			S.QuestService.trailStep()
+			refreshTrail()
+		end)
+		t.prompt.Enabled = false
+		table.insert(prompts, t.prompt)
+		table.insert(trail, t)
+		setTrailVisible(i, false)
+	end
+end
+
 ---------------------------------------------------------------- interactions
+
+-- A question put to a villager about a clue (Village remote "Ask").
+function VillageService.ask(player, npcId, topicId)
+	if not running or type(npcId) ~= "string" or type(topicId) ~= "string" then
+		return
+	end
+	local npc = npcs[npcId]
+	local hrp = Util.hrp(player)
+	if not npc or not hrp or (hrp.Position - npc.part.Position).Magnitude > 18 then
+		return
+	end
+	local answer = S.QuestService.ask(npcId, topicId)
+	if answer then
+		remote():FireClient(player, "Talk", npcId, Story.NPCs[npcId].Name, answer, false, S.QuestService.topics(npcId))
+	end
+end
+
+-- An answer on the case board (Village remote "Deduce").
+function VillageService.deduce(player, qIndex, option)
+	if not running or type(qIndex) ~= "number" or type(option) ~= "number" then
+		return
+	end
+	local ok = S.QuestService.deduce(math.floor(qIndex), math.floor(option))
+	if ok == true then
+		remote():FireAllClients("Deduced", qIndex, option, player.Name)
+	elseif ok == false then
+		local c = Story.Case[qIndex]
+		remote():FireClient(player, "Wrong", qIndex, option, c and c.hint or "")
+	end
+end
 
 function VillageService.talk(player, id)
 	if not running then
 		return
 	end
 	local lines = S.QuestService.talk(id)
-	remote():FireClient(player, "Talk", id, Story.NPCs[id].Name, lines, id == "Blacksmith")
+	remote():FireClient(player, "Talk", id, Story.NPCs[id].Name, lines, id == "Blacksmith", S.QuestService.topics(id))
 end
 
 function VillageService.gather(player, node)
@@ -663,6 +783,7 @@ local function build()
 
 	placeNodes()
 	buildSites()
+	buildTrail()
 end
 
 local function cleanup()
@@ -672,6 +793,7 @@ local function cleanup()
 	folder = nil
 	nodes, npcs, prompts = {}, {}, {}
 	readyVotes = {}
+	trail = {}
 end
 
 ---------------------------------------------------------------- the phase
@@ -821,9 +943,13 @@ function VillageService.init(services)
 end
 
 function VillageService.start()
-	remote().OnServerEvent:Connect(function(player, action, a)
+	remote().OnServerEvent:Connect(function(player, action, a, b)
 		if action == "Buy" then
 			VillageService.buy(player, a)
+		elseif action == "Ask" then
+			VillageService.ask(player, a, b)
+		elseif action == "Deduce" then
+			VillageService.deduce(player, a, b)
 		elseif action == "Ready" then
 			toggleReady(player)
 		end

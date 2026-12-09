@@ -74,7 +74,7 @@ local function playCards(title, lines, kind, closing, nextTitle)
 	local my = cardToken
 	cardsActive = true
 	setBars(true, 1.2)
-	local per = kind == "victory" and 6.2 or 3.4
+	local per = (kind == "victory" or kind == "case") and 5.6 or 3.4
 	local text = refs.cardText
 	text.TextTransparency = 1
 	task.spawn(function()

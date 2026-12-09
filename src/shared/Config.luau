@@ -433,7 +433,7 @@ Config.Waves = {
 }
 
 Config.Chapter1 = {
-	PrepSeconds = 600, -- the village phase ends by itself after this long
+	PrepSeconds = 960, -- the village phase ends by itself after this long (the mystery takes a while)
 	DepartCountdown = 8,
 }
 

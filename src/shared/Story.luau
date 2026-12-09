@@ -39,16 +39,25 @@ Story.Dialogue = {
 			"Wood for walls, iron for the stone, felt for the roofs. Out there, whatever you can build is what stands between you and the dark.",
 			"Bring it to the wagon. Whoever carries it, it belongs to the caravan.",
 		},
-		clues = {
-			"Look at my old ger, west of the fires. And the well to the east. If you read them, you will see what I did not want to tell you.",
-			"I never found a body. Only the tracks.",
+		vanished = {
+			"My son Tomor. Four nights ago, he and two others were gone from my old ger, west of the fires. The well to the east collapsed the same night.",
+			"Everyone says the thin ones took them. Look for yourselves. I could not bear to.",
+		},
+		tracks = {
+			"Tracks? Follow them, then. Quickly. The wind here erases everything by evening.",
+		},
+		questions = {
+			"You look at me like you have a question. Then ask it.",
+		},
+		wreck = {
+			"The last caravan's wagon lies in the dunes. The lama will want you to read it.",
+		},
+		case = {
+			"You know more than I do now. Say it, then. What happened to my son?",
 		},
 		hunt = {
 			"They come closer every evening. Thin things, black as burnt wolf, no fur. They circle and wait. Kill four and the rest will learn to fear the fires.",
 			"Stay near the village at first. They do not like fire, and they do not like the dogs.",
-		},
-		lama = {
-			"Lama Tsend is at the shrine. She has been waiting for someone to ask her the question I could not.",
 		},
 		ready = {
 			"The wagon is loaded as well as it will be. Ride when you are ready. Do not wait for dusk.",
@@ -102,55 +111,178 @@ Story.Quests = {
 			{ type = "deposit", res = "Iron", count = 6, text = "Deliver iron scrap" },
 			{ type = "deposit", res = "Felt", count = 4, text = "Deliver felt" },
 		},
-		reward = { Coins = 40 },
-		done = "The wagon is heavier. That will help in the dark.",
+		reward = { Coins = 30 },
+		done = "The wagon is heavier. Dorj looks south for a long time, then asks you to come to his ger.",
 	},
 	{
-		id = "clues",
-		title = "Where the dogs went quiet",
+		id = "vanished",
+		title = "The vanished herders",
 		giver = "Dorj",
-		intro = "Search the abandoned ger and the collapsed well for what happened.",
+		intro = "Four nights ago Dorj's son Tomor and two herders disappeared. Search his old ger and the collapsed well.",
 		objectives = {
-			{ type = "discover", site = "ger", text = "Search the abandoned ger" },
+			{ type = "discover", site = "ger", text = "Search Dorj's old ger" },
 			{ type = "discover", site = "well", text = "Search the collapsed well" },
 		},
-		reward = { Coins = 45, Iron = 4 },
-		done = "Claw marks, shed hair, no bodies. Something takes people whole.",
+		reward = { Coins = 35, Iron = 4 },
+		done = "Felt torn from the inside. A knot that is a signal. And outside the ger, boot prints in the sand.",
+	},
+	{
+		id = "tracks",
+		title = "Footprints in the sand",
+		giver = "Dorj",
+		intro = "Three men's boot prints lead away from the ger. Follow them before the wind takes them.",
+		objectives = {
+			{ type = "trail", count = 6, text = "Follow the tracks" },
+			{ type = "discover", site = "cairn", text = "See where they lead" },
+		},
+		reward = { Coins = 40 },
+		done = "The tracks end at the old cairn, where one stone has split clean through the spiral.",
+	},
+	{
+		id = "questions",
+		title = "Someone knows more",
+		giver = "Dorj",
+		intro = "Ask the villagers about what you found. Talk to them and pick a question.",
+		objectives = {
+			{ type = "clue", clue = "picks", text = "Ask the blacksmith about the tracks" },
+			{ type = "clue", clue = "coin", text = "Ask Dorj about what Tomor bought" },
+			{ type = "clue", clue = "lid", text = "Ask the lama about the spiral" },
+		},
+		reward = { Coins = 45 },
+		done = "Picks, an old coin, and a seal with a crack in it. It is starting to fit together.",
 	},
 	{
 		id = "hunt",
 		title = "Thin things in the dusk",
 		giver = "Dorj",
-		intro = "Stalkers circle the village at dusk. Kill four of them.",
+		intro = "Stalkers circle the village at dusk. Kill four. They came from somewhere.",
 		objectives = {
 			{ type = "kill", kind = "Stalker", count = 4, text = "Kill Stalkers" },
+			{ type = "clue", clue = "amulet", text = "Find out where they came from" },
 		},
-		reward = { Coins = 60, Felt = 3 },
-		done = "They fear the fires and the blades now. Not for long.",
+		reward = { Coins = 55, Felt = 3 },
+		done = "Tomor's amulet, in the jaws of a thing that came from the south.",
 	},
 	{
-		id = "lama",
-		title = "The Lama's question",
+		id = "wreck",
+		title = "The caravan before you",
 		giver = "Lama",
-		intro = "Read the wreck of the last caravan, then speak with Lama Tsend at the shrine.",
+		intro = "The last caravan to pass left its wagon in the dunes. Read what they wrote.",
 		objectives = {
 			{ type = "discover", site = "wreck", text = "Search the wrecked caravan" },
-			{ type = "talk", npc = "Lama", text = "Speak with Lama Tsend" },
 		},
-		reward = { Coins = 70 },
-		done = "The caravan before you was told the same thing. They did not listen.",
+		reward = { Coins = 40, Iron = 4 },
+		done = "They stayed at the waystation. They should not have.",
+	},
+	{
+		id = "case",
+		title = "Answer the question",
+		giver = "Dorj",
+		intro = "You have the clues. Open the journal (J) and answer what happened to Tomor.",
+		objectives = {
+			{ type = "case", count = 4, text = "Solve the case in the journal (J)" },
+		},
+		reward = { Coins = 100 },
+		done = "",
 	},
 	{
 		id = "ready",
 		title = "Ride out",
 		giver = "Dorj",
-		intro = "Buy a weapon from the blacksmith, then take the wagon road south together.",
+		intro = "Buy a better weapon from the blacksmith, then take the wagon road south together.",
 		objectives = {
 			{ type = "buy", text = "Buy a weapon from Smith Batbayar" },
 			{ type = "depart", text = "Everyone ready at the wagon" },
 		},
 		reward = { Coins = 50 },
 		done = "",
+	},
+}
+
+---------------------------------------------------------------- the mystery: clues, questions, the case
+
+-- Every clue the caravan can find. "source" says where it comes from (for the journal).
+Story.Clues = {
+	felt = { Title = "Felt torn outward", Text = "Dorj's ger was opened from the inside. Whoever left, left on their own, in a hurry." },
+	knot = { Title = "A signal knot", Text = "The well rope is tied in a herders' signal: 'gone ahead, follow'. Not a cry for help. A message." },
+	spiral = { Title = "The spiral mark", Text = "Scratched deep inside the well: a spiral inside a circle. The same mark is on the drum." },
+	tracks = { Title = "Three sets of boots", Text = "Three men walked south from the ger at a steady pace, dragging something heavy. No claw marks with them. Nobody was chasing them." },
+	cracked = { Title = "The cracked stone", Text = "At the cairn, the newest stone has split straight through the spiral. The crack is fresh: four nights, no more." },
+	picks = { Title = "Three picks and a shovel", Text = "Batbayar sold Tomor three picks and a shovel four nights ago. Tomor paid with a coin from the time of the khans." },
+	coin = { Title = "The khan's coin", Text = "Tomor found an old coin by the waystation's flagstones and talked of nothing but buried gold. Dorj forbade him to go." },
+	lid = { Title = "A lid, not a ruin", Text = "Lama Tsend: the spiral is a seal. The waystation was built over the First Seal to keep it shut. 'Nobody digs there. Nobody.'" },
+	amulet = { Title = "Tomor's amulet", Text = "A Stalker carried Tomor's silver amulet in its jaws. The pack came up from the south, from the waystation road." },
+	journal = { Title = "The last caravan", Text = "The caravan before you stayed a night at the waystation. Their journal ends there." },
+}
+
+-- Which clues each discovery gives.
+Story.SiteClues = {
+	ger = { "felt" },
+	well = { "knot", "spiral" },
+	cairn = { "cracked" },
+	wreck = { "journal" },
+}
+
+-- Questions you can put to each villager once you hold the clue they react to.
+Story.Topics = {
+	Blacksmith = {
+		{ id = "picks", needs = "tracks", text = "Someone dragged tools south. Did you sell any?", answer = {
+			"Hm. Tomor came to me four nights ago. Three picks and a shovel, the good ones.",
+			"He paid with this. Look at it: a khan's coin. Three hundred years old. I should have asked where a herder's son found it.",
+		} },
+	},
+	Dorj = {
+		{ id = "coin", needs = "picks", text = "Tomor paid the smith with a khan's coin. Where did he get it?", answer = {
+			"... He found it at the waystation, between the flagstones, when we drove the herd past in spring.",
+			"After that he talked of nothing else. Gold under the old gate, he said. I told him nobody digs there. I told him.",
+			"I did not want you to know my son was a fool. Forgive an old man.",
+		} },
+	},
+	Lama = {
+		{ id = "lid", needs = "spiral", text = "What does the spiral in the well mean?", answer = {
+			"It is a seal. The first caravan drew it with the drum's own rhythm.",
+			"The waystation was built on top of the first one, to keep it shut. That is why your elders never slept there.",
+			"If anyone has put iron into those flagstones, then the thin ones are not hunting you. They are escaping.",
+		} },
+	},
+}
+
+-- The case board (journal, J). Each question has one answer the clues support.
+Story.Case = {
+	{
+		q = "What happened to Tomor and the two herders?",
+		options = { "Stalkers dragged them away", "They left on their own, at night", "Bandits took them", "The worm swallowed them" },
+		answer = 2,
+		hint = "Look at how the felt was torn, and at the boot prints.",
+	},
+	{
+		q = "Where did they go?",
+		options = { "To the White Monastery", "Back to the city", "To the old waystation", "Down the collapsed well" },
+		answer = 3,
+		hint = "Where was the coin found? Where did the pack come from?",
+	},
+	{
+		q = "Why did they go there?",
+		options = { "To pray at the cairn", "To dig for the khans' gold", "To hunt the Stalkers", "To warn the next caravan" },
+		answer = 2,
+		hint = "What did Tomor buy, and how did he pay?",
+	},
+	{
+		q = "What did their digging do?",
+		options = { "Nothing: they found gold and ran", "Flooded the well", "Cracked the First Seal and let things out", "Angered the bandits" },
+		answer = 3,
+		hint = "What did the lama say the spiral is? What happened to the stone at the cairn?",
+	},
+}
+
+Story.CaseSolved = {
+	title = "WHAT HAPPENED TO TOMOR",
+	cards = {
+		"In spring, Tomor found a khan's coin between the flagstones of the old waystation.",
+		"Four nights ago he took two friends, three picks and a shovel, and went to dig for the gold beneath it.",
+		"There was no gold. There was a seal. Their picks cracked it, and that night the dogs went quiet.",
+		"What came up through the crack has been circling the village ever since.",
+		"The waystation is Camp One. Whatever guards the First Seal is awake, and it is waiting for the drum.",
 	},
 }
 
@@ -164,8 +296,8 @@ Story.Sites = {
 		Title = "The herder's ger",
 		Lines = {
 			"Felt torn outward, not inward. Whatever came out of this ger came out in a hurry.",
-			"A child's boot, dry. Claw marks along the door frame: three long, one short, higher than a man's head.",
-			"A scrap of paper under the stove: 'They do not use the door. They go for the one who is alone.'",
+			"Three bedrolls, rolled up neatly and left behind. Nobody packs their bed before being dragged off.",
+			"Claw marks along the door frame, but old ones, weathered grey. Outside, in the fresh sand: boot prints, heading away.",
 		},
 		Bestiary = "Stalker",
 		Loot = { Coins = 12, Felt = 3, Wood = 4 },
@@ -176,7 +308,7 @@ Story.Sites = {
 		Title = "The well that is not dry",
 		Lines = {
 			"The stones were pushed up from below. Something under this well knocked, patiently, until the ring gave way.",
-			"The rope is wound on the bucket in a knot no herder would tie. A signal. Someone was begging for help here.",
+			"The rope is wound on the bucket in a herders' signal knot: 'gone ahead, follow'.",
 			"Scratches inside the stone, deep: a spiral inside a circle. The same mark is on the drum.",
 		},
 		Bestiary = "Brute",

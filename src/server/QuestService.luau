@@ -11,6 +11,7 @@ local S, Config, Story
 local index = 0 -- 0 = not started, #quests + 1 = all done
 local totals -- run-wide counters
 local discovered, bestiary, talked, targets
+local clues, solved, wrongAnswers
 
 local function setS(k, v)
 	S.State:SetAttribute(k, v)
@@ -21,8 +22,9 @@ local function notifyAll(text, kind)
 end
 
 local function fresh()
-	totals = { deposit = { Wood = 0, Iron = 0, Felt = 0 }, kill = {}, bought = false, departed = false }
+	totals = { deposit = { Wood = 0, Iron = 0, Felt = 0 }, kill = {}, bought = false, departed = false, trail = 0 }
 	discovered, bestiary, talked = {}, {}, {}
+	clues, solved, wrongAnswers = {}, {}, 0
 end
 
 local function have(obj)
@@ -39,6 +41,16 @@ local function have(obj)
 		return totals.bought and 1 or 0
 	elseif t == "depart" then
 		return totals.departed and 1 or 0
+	elseif t == "trail" then
+		return totals.trail
+	elseif t == "clue" then
+		return clues[obj.clue] and 1 or 0
+	elseif t == "case" then
+		local n = 0
+		for _ in pairs(solved) do
+			n = n + 1
+		end
+		return n
 	end
 	return 0
 end
@@ -81,18 +93,36 @@ local function publish()
 					table.insert(tg, "Blacksmith")
 				elseif o.type == "deposit" or o.type == "depart" then
 					table.insert(tg, "wagon")
+				elseif o.type == "trail" then
+					table.insert(tg, "trail")
+				elseif o.type == "clue" then
+					-- point at whoever can give this clue
+					for npc, topics in pairs(Story.Topics) do
+						for _, tp in ipairs(topics) do
+							if tp.id == o.clue then
+								table.insert(tg, npc)
+							end
+						end
+					end
 				end
 			end
 		end
 		setS("QuestObjectives", HttpService:JSONEncode(list))
 		setS("QuestTargets", table.concat(tg, ","))
 	end
+	setS("Clues", csv(clues))
+	setS("CaseSolved", csv(solved))
 	setS("Discovered", csv(discovered))
 	setS("Bestiary", csv(bestiary))
 end
 
 local function complete(q)
 	local rw = q.reward or {}
+	if q.id == "case" then
+		-- every wrong answer costs a little of the reward
+		rw = { Coins = math.max(40, (rw.Coins or 0) - wrongAnswers * 15) }
+		S.Remotes.get("Story"):FireAllClients("Cards", Story.CaseSolved.title, Story.CaseSolved.cards, "case")
+	end
 	for _, p in ipairs(Players:GetPlayers()) do
 		S.Economy.addCoins(p, rw.Coins or 0)
 	end
@@ -139,8 +169,83 @@ function QuestService.deposit(stored)
 	check()
 end
 
+-- A clue is found by the whole caravan. Everyone sees a "NEW CLUE" card.
+function QuestService.addClue(id)
+	if clues[id] or not Story.Clues[id] then
+		return
+	end
+	clues[id] = true
+	local c = Story.Clues[id]
+	S.Remotes.get("Story"):FireAllClients("Clue", id, c.Title, c.Text)
+	check()
+	if S.VillageService and S.VillageService.refreshTrail then
+		S.VillageService.refreshTrail() -- the felt clue is what sends you looking for tracks
+	end
+end
+
+function QuestService.hasClue(id)
+	return clues[id] == true
+end
+
+function QuestService.trailStep()
+	totals.trail = totals.trail + 1
+	if totals.trail >= 6 then
+		QuestService.addClue("tracks")
+	end
+	check()
+	return totals.trail
+end
+
+function QuestService.trailCount()
+	return totals.trail
+end
+
+-- The questions a villager can be asked right now: topics whose clue you hold and that are not answered yet.
+function QuestService.topics(npc)
+	local out = {}
+	for _, tp in ipairs(Story.Topics[npc] or {}) do
+		if clues[tp.needs] and not clues[tp.id] then
+			table.insert(out, { id = tp.id, text = tp.text })
+		end
+	end
+	return out
+end
+
+-- Asking a villager about a clue. Returns their answer lines, or nil if that question is not open.
+function QuestService.ask(npc, topicId)
+	for _, tp in ipairs(Story.Topics[npc] or {}) do
+		if tp.id == topicId and clues[tp.needs] and not clues[tp.id] then
+			task.delay(0.5, QuestService.addClue, tp.id)
+			return tp.answer
+		end
+	end
+	return nil
+end
+
+-- The case board. Returns true (right), false (wrong) or nil (not allowed yet).
+function QuestService.deduce(qIndex, option)
+	local q = Story.Quests[index]
+	if not q or q.id ~= "case" then
+		return nil
+	end
+	local c = Story.Case[qIndex]
+	if not c or solved[qIndex] then
+		return nil
+	end
+	if option == c.answer then
+		solved[qIndex] = true
+		check()
+		return true
+	end
+	wrongAnswers = wrongAnswers + 1
+	return false
+end
+
 function QuestService.discover(site)
 	discovered[site] = true
+	for _, id in ipairs(Story.SiteClues[site] or {}) do
+		task.delay(1.5, QuestService.addClue, id)
+	end
 	local s = Story.Sites[site]
 	if s and s.Bestiary then
 		bestiary[s.Bestiary] = true
@@ -157,6 +262,11 @@ function QuestService.killed(kind)
 		return
 	end
 	totals.kill[kind] = (totals.kill[kind] or 0) + 1
+	-- the fourth Stalker killed during the hunt has Tomor's amulet in its jaws
+	local q = Story.Quests[index]
+	if q and q.id == "hunt" and kind == "Stalker" and (totals.kill.Stalker or 0) >= 4 then
+		QuestService.addClue("amulet")
+	end
 	check()
 end
 
@@ -183,18 +293,18 @@ function QuestService.talk(npc)
 	end
 	local lines
 	if npc == "Dorj" then
-		local order = { "supplies", "clues", "hunt", "lama", "ready", "done" }
 		if not talked.Dorj then
 			lines = D.start
 		else
-			lines = D[order[math.clamp(index, 1, 6)]] or D.supplies
+			local q = Story.Quests[index]
+			lines = (q and D[q.id]) or D.done or D.supplies
 		end
 		talked.Dorj = true
 	elseif npc == "Blacksmith" then
 		lines = talked.Blacksmith and D.shop or D.start
 		talked.Blacksmith = true
 	elseif npc == "Lama" then
-		if index >= 4 then
+		if clues.spiral or index >= 4 then
 			lines = talked.Lama and D.warn or D.mid
 			talked.Lama = true
 			bestiary.Ravager = true
@@ -231,6 +341,8 @@ function QuestService.reset()
 	setS("QuestTargets", "")
 	setS("Discovered", "")
 	setS("Bestiary", "")
+	setS("Clues", "")
+	setS("CaseSolved", "")
 end
 
 function QuestService.init(services)

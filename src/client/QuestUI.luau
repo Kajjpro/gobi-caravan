@@ -222,7 +222,7 @@ local function rebuildMarkers()
 			UI.textShadow(d, 0.2)
 			local t = UI.make("TextLabel", { Position = UDim2.new(0, 0, 0, 24), Size = UDim2.new(1, 0, 0, 18), Font = UI.FontBold, TextSize = 13, TextColor3 = UI.Colors.Gold, Text = "", Parent = g })
 			UI.textShadow(t, 0.3)
-			local names = { ger = "Abandoned ger", well = "Collapsed well", wreck = "Wrecked caravan", cairn = "Old cairn", wagon = "Supply wagon", Dorj = "Herder Dorj", Lama = "Lama Tsend", Blacksmith = "Blacksmith" }
+			local names = { ger = "Abandoned ger", well = "Collapsed well", wreck = "Wrecked caravan", cairn = "Old cairn", wagon = "Supply wagon", trail = "Boot prints", Dorj = "Herder Dorj", Lama = "Lama Tsend", Blacksmith = "Blacksmith" }
 			table.insert(markers, { gui = g, anchor = anchor, label = t, name = names[id] or id })
 		end
 	end
@@ -344,6 +344,9 @@ local function nextLine()
 		return
 	end
 	dialogue.index = dialogue.index + 1
+	if dialogue.index > #dialogue.lines and dialogue.topics and #dialogue.topics > 0 then
+		return -- the question buttons are showing; pick one or walk away
+	end
 	if dialogue.index > #dialogue.lines then
 		closeDialogue()
 		if dialogue.shop then
@@ -357,7 +360,9 @@ local function nextLine()
 	refs.dText.MaxVisibleGraphemes = 0
 	dialogue.typing = true
 	dialogue.skip = false
-	refs.dNext.Text = dialogue.index == #dialogue.lines and (dialogue.shop and "SEE WARES" or "FAREWELL") or "CONTINUE"
+	local last = dialogue.index == #dialogue.lines
+	refs.dNext.Text = last and (dialogue.shop and "SEE WARES" or "FAREWELL") or "CONTINUE"
+	QuestUI.showTopics(last and dialogue.topics or nil)
 	task.spawn(function()
 		local n = utf8.len(text) or #text
 		local i = 0
@@ -371,11 +376,35 @@ local function nextLine()
 	end)
 end
 
-local function startDialogue(id, name, lines, shop)
-	if dialogue.open or #lines == 0 then
+-- Questions you can ask (clues you hold that this villager reacts to), shown under the last line.
+function QuestUI.showTopics(topics)
+	for _, c in ipairs(refs.dTopics:GetChildren()) do
+		if c:IsA("GuiButton") then
+			c:Destroy()
+		end
+	end
+	refs.dTopics.Visible = topics ~= nil and #topics > 0
+	if not refs.dTopics.Visible then
 		return
 	end
-	dialogue = { open = true, lines = lines, index = 0, shop = shop }
+	for i, tp in ipairs(topics) do
+		local b = UI.button({ Size = UDim2.new(1, 0, 0, 34), Text = "?  " .. tp.text, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = i, BackgroundColor3 = Color3.fromRGB(70, 56, 40), Parent = refs.dTopics }, function()
+			local npc = dialogue.npc
+			closeDialogue()
+			C.Remotes.get("Village"):FireServer("Ask", npc, tp.id)
+		end)
+		UI.padding(0, 12).Parent = b
+	end
+end
+
+local function startDialogue(id, name, lines, shop, topics)
+	if #lines == 0 then
+		return
+	end
+	if dialogue.open then
+		closeDialogue() -- an answer to a question replaces what was showing
+	end
+	dialogue = { open = true, lines = lines, index = 0, shop = shop, topics = topics, npc = id }
 	refs.dName.Text = name
 	local def = Story.NPCs[id]
 	refs.dTitle.Text = def and string.upper(def.Title) or ""
@@ -400,7 +429,9 @@ local function buildDialogue()
 	refs.dTitle = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 14), Font = UI.FontBold, TextSize = 12, TextColor3 = UI.Colors.Muted, TextXAlignment = Enum.TextXAlignment.Left, Text = "", LayoutOrder = 1, Parent = f })
 	refs.dName = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 26), Font = UI.FontDisplay, TextSize = 22, TextColor3 = UI.Colors.Gold, TextXAlignment = Enum.TextXAlignment.Left, Text = "", LayoutOrder = 2, Parent = f })
 	refs.dText = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = UI.FontJournal, TextSize = 18, TextColor3 = UI.Colors.Paper, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 3, Text = "", Parent = f })
-	refs.dNext = UI.button({ Size = UDim2.new(0, 160, 0, 32), Text = "CONTINUE", TextSize = 14, LayoutOrder = 4, Parent = f }, nextLine)
+	refs.dTopics = UI.make("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Visible = false, LayoutOrder = 4, Parent = f })
+	UI.make("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = refs.dTopics })
+	refs.dNext = UI.button({ Size = UDim2.new(0, 160, 0, 32), Text = "CONTINUE", TextSize = 14, LayoutOrder = 5, Parent = f }, nextLine)
 	refs.dialogue = f
 end
 
@@ -534,6 +565,48 @@ local function refreshJournal()
 			UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = UI.Font, TextSize = 13, TextWrapped = true, TextColor3 = UI.Colors.Info, TextXAlignment = Enum.TextXAlignment.Left, Text = l, Parent = f })
 		end
 	end
+	-- the mystery: the question, the clues so far, and the case board once it is time to answer
+	local clues = split(C.State:GetAttribute("Clues"))
+	local solved = split(C.State:GetAttribute("CaseSolved"))
+	local qi = C.State:GetAttribute("QuestIndex") or 0
+	local caseQuest = Story.Quests[qi] and Story.Quests[qi].id == "case"
+	local caseOver = false
+	for i, q in ipairs(Story.Quests) do
+		if q.id == "case" and qi > i then
+			caseOver = true
+		end
+	end
+	head("THE CASE: WHAT HAPPENED TO TOMOR?")
+	local clueLines = {}
+	for _, id in ipairs({ "felt", "knot", "spiral", "tracks", "cracked", "picks", "coin", "lid", "amulet", "journal" }) do
+		if clues[id] then
+			local c = Story.Clues[id]
+			table.insert(clueLines, "•  " .. c.Title .. ": " .. c.Text)
+		end
+	end
+	local total = 0
+	for _ in pairs(Story.Clues) do
+		total = total + 1
+	end
+	entry("Clues found  " .. #clueLines .. "/" .. total, #clueLines > 0 and clueLines or { "None yet. Talk to Dorj and search the abandoned places." })
+	if caseQuest or caseOver then
+		for i, c in ipairs(Story.Case) do
+			order = order + 1
+			local f = UI.make("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromRGB(40, 32, 24), BackgroundTransparency = 0.1, LayoutOrder = order, Parent = list }, { UI.corner(8) })
+			UI.padding(8, 12).Parent = f
+			UI.make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = f })
+			UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = UI.FontBold, TextSize = 15, TextWrapped = true, TextColor3 = UI.Colors.Gold, TextXAlignment = Enum.TextXAlignment.Left, Text = i .. ".  " .. c.q, LayoutOrder = 0, Parent = f })
+			if solved[tostring(i)] or caseOver then
+				UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 20), Font = UI.FontBold, TextSize = 14, TextColor3 = UI.Colors.Good, TextXAlignment = Enum.TextXAlignment.Left, Text = "✓  " .. c.options[c.answer], LayoutOrder = 1, Parent = f })
+			else
+				for k, opt in ipairs(c.options) do
+					UI.button({ Size = UDim2.new(1, 0, 0, 30), Text = opt, TextSize = 13, LayoutOrder = k, BackgroundColor3 = Color3.fromRGB(64, 54, 70), Parent = f }, function()
+						C.Remotes.get("Village"):FireServer("Deduce", i, k)
+					end)
+				end
+			end
+		end
+	end
 	head("WHAT THE CARAVAN HAS LEARNED")
 	local any = false
 	for _, kind in ipairs({ "Stalker", "Brute", "Screecher", "Ravager", "Mangas" }) do
@@ -604,7 +677,7 @@ local function buildBanner()
 	UI.padding(12, 24).Parent = f
 	UI.make("UIListLayout", { Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = f })
 	refs.bTop = UI.make("TextLabel", { Size = UDim2.new(0, 0, 0, 26), AutomaticSize = Enum.AutomaticSize.X, Font = UI.FontDisplay, TextSize = 22, TextColor3 = UI.Colors.Gold, Text = "", Parent = f })
-	refs.bBottom = UI.make("TextLabel", { Size = UDim2.new(0, 0, 0, 18), AutomaticSize = Enum.AutomaticSize.X, Font = UI.FontSemi, TextSize = 14, TextColor3 = UI.Colors.Text, Text = "", Parent = f })
+	refs.bBottom = UI.make("TextLabel", { Size = UDim2.new(0, 520, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = UI.FontSemi, TextSize = 14, TextWrapped = true, TextColor3 = UI.Colors.Text, Text = "", Parent = f })
 	refs.banner = f
 end
 
@@ -627,13 +700,26 @@ function QuestUI.init(ctx)
 		return dialogue.open or shopOpen or noteOpen or journalOpen
 	end
 
-	C.Remotes.get("Village").OnClientEvent:Connect(function(kind, a, b, c, d)
+	C.Remotes.get("Village").OnClientEvent:Connect(function(kind, a, b, c, d, e)
 		if kind == "Msg" then
 			if C.Panels then
 				C.Panels.notify(a, b and nil or "warn")
 			end
 		elseif kind == "Talk" then
-			startDialogue(a, b, c, d)
+			startDialogue(a, b, c, d, e)
+		elseif kind == "Deduced" then
+			sfx("ClockChime", 0.45, 1.4)
+			if journalOpen then
+				refreshJournal()
+			end
+		elseif kind == "Wrong" then
+			-- b = the option, c = a hint toward the clues that answer it
+			if C.Panels then
+				C.Panels.notify("That doesn't fit what you found. " .. tostring(c), "warn")
+			end
+			if C.shakeCamera then
+				C.shakeCamera(0.25, 0.25)
+			end
 		elseif kind == "Discovery" then
 			showNote(a, b, c, d)
 		elseif kind == "Bought" then
@@ -665,6 +751,13 @@ function QuestUI.init(ctx)
 			if C.Panels then
 				C.Panels.notify("+" .. a .. " coins  (" .. (b or "") .. ")", "good")
 			end
+		elseif kind == "Clue" then
+			-- a = id, b = title, c = text
+			banner("NEW CLUE: " .. string.upper(b), c .. "   (J to review)", Color3.fromRGB(255, 214, 150))
+			sfx("ShelfSlide", 0.45, 1.5)
+			if journalOpen then
+				refreshJournal()
+			end
 		end
 	end)
 
@@ -677,6 +770,11 @@ function QuestUI.init(ctx)
 		end
 	end)
 	C.State:GetAttributeChangedSignal("Discovered"):Connect(function()
+		if journalOpen then
+			refreshJournal()
+		end
+	end)
+	C.State:GetAttributeChangedSignal("CaseSolved"):Connect(function()
 		if journalOpen then
 			refreshJournal()
 		end
