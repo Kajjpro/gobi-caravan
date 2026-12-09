@@ -61,10 +61,50 @@ local function nearCamp(x, z, extra)
 	return false
 end
 
+-- The desert carries on to the horizon: flat sand slabs around the terrain, just under its surface,
+-- out to where the haze swallows everything. Without them the world ends in a hard edge and the
+-- sky shows underneath it.
+function MapBuilder.buildHorizon(half, zMin, zMax)
+	local folder = Instance.new("Folder")
+	folder.Name = "Horizon"
+	local REACH, TILE, TOP = 7000, 2048, -0.35
+	local function slab(x0, x1, z0, z1)
+		local x = x0
+		while x < x1 do
+			local w = math.min(TILE, x1 - x)
+			local z = z0
+			while z < z1 do
+				local d = math.min(TILE, z1 - z)
+				local p = Instance.new("Part")
+				p.Name = "Sand"
+				p.Anchored = true
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+				p.CastShadow = false
+				p.Material = Enum.Material.Sand
+				p.Color = Color3.fromRGB(198, 154, 100)
+				p.Size = Vector3.new(w, 4, d)
+				p.CFrame = CFrame.new(x + w / 2, TOP - 2, z + d / 2)
+				p.Parent = folder
+				z = z + d
+			end
+			x = x + w
+		end
+	end
+	local inset = 6 -- tuck the slabs a little under the terrain edge so no seam of sky shows
+	slab(-REACH, -half + inset, zMin - REACH, zMax + REACH) -- west
+	slab(half - inset, REACH, zMin - REACH, zMax + REACH) -- east
+	slab(-half + inset, half - inset, zMin - REACH, zMin + inset) -- south
+	slab(-half + inset, half - inset, zMax - inset, zMax + REACH) -- north
+	folder.Parent = workspace
+end
+
 local function buildTerrain()
 	local half = Config.Map.HalfWidth + 40
 	-- base sand layer: top surface at Y = 0
 	terrain:FillBlock(CFrame.new(0, -12, 630), Vector3.new(half * 2, 24, 1620), Enum.Material.Sand)
+	MapBuilder.buildHorizon(half, -180, 1440)
 
 	-- dunes
 	for _ = 1, 110 do

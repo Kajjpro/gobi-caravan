@@ -1,7 +1,6 @@
 -- Game flow: Lobby -> Travel -> Camp -> Dawn -> next night / Win / Retry
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
-local TweenService = game:GetService("TweenService")
 
 local GameManager = {}
 
@@ -64,34 +63,17 @@ local function sky(to, seconds, from)
 end
 GameManager.sky = sky
 
-local function tweenLighting(props, atmoProps, time)
-	local info = TweenInfo.new(time or 3, Enum.EasingStyle.Sine)
-	TweenService:Create(Lighting, info, props):Play()
-	if atmoProps then
-		TweenService:Create(atmosphere, info, atmoProps):Play()
-	end
+-- The look itself (light colour, haze, clouds, grade) is drawn on each client by Grade, from the
+-- clock this file sets. The server only adds how grim the night is: Gloom 0 on the first night,
+-- 1 on the third, so later nights come in darker, foggier and colder.
+local function setGloom(g)
+	S.State:SetAttribute("Gloom", g)
 end
 
--- Moonlit nights: readable at first, darker and foggier each night
-local NIGHT_LOOK = {
-	{ ambient = Color3.fromRGB(34, 36, 52), outdoor = Color3.fromRGB(150, 160, 198), fog = 420, density = 0.24, bright = 2.5, exposure = 0.65 },
-	{ ambient = Color3.fromRGB(28, 30, 44), outdoor = Color3.fromRGB(130, 136, 174), fog = 340, density = 0.29, bright = 2.1, exposure = 0.45 },
-	{ ambient = Color3.fromRGB(22, 22, 34), outdoor = Color3.fromRGB(112, 108, 144), fog = 270, density = 0.34, bright = 1.8, exposure = 0.3 },
-}
-
-local function lightingNight(time, night)
-	local look = NIGHT_LOOK[math.clamp(night or 1, 1, 3)]
+local function lightingNight(_time, night)
 	-- dusk to the small hours across the whole night: the moon rises, crosses and sinks
 	sky(4.4, Config.NightLength + 30, 19.4)
-	tweenLighting({
-		Brightness = look.bright,
-		Ambient = look.ambient,
-		OutdoorAmbient = look.outdoor,
-		FogEnd = look.fog,
-		FogStart = 0,
-		FogColor = Color3.fromRGB(38, 44, 70),
-		ExposureCompensation = look.exposure,
-	}, { Density = look.density, Color = Color3.fromRGB(54, 60, 92), Decay = Color3.fromRGB(26, 28, 46), Glare = 0, Haze = 1.4 }, time)
+	setGloom((math.clamp(night or 1, 1, 3) - 1) / 2)
 end
 
 local function lightingDawn(time)
@@ -103,53 +85,23 @@ local function lightingDawn(time)
 			sky(8.5, 300) -- nothing else took over the sky: let the morning drift on
 		end
 	end)
-	tweenLighting({
-		Brightness = 2,
-		Ambient = Color3.fromRGB(90, 70, 60),
-		OutdoorAmbient = Color3.fromRGB(150, 120, 100),
-		FogEnd = 700,
-		FogColor = Color3.fromRGB(220, 170, 130),
-		ExposureCompensation = 0,
-	}, { Density = 0.3, Color = Color3.fromRGB(230, 180, 140), Haze = 2 }, time)
+	setGloom(0)
 end
 
-local function lightingLobby(time)
+local function lightingLobby(_time)
 	-- the last minutes of sunset, drawn out while the caravan gathers
 	sky(18.95, 900, 18.35)
-	tweenLighting({
-		Brightness = 1.2,
-		Ambient = Color3.fromRGB(70, 55, 60),
-		OutdoorAmbient = Color3.fromRGB(110, 85, 90),
-		FogEnd = 400,
-		FogColor = Color3.fromRGB(150, 100, 90),
-		ExposureCompensation = 0,
-	}, { Density = 0.35, Color = Color3.fromRGB(190, 130, 110), Haze = 2 }, time)
+	setGloom(0)
 end
 
 -- The village afternoon slides into dusk while the caravan prepares. progress is 0..1.
-function GameManager.prepLook(progress, time)
+function GameManager.prepLook(progress, _time)
 	local p = math.clamp(progress or 0, 0, 1)
-	local function mix(a, b)
-		return a:Lerp(b, p)
-	end
 	if p <= 0.001 then
 		-- afternoon to sunset across the whole village phase
 		sky(18.7, Config.Chapter1.PrepSeconds, 15.2)
 	end
-	tweenLighting({
-		Brightness = 2.2 - p * 0.9,
-		Ambient = mix(Color3.fromRGB(96, 82, 78), Color3.fromRGB(58, 46, 62)),
-		OutdoorAmbient = mix(Color3.fromRGB(150, 126, 108), Color3.fromRGB(96, 74, 90)),
-		FogEnd = 700 - p * 330,
-		FogStart = 0,
-		FogColor = mix(Color3.fromRGB(226, 190, 150), Color3.fromRGB(150, 96, 92)),
-		ExposureCompensation = -0.1 * p,
-	}, {
-		Density = 0.28 + p * 0.1,
-		Color = mix(Color3.fromRGB(226, 186, 146), Color3.fromRGB(190, 120, 110)),
-		Decay = mix(Color3.fromRGB(150, 110, 90), Color3.fromRGB(70, 44, 60)),
-		Haze = 1.8,
-	}, time or 3)
+	setGloom(0)
 end
 
 ---------------------------------------------------------------- helpers
@@ -620,46 +572,52 @@ function GameManager.init(services)
 	end
 	Lighting.GlobalShadows = true
 	Lighting.GeographicLatitude = 43 -- the Gobi: the sun and moon cross low in the south
-	Lighting.EnvironmentDiffuseScale = 0.45
-	Lighting.EnvironmentSpecularScale = 0.5
-	Lighting.ShadowSoftness = 0.2
+	Lighting.EnvironmentDiffuseScale = 1
+	Lighting.EnvironmentSpecularScale = 1
+	Lighting.ShadowSoftness = 0.12
+	Lighting.Brightness = 2.6
+	Lighting.Ambient = Color3.fromRGB(40, 36, 42)
+	Lighting.OutdoorAmbient = Color3.fromRGB(104, 92, 92)
+	atmosphere.Density = 0.32
+	atmosphere.Offset = 0.17
+	atmosphere.Haze = 1.8
 
-	-- colour grade: richer colours and stronger contrast, so warm firelight pops
-	-- against cold moonlit blues instead of everything melting into grey-brown
-	local grade = Lighting:FindFirstChild("GobiGrade") or Instance.new("ColorCorrectionEffect")
-	grade.Name = "GobiGrade"
-	grade.Saturation = 0.28
-	grade.Contrast = 0.2
-	grade.Brightness = -0.02
-	grade.TintColor = Color3.fromRGB(246, 245, 255)
-	grade.Parent = Lighting
-	local bloom = Lighting:FindFirstChild("GobiBloom") or Instance.new("BloomEffect")
-	bloom.Name = "GobiBloom"
-	bloom.Intensity = 0.55
-	bloom.Size = 28
-	bloom.Threshold = 1.2
-	bloom.Parent = Lighting
-	local rays = Lighting:FindFirstChild("GobiRays") or Instance.new("SunRaysEffect")
-	rays.Name = "GobiRays"
-	rays.Intensity = 0.04
-	rays.Spread = 0.6
-	rays.Parent = Lighting
+	-- post effects: Grade (client) drives their values through the day
+	for className, name in pairs({ ColorCorrectionEffect = "GobiGrade", BloomEffect = "GobiBloom", SunRaysEffect = "GobiRays" }) do
+		if not Lighting:FindFirstChild(name) then
+			local e = Instance.new(className)
+			e.Name = name
+			e.Parent = Lighting
+		end
+	end
 
-	-- a big moon and a dense starfield: the Gobi sky is the show at night
+	-- a clean, cloudless photographic sky: the real clouds are volumetric (below), lit by the sun
 	local skyBox = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
-	skyBox.MoonAngularSize = 14
-	skyBox.SunAngularSize = 18
+	local SIDE, DOWN, UP = "rbxassetid://91458024", "rbxassetid://91457980", "rbxassetid://91458002"
+	skyBox.SkyboxBk, skyBox.SkyboxFt, skyBox.SkyboxLf, skyBox.SkyboxRt = SIDE, SIDE, SIDE, SIDE
+	skyBox.SkyboxDn, skyBox.SkyboxUp = DOWN, UP
+	skyBox.MoonAngularSize = 11
+	skyBox.SunAngularSize = 14
 	skyBox.StarCount = 6000
 	skyBox.CelestialBodiesShown = true
 	skyBox.Parent = Lighting
 
-	-- terrain palette: golden sand, blue-slate rock
+	local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+	clouds.Cover = 0.42
+	clouds.Density = 0.55
+	clouds.Color = Color3.fromRGB(255, 244, 230)
+	clouds.Enabled = true
+	clouds.Parent = workspace.Terrain
+	S.State:SetAttribute("Gloom", 0)
+
+	-- terrain palette, taken from the real Gobi: honey sand, rust-brown rock, packed ochre earth,
+	-- near-black volcanic basalt. Warm everywhere, so the cold only comes from the night light.
 	local terrain = workspace.Terrain
-	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(214, 170, 104))
-	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(88, 100, 128))
-	terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(96, 108, 136))
-	terrain:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(62, 68, 90))
-	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(150, 112, 72))
+	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(206, 162, 106))
+	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(132, 98, 76))
+	terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(128, 108, 90))
+	terrain:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(64, 58, 60))
+	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(150, 116, 82))
 end
 
 function GameManager.start()
