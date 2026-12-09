@@ -764,7 +764,8 @@ function BaseUI.init(ctx)
 			return
 		end
 		acc = 0
-		if not C.State:GetAttribute("FortOpen") then
+		local voting = (C.State:GetAttribute("PerkA") or "") ~= ""
+		if not C.State:GetAttribute("FortOpen") or voting or C.cardsActive then
 			if refs.panel.Visible then
 				refs.panel.Visible = false
 				clearGhost()

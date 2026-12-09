@@ -343,8 +343,8 @@ local function torch(parent, cf, preview)
 		f.Parent = head
 		local l = Instance.new("PointLight")
 		l.Color = Color3.fromRGB(255, 170, 90)
-		l.Range = 22
-		l.Brightness = 1.1
+		l.Range = 14
+		l.Brightness = 0.7
 		l.Shadows = false
 		l.Parent = head
 	end
@@ -534,8 +534,8 @@ local function buildTurret(model, origin, slot, tier)
 			f.Parent = basin
 			local l = Instance.new("PointLight")
 			l.Color = Color3.fromRGB(255, 140, 60)
-			l.Range = 16
-			l.Brightness = 1.2
+			l.Range = 12
+			l.Brightness = 0.8
 			l.Parent = basin
 		end
 	end
@@ -575,8 +575,8 @@ local function buildHearth(model, origin, slot, tier)
 		f.Parent = ember
 		local l = Instance.new("PointLight")
 		l.Color = Color3.fromRGB(255, 160, 80)
-		l.Range = tier >= 2 and 38 or 30
-		l.Brightness = 1.8
+		l.Range = tier >= 2 and 26 or 22
+		l.Brightness = 1.2
 		l.Shadows = true
 		l.Parent = ember
 	end
@@ -639,8 +639,8 @@ local function buildArmory(model, origin, slot, tier)
 		f.Parent = coals
 		local l = Instance.new("PointLight")
 		l.Color = Color3.fromRGB(255, 130, 60)
-		l.Range = 16
-		l.Brightness = 1.3
+		l.Range = 12
+		l.Brightness = 0.8
 		l.Parent = coals
 	end
 	mk(model, base * CFrame.new(2.5, 4.4, 0.4), Vector3.new(1.2, 4, 1.2), STONE_DARK, Enum.Material.Cobblestone) -- chimney
@@ -694,8 +694,8 @@ function Fort.buildStatic(origin, parent)
 		f.Parent = bowl
 		local l = Instance.new("PointLight")
 		l.Color = Color3.fromRGB(255, 170, 90)
-		l.Range = 24
-		l.Brightness = 1
+		l.Range = 16
+		l.Brightness = 0.75
 		l.Parent = bowl
 	end
 	-- sign at the gate
