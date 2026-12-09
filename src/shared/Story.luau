@@ -213,6 +213,8 @@ Story.Clues = {
 	lid = { Title = "A lid, not a ruin", Text = "Lama Tsend: the spiral is a seal. The waystation was built over the First Seal to keep it shut. 'Nobody digs there. Nobody.'" },
 	amulet = { Title = "Tomor's amulet", Text = "A Stalker carried Tomor's silver amulet in its jaws. The pack came up from the south, from the waystation road." },
 	journal = { Title = "The last caravan", Text = "The caravan before you stayed a night at the waystation. Their journal ends there." },
+	worm = { Title = "Olgoi-khorkhoi", Text = "A worm as long as a caravan lives under the sand around the village. It rose out of the dunes, roared, and went back under as if it knew we were watching." },
+	wormlore = { Title = "Living with the worm", Text = "Dorj: it has no eyes; it hears feet on the sand. Walk, never run, and never with a rattling pack. Stone and rock are safe, the village stones too. If the sand churns in a ring under you, get out of the ring." },
 }
 
 -- Which clues each discovery gives.
@@ -232,6 +234,12 @@ Story.Topics = {
 		} },
 	},
 	Dorj = {
+		{ id = "wormlore", needs = "worm", text = "What was that thing under the sand?", answer = {
+			"Olgoi-khorkhoi. The death worm. My grandfather's grandfather saw it, and his caravan did not.",
+			"It has no eyes. It hears. Feet on the sand, a running camel, a dropped pot. Walk slowly. Never run with a heavy pack.",
+			"It cannot rise through stone. Our village stands on the old stones; rock outcrops are safe too.",
+			"If the sand starts to turn in a ring under your feet, it is already under you. Get out of the ring. If it catches you, fight it. Kick, tear, scream. It spits out what fights.",
+		} },
 		{ id = "coin", needs = "picks", text = "Tomor paid the smith with a khan's coin. Where did he get it?", answer = {
 			"... He found it at the waystation, between the flagstones, when we drove the herd past in spring.",
 			"After that he talked of nothing else. Gold under the old gate, he said. I told him nobody digs there. I told him.",
@@ -358,6 +366,14 @@ Story.Bestiary = {
 	Ravager = {
 		Name = "Ravager",
 		Lines = { "A horned bull in rusted plates. It does not turn once it starts to run.", "It charges in a straight line and rams whatever is in front of it. A wall breaks, and then it is stunned.", "Step aside, then hit it while it is dazed." },
+	},
+	Worm = {
+		Name = "Olgoi-khorkhoi (Death Worm)",
+		Lines = {
+			"As long as a caravan and blind. It lives under the sand and hunts what it hears: footsteps, camels, gunshots, drums, monsters on the run.",
+			"Rock and stone stop it. A ridge racing toward you means it heard you: freeze, or get onto rock.",
+			"When the sand churns in a ring under your feet, get out of the ring. If it catches you, struggle (mash Space). Friends can shoot it to make it let go.",
+		},
 	},
 	Mangas = {
 		Name = "The Warden",

@@ -53,6 +53,8 @@ Config.Noise = {
 	Camel = 20, -- a camel running to keep up (you sprinted)
 	CamelWalk = 6, -- a camel walking at your pace: only heard up close
 	GustMult = 0.25,
+	HeavyPack = 20, -- a pack this full rattles: extra noise while moving
+	PackRattle = 8,
 	VoiceThreshold = 0.015, -- mic RmsLevel below this counts as silent
 	VoiceFull = 0.25, -- mic level that produces VoiceMax noise
 }
@@ -67,24 +69,96 @@ Config.Wind = {
 }
 
 -- Death Worm (olgoi-khorkhoi)
+-- It hears vibration on sand (Config.Noise) and cannot come up through rock or stone.
+-- TelegraphTime is how long the sand churns in a ring before it erupts: get out of the ring.
 Config.Worm = {
 	Speed = 18,
 	WanderSpeed = 7,
 	HearRange = 140,
 	HearThreshold = 6,
 	LungeDistance = 10,
-	TelegraphTime = 1.3,
+	TelegraphTime = 1.4,
 	KillRadius = 9,
-	Cooldown = 6,
+	Cooldown = 7,
 	MemoryTime = 4,
 	StartDistance = 110,
+	BreachEvery = 13, -- while hunting: breaches toward its prey so you can see it coming
+	WanderBreachEvery = 45, -- while wandering: a glimpse of its back in the dunes now and then
+	WanderMin = 45,
+	WanderMax = 90,
+	FlinchAt = 140, -- weapon damage that makes a roaring worm recoil and dive
 }
 
 -- Night 1 teaches the rules: a slower, shorter-eared worm that gives you time
 -- to react. Night 2 is in between. Night 3 uses the base numbers above.
 Config.WormByNight = {
-	[1] = { Speed = 13, WanderSpeed = 5, HearRange = 90, TelegraphTime = 2.0, Cooldown = 10, StartDistance = 140 },
-	[2] = { Speed = 16, WanderSpeed = 6, HearRange = 115, TelegraphTime = 1.6, Cooldown = 8, StartDistance = 120 },
+	[1] = { Speed = 13, WanderSpeed = 5, HearRange = 90, TelegraphTime = 2.1, Cooldown = 11, StartDistance = 140, BreachEvery = 11 },
+	[2] = { Speed = 16, WanderSpeed = 6, HearRange = 115, TelegraphTime = 1.7, Cooldown = 9, StartDistance = 120 },
+}
+
+-- The village by day: only the outskirts (never inside the ring of village stones), only once it
+-- has shown itself, and only for real noise: running, or walking with a rattling pack.
+Config.WormDay = {
+	Speed = 11,
+	WanderSpeed = 5,
+	HearRange = 70,
+	HearThreshold = 14,
+	LungeDistance = 9,
+	TelegraphTime = 2.4,
+	KillRadius = 8,
+	Cooldown = 20,
+	MemoryTime = 3,
+	BreachEvery = 15,
+	WanderBreachEvery = 32,
+	WanderMin = 30,
+	WanderMax = 75,
+	FlinchAt = 80,
+}
+
+-- The siege: it swims around the fort and eats whatever runs on the sand outside the walls
+Config.WormSiege = {
+	Speed = 16,
+	WanderSpeed = 8,
+	HearRange = 120,
+	HearThreshold = 10,
+	LungeDistance = 10,
+	TelegraphTime = 1.5,
+	KillRadius = 9,
+	Cooldown = 32,
+	MemoryTime = 4,
+	BreachEvery = 12,
+	WanderBreachEvery = 20,
+	FlinchAt = 160,
+}
+
+-- The shape of a strike (see WormPath)
+Config.WormStrike = {
+	Height = 21, -- how high the head rears above the sand
+	Rise = 0.95, -- seconds from under the sand to full height
+	Fall = 1.3, -- seconds for the arc over and down into the dive
+	Arc = 26, -- distance from the hole to where it dives back in
+	Under = 26, -- swimming speed once it is back under
+	MissHold = 0.4, -- a moment at the top when it caught nothing
+	RoarHold = 3.4, -- how long it rears and roars when it shows itself
+}
+
+-- Caught in the jaws: mash Space (or click / tap) this many times before Time runs out.
+-- Friends' weapon damage counts too: every DamagePerPress damage is one press.
+Config.WormStruggle = {
+	Presses = { Day = 8, [1] = 12, [2] = 15, [3] = 18 },
+	Time = 4.5,
+	DamagePerPress = 15,
+	SpitDamage = 30,
+	SpitDamageDay = 15,
+	GrazeDamage = 22, -- thrown aside at the edge of the bite
+}
+
+-- The worm's look (generated meshes; WormFX builds the body from these at run time)
+Config.WormArt = {
+	Segment = { Mesh = "rbxassetid://101183963548076", Texture = "rbxassetid://96641658963246", Size = Vector3.new(10, 5.859, 5.974) }, -- long axis = X
+	Tail = { Mesh = "rbxassetid://139268594743745", Texture = "rbxassetid://88146160047332", Size = Vector3.new(6.888, 7, 4.222) }, -- point = +Y
+	Hide = "WormHide",
+	Gullet = "WormGullet",
 }
 
 -- Chotgor spirit
@@ -164,6 +238,9 @@ Config.Sounds = {
 	Wind = "rbxassetid://9125742262",
 	WormRumble = "rbxassetid://9125615158",
 	WormEmerge = "rbxassetid://9113980319",
+	WormRoar = "rbxassetid://9114628818", -- Pro Sound Effects: deep growling voice, pitched down in code
+	WormBite = "rbxassetid://9113542694", -- Pro Sound Effects: bone cracks
+	WormGulp = "rbxassetid://9113607507", -- Pro Sound Effects: gurgling, wet mouth pops
 	Fire = "rbxassetid://9112780462",
 	Drum = "rbxassetid://1837830084",
 	Chotgor = "rbxassetid://9126165905",
@@ -275,6 +352,25 @@ Config.Weapons = {
 	Rifle = { Name = "Berdan Rifle", Kind = "ranged", Damage = 88, Cooldown = 1.7, Range = 260, Pierce = 2, Price = 260, Desc = "One loud shot that goes through two monsters." },
 }
 Config.WeaponOrder = { "Knife", "Bow", "Saber", "Axe", "Rifle" }
+-- The rifle fires cartridges; the bow's arrows are gathered back after every fight (unlimited).
+-- A rifle comes with Start rounds. More: the blacksmith or the fort's armory (Pack for PackPrice),
+-- the supply chest after each siege round (ChestGift each), and the big monsters (Drops: chance, min, max).
+-- Over the whole siege that is roughly 65-75 rounds per rifle: about what it takes to kill every big
+-- monster and the Warden with it. Use the bow on Stalkers and you will not run dry.
+Config.Ammo = {
+	Start = 20,
+	Max = 60,
+	Pack = 10,
+	PackPrice = 15,
+	ChestGift = 12,
+	Drops = {
+		Brute = { 0.75, 2, 4 },
+		Ravager = { 0.7, 2, 3 },
+		Screecher = { 0.5, 1, 2 },
+		Stalker = { 0.08, 1, 1 },
+	},
+	CoinsPerRound = 2, -- cartridges that reach someone without a rifle are sold for this
+}
 Config.WeaponTierMult = { 1, 1.35, 1.75 }
 Config.WeaponUpgrade = { -- cost to reach tier 2 / 3
 	[2] = { Coins = 60, Iron = 6 },

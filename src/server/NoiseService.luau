@@ -44,6 +44,17 @@ function NoiseService.getSources()
 		end
 	end
 
+	-- monsters on the move: a running pack drums the sand like a herd
+	for _, m in ipairs(S.MonsterService.list()) do
+		if m.alive and (m.speed or 0) > 2 then
+			local level = (m.speed > (m.def.Walk or 10) + 1) and 34 or 14
+			if m.def.Radius > 4 then
+				level = level + 10 -- the heavy ones shake the ground
+			end
+			table.insert(list, { pos = m.pos, level = level * mult, kind = "monster", monster = m })
+		end
+	end
+
 	local now = os.clock()
 	for i = #events, 1, -1 do
 		local e = events[i]

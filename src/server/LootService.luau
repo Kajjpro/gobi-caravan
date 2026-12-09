@@ -18,6 +18,7 @@ local LOOK = {
 	Wood = { color = Color3.fromRGB(124, 86, 52), size = Vector3.new(1.6, 0.6, 0.6), material = Enum.Material.Wood },
 	Iron = { color = Color3.fromRGB(120, 116, 116), size = Vector3.new(1, 0.7, 1), material = Enum.Material.CorrodedMetal },
 	Felt = { color = Color3.fromRGB(234, 228, 212), size = Vector3.new(1.2, 0.8, 0.8), material = Enum.Material.Fabric },
+	Ammo = { color = Color3.fromRGB(206, 160, 76), size = Vector3.new(0.9, 0.45, 0.6), material = Enum.Material.Metal },
 }
 
 local function groundAt(pos)
@@ -59,7 +60,30 @@ function LootService.drop(pos, kind, amount, owner)
 	return p
 end
 
-local function give(player, kind, amount)
+local function anyRifle()
+	for _, p in ipairs(Players:GetPlayers()) do
+		if S.WeaponService.tier(p, "Rifle") > 0 then
+			return true
+		end
+	end
+	return false
+end
+
+-- forced: the drop has to go to this player now (it timed out, or the phase is ending)
+local function give(player, kind, amount, forced)
+	if kind == "Ammo" then
+		local put = S.WeaponService.addAmmo(player, amount)
+		if put > 0 then
+			return put
+		end
+		if forced then
+			-- no rifle (or a full pouch): the smith buys cartridges back
+			local coins = amount * Config.Ammo.CoinsPerRound
+			S.Economy.addCoins(player, coins)
+			return amount
+		end
+		return 0
+	end
 	if kind == "Coins" then
 		S.Economy.addCoins(player, amount)
 		return amount
@@ -70,8 +94,8 @@ local function give(player, kind, amount)
 	end
 end
 
-local function collect(part, d, player)
-	local got = give(player, d.kind, d.amount)
+local function collect(part, d, player, forced)
+	local got = give(player, d.kind, d.amount, forced)
 	if got <= 0 then
 		return false -- pack full: leave it lying there
 	end
@@ -97,6 +121,20 @@ function LootService.monsterDied(m, killer)
 		if math.random() < spec[2] then
 			LootService.drop(pos, spec[1], math.random(spec[3], spec[4]), killer)
 		end
+	end
+	-- cartridges, when anyone in the caravan carries a rifle
+	local a = Config.Ammo.Drops[m.kind]
+	if a and anyRifle() and math.random() < a[1] then
+		local owner = killer
+		if not (owner and owner.Parent and S.WeaponService.tier(owner, "Rifle") > 0) then
+			for _, p in ipairs(Players:GetPlayers()) do
+				if S.WeaponService.tier(p, "Rifle") > 0 then
+					owner = p
+					break
+				end
+			end
+		end
+		LootService.drop(pos, "Ammo", math.random(a[2], a[3]), owner)
 	end
 end
 
@@ -158,6 +196,12 @@ local function openChest(c)
 			LootService.drop(pos, "Coins", each, p)
 		end
 	end
+	-- every rifle gets a box of cartridges
+	for _, p in ipairs(players) do
+		if S.WeaponService.tier(p, "Rifle") > 0 then
+			LootService.drop(pos, "Ammo", Config.Ammo.ChestGift, p)
+		end
+	end
 	for _, res in ipairs(Config.Econ.Resources) do
 		local n = rw[res] or 0
 		if n > 0 then
@@ -210,7 +254,7 @@ function LootService.clear()
 	-- whatever is still lying around goes to its owner
 	for part, d in pairs(drops) do
 		if d.owner and d.owner.Parent then
-			give(d.owner, d.kind, d.amount)
+			give(d.owner, d.kind, d.amount, true)
 		end
 		part:Destroy()
 	end
@@ -259,7 +303,7 @@ function LootService.start()
 					end
 				end
 				if not done and age > Config.Loot.AutoCollect and d.owner and d.owner.Parent then
-					done = collect(part, d, d.owner)
+					done = collect(part, d, d.owner, true)
 				end
 				if not done and age > Config.Loot.Despawn then
 					drops[part] = nil

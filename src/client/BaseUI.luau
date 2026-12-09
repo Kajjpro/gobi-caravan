@@ -646,6 +646,26 @@ local function fillArmory(maxTier)
 			UI.make("TextLabel", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.new(0, 120, 0, 20), Text = "best tier", TextColor3 = UI.Colors.Gold, Font = UI.FontBold, Parent = row })
 		end
 	end
+	-- cartridges for the rifle
+	if (player:GetAttribute("Own_Rifle") or 0) > 0 then
+		local A = C.Config.Ammo
+		local ammo = player:GetAttribute("Ammo") or 0
+		local row = UI.make("Frame", { Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = Color3.fromRGB(30, 26, 22), BackgroundTransparency = 0.2, LayoutOrder = #C.Config.WeaponOrder + 1, Parent = list }, { UI.corner(8) })
+		UI.make("TextLabel", { Position = UDim2.new(0, 12, 0, 4), Size = UDim2.new(0.6, 0, 0, 20), Text = "Rifle cartridges  x" .. A.Pack, Font = UI.FontBold, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
+		UI.make("TextLabel", { Position = UDim2.new(0, 12, 0, 24), Size = UDim2.new(0.6, 0, 0, 16), Text = "In your pouch: " .. ammo .. " / " .. A.Max, TextSize = 12, TextColor3 = UI.Colors.Muted, TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
+		local ok = coins >= A.PackPrice and ammo < A.Max
+		UI.button({
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -8, 0.5, 0),
+			Size = UDim2.new(0, 150, 0, 32),
+			Text = A.PackPrice .. " coins",
+			TextSize = 13,
+			BackgroundTransparency = ok and 0 or 0.55,
+			Parent = row,
+		}, function()
+			C.Remotes.get("Base"):FireServer("ArmoryAmmo")
+		end)
+	end
 end
 
 local function buildArmory()

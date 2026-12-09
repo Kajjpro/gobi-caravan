@@ -391,6 +391,23 @@ local function animate(a, dt, now)
 	if not model.Parent then
 		return
 	end
+	-- taken by the death worm: gone into its jaws, nothing left to draw
+	if model:GetAttribute("Eaten") then
+		if not a.eatenHidden then
+			a.eatenHidden = true
+			for _, d in ipairs(model:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = 1
+				elseif d:IsA("BillboardGui") then
+					d.Enabled = false
+				end
+			end
+			if a.bar then
+				a.bar.gui.Enabled = false
+			end
+		end
+		return
+	end
 	local pose = model:GetAttribute("Pose")
 	if typeof(pose) ~= "CFrame" then
 		return

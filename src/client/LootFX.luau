@@ -12,12 +12,13 @@ local C, UI
 local player = Players.LocalPlayer
 local live = {} -- part -> { land, from, t0, seed }
 
-local NAMES = { Coins = "coins", Wood = "wood", Iron = "iron", Felt = "felt" }
+local NAMES = { Coins = "coins", Wood = "wood", Iron = "iron", Felt = "felt", Ammo = "cartridges" }
 local COLORS = {
 	Coins = Color3.fromRGB(255, 210, 90),
 	Wood = Color3.fromRGB(210, 160, 110),
 	Iron = Color3.fromRGB(200, 200, 210),
 	Felt = Color3.fromRGB(250, 246, 236),
+	Ammo = Color3.fromRGB(236, 196, 110),
 }
 
 local function sfx(key, volume, pitch)

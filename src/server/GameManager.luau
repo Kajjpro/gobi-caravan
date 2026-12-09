@@ -623,7 +623,7 @@ function GameManager.init(services)
 	local terrain = workspace.Terrain
 	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(206, 162, 106))
 	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(132, 98, 76))
-	terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(128, 108, 90))
+	terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(156, 122, 88)) -- camp stones: warm, so they read as packed earth and stone
 	terrain:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(64, 58, 60))
 	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(150, 116, 82))
 end

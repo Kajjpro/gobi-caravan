@@ -21,6 +21,7 @@ local prompts = {}
 local nextEncounter = 0
 local lastDogs = 0
 local ambushedSites = {}
+local wormShown = false
 
 -- The abandoned places, well out from the village so each is a short trip of its own.
 local SITE_SPOTS = {
@@ -695,6 +696,23 @@ function VillageService.buy(player, id)
 	end
 end
 
+function VillageService.buyAmmo(player)
+	if not running then
+		return
+	end
+	local npc = npcs.Blacksmith
+	local hrp = Util.hrp(player)
+	if not npc or not hrp or (hrp.Position - npc.part.Position).Magnitude > 22 then
+		return
+	end
+	local ok, msg = S.WeaponService.buyAmmo(player)
+	toPlayer(player, msg, ok)
+	if ok then
+		remote():FireClient(player, "Bought", "Ammo")
+		sfx("DoorSlam", npc.part.Position, 0.3, 2)
+	end
+end
+
 local function toggleReady(player)
 	if not running then
 		return
@@ -836,6 +854,51 @@ local function safeZone(now)
 	end
 end
 
+-- The death worm sleeps under the open sand around the village. The first time someone wanders out
+-- past the village stones (or, failing that, a few minutes in) it rears up out of the dunes in front
+-- of them, roars and dives. From then on it hunts the outskirts: running, or a rattling pack, out on
+-- the sand calls it. The village stones themselves are safe.
+local function wormReveal(elapsed, p)
+	if wormShown or elapsed < 40 then
+		return
+	end
+	local who, best
+	for _, pl in ipairs(S.PlayerService.activePlayers()) do
+		local hrp = Util.hrp(pl)
+		if hrp then
+			local d = Util.flatDist(hrp.Position, center)
+			if d > Config.Map.VillageRadius + 14 and (not best or d > best) then
+				who, best = hrp, d
+			end
+		end
+	end
+	local at, face
+	if who then
+		local out = Util.flat(who.Position - center).Unit
+		local side = Vector3.new(-out.Z, 0, out.X) * rng:NextNumber(-18, 18)
+		at = who.Position + out * 58 + side
+		face = -out
+	elseif p >= 0.25 then
+		-- nobody has gone out yet: it shows itself beyond the north edge, where the road leaves
+		at = center + Vector3.new(rng:NextNumber(-30, 30), 0, Config.Map.VillageRadius + 70)
+		face = Vector3.new(0, 0, -1)
+	else
+		return
+	end
+	if not S.WormAI.reveal(at, face) then
+		return
+	end
+	wormShown = true
+	S.Remotes.get("Notify"):FireAllClients("OLGOI-KHORKHOI! The death worm rises out of the dunes.", "danger")
+	S.QuestService.unlockBestiary("Worm")
+	task.delay(4, function()
+		if running then
+			S.QuestService.addClue("worm")
+			S.Remotes.get("Notify"):FireAllClients("It hears footsteps on the sand. Walk, don't run. Rock and the village stones are safe. If the sand churns in a ring under you, get out of the ring!", "warn")
+		end
+	end)
+end
+
 -- Blocks until the caravan has voted (or run out of time) and counted down. Returns true when departing.
 function VillageService.run()
 	token = token + 1
@@ -843,6 +906,8 @@ function VillageService.run()
 	running = true
 	build()
 	S.QuestService.begin()
+	wormShown = false
+	S.WormAI.beginDay(center, Config.Map.VillageRadius + 6)
 	local total = Config.Chapter1.PrepSeconds
 	local t0 = os.clock()
 	local howled = {}
@@ -882,6 +947,7 @@ function VillageService.run()
 		end
 		encounters(p, elapsed)
 		safeZone(elapsed)
+		wormReveal(elapsed, p)
 		if players == 0 then
 			return false
 		end
@@ -917,6 +983,7 @@ function VillageService.run()
 	S.QuestService.departed()
 	S.QuestService.finish()
 	S.MonsterService.clearAll()
+	S.WormAI.stop()
 	running = false
 	S.Remotes.get("Story"):FireAllClients("Cards", Story.Depart.title, Story.Depart.lines, "depart")
 	cleanup()
@@ -926,6 +993,7 @@ end
 function VillageService.abort()
 	token = token + 1
 	running = false
+	S.WormAI.stop()
 	S.State:SetAttribute("PrepCountdown", 0)
 	S.QuestService.finish()
 	cleanup()
@@ -946,6 +1014,8 @@ function VillageService.start()
 	remote().OnServerEvent:Connect(function(player, action, a, b)
 		if action == "Buy" then
 			VillageService.buy(player, a)
+		elseif action == "BuyAmmo" then
+			VillageService.buyAmmo(player)
 		elseif action == "Ask" then
 			VillageService.ask(player, a, b)
 		elseif action == "Deduce" then

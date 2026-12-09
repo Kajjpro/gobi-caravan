@@ -22,6 +22,7 @@ local function defaults(player)
 	setAttr(player, "CarriedBy", 0)
 	setAttr(player, "OnRock", false)
 	setAttr(player, "ReviveProgress", 0)
+	setAttr(player, "Swallowed", false)
 	if player:GetAttribute("Roles") == nil then
 		setAttr(player, "Roles", "")
 	end
@@ -34,7 +35,7 @@ function PlayerService.activePlayers()
 	local list = {}
 	for _, p in ipairs(Players:GetPlayers()) do
 		local hum = Util.humanoid(p)
-		if hum and hum.Health > 0 and not p:GetAttribute("Dead") and not p:GetAttribute("Downed") and Util.hrp(p) then
+		if hum and hum.Health > 0 and not p:GetAttribute("Dead") and not p:GetAttribute("Downed") and not p:GetAttribute("Swallowed") and Util.hrp(p) then
 			table.insert(list, p)
 		end
 	end
@@ -55,7 +56,7 @@ end
 
 function PlayerService.isActive(p)
 	local hum = Util.humanoid(p)
-	return hum ~= nil and hum.Health > 0 and not p:GetAttribute("Dead") and not p:GetAttribute("Downed") and Util.hrp(p) ~= nil
+	return hum ~= nil and hum.Health > 0 and not p:GetAttribute("Dead") and not p:GetAttribute("Downed") and not p:GetAttribute("Swallowed") and Util.hrp(p) ~= nil
 end
 
 local function byUserId(id)
@@ -464,6 +465,10 @@ local function tickPlayer(player, dt, night, mods)
 	local noise = math.max(steps, voiceNoise(player))
 	if (player:GetAttribute("Carrying") or 0) ~= 0 and not onRock then
 		noise = noise + N.Carry
+	end
+	-- a heavy pack of iron and wood rattles with every step
+	if steps > 0 and S.Economy and S.Economy.packTotal(player) >= N.HeavyPack then
+		noise = noise + N.PackRattle
 	end
 	noise = noise * S.EventService.noiseMult()
 	if S.WindService.isGust() then

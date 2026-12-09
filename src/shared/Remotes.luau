@@ -17,6 +17,7 @@ local NAMES = {
 	"Story", -- village and siege: quests, shop, round banners, boss bar, story cards
 	"Loot", -- server -> client: a drop was picked up (for the fly-to-player effect)
 	"Village", -- village: shop purchases and the ride-out vote (client -> server), dialogue (server -> client)
+	"Worm", -- the death worm: actions to draw (server -> client), struggling in its jaws (client -> server)
 }
 
 local Remotes = {}

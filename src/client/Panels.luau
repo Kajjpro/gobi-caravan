@@ -15,7 +15,7 @@ local KIND_COLORS
 
 -- What got you, and what to do differently (clear failure feedback)
 local CAUSE_TEXT = {
-	worm = { "The Death Worm got you.", "It hears footsteps on sand. Crouch, move during sandstorms, and rest on grey rock." },
+	worm = { "The Death Worm swallowed you.", "It hears footsteps on sand. Walk or crouch, rest on rock, get out of the churning ring, and mash Space if it catches you." },
 	cold = { "The cold got you.", "Stay near friends, camels and fire. Sprinting keeps you a little warmer." },
 	chotgor = { "A Chotgor spirit touched you.", "Spirits hunt light. Put out the fire or beat the drum when one comes." },
 	almas = { "The Almas took you.", "It takes whoever is alone. Stay within sight of the group." },

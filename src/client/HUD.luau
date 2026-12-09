@@ -800,9 +800,11 @@ function HUD.update(dt)
 	refs.blessingRow.Visible = blessText ~= ""
 	refs.blessing.Text = string.upper(blessText)
 
-	-- vitals
-	refs.vitals.Visible = inGame and not prep
-	refs.vitalsShade.Visible = inGame and not prep
+	-- vitals (in the village only once the death worm is awake: then your noise matters)
+	local wmk = Workspace:FindFirstChild("WormMarker")
+	local wormAwake = wmk ~= nil and wmk:GetAttribute("State") ~= "Off" and wmk:GetAttribute("State") ~= "Dormant"
+	refs.vitals.Visible = inGame and (not prep or wormAwake)
+	refs.vitalsShade.Visible = inGame and (not prep or wormAwake)
 	for _, c in ipairs(refs.travelVitals or {}) do
 		c.Visible = not siege
 	end

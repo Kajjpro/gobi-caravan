@@ -323,6 +323,19 @@ end
 
 ---------------------------------------------------------------- attacking
 
+local lastEmptyNote = 0
+-- out of cartridges: say where more come from (not every click)
+function Combat.empty()
+	if os.clock() - lastEmptyNote < 6 then
+		return
+	end
+	lastEmptyNote = os.clock()
+	local where = C.State:GetAttribute("Siege") and "the armory, the supply chest after each round, or the big monsters" or "the smith"
+	if C.Panels and C.Panels.notify then
+		C.Panels.notify("Out of rifle cartridges. Switch to the bow (2) and get more from " .. where .. ".", "warn")
+	end
+end
+
 local function attack()
 	local id, def, tool = equippedWeapon()
 	if not id or not tool.Parent or tool.Parent ~= player.Character then
@@ -336,6 +349,13 @@ local function attack()
 	end
 	local now = os.clock()
 	if now < nextLocal then
+		return
+	end
+	-- an empty rifle only clicks
+	if id == "Rifle" and (player:GetAttribute("Ammo") or 0) <= 0 then
+		nextLocal = now + 0.5
+		sfx("UIClick", 0.6, 0.55)
+		Combat.empty()
 		return
 	end
 	nextLocal = now + def.Cooldown
@@ -409,6 +429,22 @@ local function buildUI(gui)
 		ZIndex = 21,
 		Parent = refs.cdBack,
 	}, { UI.corner(2) })
+
+	-- rifle cartridges, next to the cursor while the rifle is in hand
+	refs.ammo = UI.make("TextLabel", {
+		Name = "Ammo",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Size = UDim2.new(0, 120, 0, 18),
+		Font = UI.FontLabel,
+		TextSize = 15,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Color3.fromRGB(236, 200, 120),
+		Text = "",
+		Visible = false,
+		ZIndex = 20,
+		Parent = gui,
+	})
+	UI.textShadow(refs.ammo, 0.3)
 
 	-- red flash when hurt, and a pulsing edge when low
 	refs.flash = UI.make("Frame", {
@@ -484,6 +520,16 @@ local function update(dt)
 	local pos = UDim2.new(0, m.X, 0, m.Y - inset.Y)
 	refs.marker.Position = pos
 	refs.cdBack.Position = UDim2.new(0, m.X, 0, m.Y - inset.Y + 22)
+	local wid = equippedWeapon()
+	if wid == "Rifle" then
+		local n = player:GetAttribute("Ammo") or 0
+		refs.ammo.Visible = true
+		refs.ammo.Position = UDim2.new(0, m.X + 26, 0, m.Y - inset.Y)
+		refs.ammo.Text = n > 0 and (n .. "  rounds") or "EMPTY"
+		refs.ammo.TextColor3 = n == 0 and UI.Colors.Danger or (n <= 5 and UI.Colors.Warn or Color3.fromRGB(236, 200, 120))
+	else
+		refs.ammo.Visible = false
+	end
 	-- hold to keep swinging
 	if holding then
 		attack()
@@ -564,6 +610,8 @@ function Combat.init(ctx)
 			end
 		elseif kind == "Hurt" then
 			onHurt(a)
+		elseif kind == "Empty" then
+			Combat.empty()
 		elseif kind == "Knock" then
 			onKnock(a)
 		elseif kind == "Shake" then

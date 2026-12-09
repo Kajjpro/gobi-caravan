@@ -181,7 +181,41 @@ function WeaponService.resetRun()
 		for _, id in ipairs(Config.WeaponOrder) do
 			p:SetAttribute("Own_" .. id, (id == "Knife" or id == "Bow") and 1 or 0)
 		end
+		p:SetAttribute("Ammo", 0)
 	end
+end
+
+---------------------------------------------------------------- rifle cartridges
+
+function WeaponService.ammo(player)
+	return player:GetAttribute("Ammo") or 0
+end
+
+-- Adds cartridges (up to the pouch's limit). Returns how many went in.
+function WeaponService.addAmmo(player, n)
+	if WeaponService.tier(player, "Rifle") == 0 then
+		return 0
+	end
+	local have = WeaponService.ammo(player)
+	local put = math.max(0, math.min(n, Config.Ammo.Max - have))
+	if put > 0 then
+		player:SetAttribute("Ammo", have + put)
+	end
+	return put
+end
+
+function WeaponService.buyAmmo(player)
+	if WeaponService.tier(player, "Rifle") == 0 then
+		return false, "You need a rifle first."
+	end
+	if WeaponService.ammo(player) >= Config.Ammo.Max then
+		return false, "Your cartridge pouch is full."
+	end
+	if not S.Economy.spendCoins(player, Config.Ammo.PackPrice) then
+		return false, "Not enough coins."
+	end
+	local got = WeaponService.addAmmo(player, Config.Ammo.Pack)
+	return true, "+" .. got .. " cartridges (" .. WeaponService.ammo(player) .. " in your pouch)."
 end
 
 -- Buying and upgrading. `maxTier` is what this place allows (the blacksmith: 2, a fort Armory: its tier).
@@ -195,7 +229,13 @@ function WeaponService.buy(player, id)
 		return false, "Not enough coins."
 	end
 	player:SetAttribute("Own_" .. id, 1)
+	if id == "Rifle" then
+		player:SetAttribute("Ammo", math.max(WeaponService.ammo(player), Config.Ammo.Start))
+	end
 	WeaponService.giveLoadout(player)
+	if id == "Rifle" then
+		return true, def.Name .. " bought, with " .. Config.Ammo.Start .. " cartridges. More at the smith or the fort's armory."
+	end
 	return true, def.Name .. " bought."
 end
 
@@ -277,6 +317,10 @@ local function meleeAttack(player, def, id, dir, origin)
 		local m = hits[i].m
 		S.MonsterService.damage(m, dmg, player, { pos = m.pos + Vector3.new(0, m.def.Height * 0.55, 0), melee = true })
 	end
+	-- hacking at the death worm's body while it holds someone (or rears over you)
+	if S.WormAI.meleeHit(origin, def.Range) then
+		S.WormAI.hurt(player, dmg, origin + flat * def.Range * 0.7)
+	end
 	S.Remotes.get("Combat"):FireAllClients("Swing", player.UserId, id, origin, flat)
 end
 
@@ -319,12 +363,18 @@ local function rangedAttack(player, def, id, dir, origin)
 			end
 		end
 	end
+	-- the death worm, when it is out of the sand, stands in the way like anything else
+	local wormHit = S.WormAI.rayHit(origin, dir, maxT)
+	local wormT = wormHit and (wormHit - origin):Dot(dir) or math.huge
 	table.sort(hits, function(a, b)
 		return a.t < b.t
 	end)
 	local endPoint = origin + dir * maxT
 	local pierce = def.Pierce or 1
 	for _, hit in ipairs(hits) do
+		if hit.t > wormT then
+			break
+		end
 		if S.BaseService and S.BaseService.shotBlocked and S.BaseService.shotBlocked(origin, hit.pos) then
 			endPoint = hit.pos
 			break
@@ -339,6 +389,10 @@ local function rangedAttack(player, def, id, dir, origin)
 		if pierce <= 0 then
 			break
 		end
+	end
+	if wormHit and pierce > 0 and not (S.BaseService and S.BaseService.shotBlocked and S.BaseService.shotBlocked(origin, wormHit)) then
+		S.WormAI.hurt(player, dmg, wormHit)
+		endPoint = wormHit
 	end
 	S.Remotes.get("Combat"):FireAllClients("Shot", player.UserId, id, origin, endPoint)
 end
@@ -360,6 +414,15 @@ local function onAttack(player, dir)
 	local now = os.clock()
 	if now < (nextAttack[player] or 0) then
 		return
+	end
+	-- the rifle needs a cartridge for every shot
+	if id == "Rifle" then
+		if WeaponService.ammo(player) <= 0 then
+			nextAttack[player] = now + 0.4
+			S.Remotes.get("Combat"):FireClient(player, "Empty")
+			return
+		end
+		player:SetAttribute("Ammo", WeaponService.ammo(player) - 1)
 	end
 	nextAttack[player] = now + def.Cooldown * 0.92 -- a little slack for latency
 	dir = dir.Unit
@@ -396,6 +459,9 @@ function WeaponService.start()
 			if player:GetAttribute("Own_" .. id) == nil then
 				player:SetAttribute("Own_" .. id, (id == "Knife" or id == "Bow") and 1 or 0)
 			end
+		end
+		if player:GetAttribute("Ammo") == nil then
+			player:SetAttribute("Ammo", 0)
 		end
 		player.CharacterAdded:Connect(function()
 			player:WaitForChild("Backpack", 5)

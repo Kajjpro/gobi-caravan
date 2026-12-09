@@ -81,7 +81,7 @@ local function inDanger()
 	return (state == "Hunt" or state == "Telegraph") and dist < 90 and not player:GetAttribute("OnRock"), dist
 end
 
--- Nearest grey rock / slate (safe from the worm), found by sampling the ground
+-- Nearest rock / slate (safe from the worm), found by sampling the ground
 local safeSpot, safeAt = nil, 0
 local function nearestSafe()
 	if os.clock() - safeAt < 0.5 then
@@ -297,7 +297,7 @@ local function buildSteps()
 			id = "worm",
 			urgent = true,
 			text = "THE WORM IS HUNTING  " .. math.floor(wdist) .. "m",
-			how = spot and "Get onto the grey rock (follow the red marker), or crouch (C) and stand still until it gives up."
+			how = spot and "Get onto the rock (follow the red marker), or crouch (C) and stand still until it gives up. If the sand churns in a ring, get out of it!"
 				or "No rock nearby: crouch (C) and stand completely still. Don't sprint, don't beat the drum.",
 			done = false,
 			target = spot,
@@ -406,7 +406,7 @@ local function buildTracker(gui)
 	})
 	UI.textShadow(head, 0.3)
 	refs.ruleLabels = {}
-	for i = 1, 5 do
+	for i = 1, 6 do
 		local l = UI.make("TextLabel", {
 			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
@@ -464,10 +464,11 @@ end
 local function ruleList()
 	local gold = '<font color="#F6D08C">'
 	local list = {
-		gold .. "Grey rock is safe.</font> It can't hear you there.",
+		gold .. "Rock and camp stones are safe.</font> It can't come up through stone.",
 		gold .. "On sand:</font> walk or crouch (C). Never sprint.",
-		gold .. "Ripples coming?</font> Freeze, or get on rock.",
-		gold .. "Sandstorm:</font> move fast, it hides your noise.",
+		gold .. "A ridge racing at you?</font> Freeze, or get on rock.",
+		gold .. "Sand churning in a ring?</font> Get OUT of the ring.",
+		gold .. "Caught?</font> Mash Space. Friends: shoot it!",
 	}
 	if C.Util.hasRole(player, "CamelDriver") then
 		table.insert(list, gold .. "Camels carry firewood.</font> Don't sprint. K: kneel.")

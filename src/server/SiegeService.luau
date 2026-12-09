@@ -353,12 +353,19 @@ local function roundPhase(r, my)
 	local lastGroupT = W.Groups[#W.Groups][1]
 	local bossStarted = false
 	local nextBoss = (r == 3) and (lastGroupT + (W.BossDelay or 35)) or math.huge
+	local wormOn = false
 	while true do
 		task.wait(0.25)
 		if stale(my) then
 			return false
 		end
 		local now = os.clock() - t0
+		-- a while into each round the noise of the battle wakes the death worm: it circles the fort
+		-- under the sand and takes whatever runs out there, monster or man
+		if not wormOn and now > 20 + (3 - r) * 8 and not bossStarted then
+			wormOn = true
+			S.WormAI.beginSiege(S.MapBuilder.camps[1].center, Config.Map.FortCampRadius)
+		end
 		while gi <= #W.Groups and now >= W.Groups[gi][1] do
 			spawnGroup(W.Groups[gi], my)
 			gi = gi + 1
@@ -374,6 +381,7 @@ local function roundPhase(r, my)
 
 		if r == 3 and not bossStarted and spawnedAll and (alive == 0 or now >= nextBoss) then
 			bossStarted = true
+			S.WormAI.stop() -- the Warden's fight is its own
 			local res = SiegeService.bossFight(my)
 			if res == "lost" or res == false then
 				return res
@@ -501,6 +509,7 @@ end
 function SiegeService.abort()
 	token = token + 1
 	active = false
+	S.WormAI.stop()
 	setS("Siege", false)
 	setS("FortOpen", false)
 	setS("SiegePhase", "")
@@ -557,6 +566,7 @@ function SiegeService.run()
 			-- same round again
 		else
 			res = roundPhase(r, my)
+			S.WormAI.stop()
 			if res == false then
 				return nil
 			end

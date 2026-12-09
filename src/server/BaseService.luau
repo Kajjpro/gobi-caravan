@@ -634,6 +634,22 @@ function BaseService.armoryUpgrade(player, weaponId)
 	end
 end
 
+function BaseService.armoryAmmo(player)
+	local e = entries.AR
+	if not e or e.tier < 1 or not built then
+		return
+	end
+	if not nearEnough(player, e, 18) then
+		return
+	end
+	local ok, msg = S.WeaponService.buyAmmo(player)
+	toPlayer(player, "armory", msg, ok)
+	if ok then
+		sfx("Hammer", worldPos(e), 0.5, 1.4)
+		remote():FireClient(player, "OpenArmory", tierDef(e).MaxWeaponTier or 1)
+	end
+end
+
 -- Free healing between rounds (a share of what is missing)
 function BaseService.restoreFraction(f)
 	for _, e in ipairs(order) do
@@ -1042,6 +1058,8 @@ function BaseService.start()
 			BaseService.repair(player, a)
 		elseif action == "Armory" and type(a) == "string" then
 			BaseService.armoryUpgrade(player, a)
+		elseif action == "ArmoryAmmo" then
+			BaseService.armoryAmmo(player)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(p)

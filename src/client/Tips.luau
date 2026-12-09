@@ -57,7 +57,7 @@ local function check()
 	-- most urgent first
 	local wm = Workspace:FindFirstChild("WormMarker")
 	if wm and wm:GetAttribute("State") == "Hunt" and C.Util.flatDist(wm.Position, hrp.Position) < 70 and not player:GetAttribute("OnRock") then
-		if tip("worm", "Something is moving under the sand! Get onto the grey rock, or crouch (C) and stay still.") then
+		if tip("worm", "Something is moving under the sand! Get onto rock, or crouch (C) and stay still. If the sand churns in a ring under you, get out of the ring!") then
 			return
 		end
 	end
@@ -79,7 +79,7 @@ local function check()
 	if phase == "Travel" and C.Util.hasRole(player, "Navigator") and tip("nav", "You're the Navigator. Only you see the compass. Lead the way, and press G to mark a spot.") then
 		return
 	end
-	if phase == "Travel" and not C.Util.hasRole(player, "Navigator") and tip("follow", "Follow the Navigator. Grey rock is safe ground. Sand is where the worm hunts.") then
+	if phase == "Travel" and not C.Util.hasRole(player, "Navigator") and tip("follow", "Follow the Navigator. Rock and camp stones are safe ground. Sand is where the worm hunts.") then
 		return
 	end
 	if phase == "Travel" and night == 1 then

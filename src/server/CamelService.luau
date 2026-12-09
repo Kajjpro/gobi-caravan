@@ -332,7 +332,7 @@ local function leaderFor(camel)
 	return best
 end
 
--- A spot on grey rock near the leader, different for each camel. Cached so we
+-- A spot on rock near the leader, different for each camel. Cached so we
 -- don't raycast every frame.
 local function safeSpotNear(camel, center)
 	if camel.safeSpot and camel.safeCenter and Util.flatDist(camel.safeCenter, center) < 3 and os.clock() - camel.safeAt < 1.5 then
@@ -430,7 +430,7 @@ local function tick(dt)
 				local side = (camel.index % 2 == 1) and 6 or -6
 				local target = hrp.Position - back * (Config.Camel.FollowDistance * camel.index) + right * side
 				local arrive = 3
-				-- leader is on grey rock: the camels climb onto the rock too
+				-- leader is on rock: the camels climb onto the rock too
 				local spot
 				if leader:GetAttribute("OnRock") then
 					spot = safeSpotNear(camel, hrp.Position)

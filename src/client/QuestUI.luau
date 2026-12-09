@@ -484,6 +484,27 @@ function QuestUI.refreshShop()
 			end)
 		end
 	end
+	-- rifle cartridges
+	local A = C.Config.Ammo
+	local hasRifle = (player:GetAttribute("Own_Rifle") or 0) > 0
+	local ammo = player:GetAttribute("Ammo") or 0
+	local row = UI.make("Frame", { Size = UDim2.new(1, 0, 0, 50), BackgroundColor3 = Color3.fromRGB(30, 26, 22), BackgroundTransparency = 0.2, LayoutOrder = #C.Config.WeaponOrder + 1, Parent = list }, { UI.corner(8) })
+	UI.make("TextLabel", { Position = UDim2.new(0, 12, 0, 4), Size = UDim2.new(0.6, 0, 0, 20), Text = "Rifle cartridges  x" .. A.Pack, Font = UI.FontBold, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
+	UI.make("TextLabel", { Position = UDim2.new(0, 12, 0, 25), Size = UDim2.new(0.68, 0, 0, 16), Text = hasRifle and ("You carry " .. ammo .. " of " .. A.Max .. ". Big monsters and supply chests drop more.") or "For the Berdan Rifle. It comes with " .. A.Start .. ".", TextSize = 12, TextColor3 = UI.Colors.Muted, TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
+	if hasRifle then
+		local ok = coins >= A.PackPrice and ammo < A.Max
+		UI.button({
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -10, 0.5, 0),
+			Size = UDim2.new(0, 110, 0, 32),
+			Text = A.PackPrice .. " coins",
+			TextSize = 14,
+			BackgroundTransparency = ok and 0 or 0.55,
+			Parent = row,
+		}, function()
+			C.Remotes.get("Village"):FireServer("BuyAmmo")
+		end)
+	end
 end
 
 local function buildShop()
@@ -587,16 +608,14 @@ local function refreshJournal()
 	end
 	head("THE CASE: WHAT HAPPENED TO TOMOR?")
 	local clueLines = {}
-	for _, id in ipairs({ "felt", "knot", "spiral", "tracks", "cracked", "picks", "coin", "lid", "amulet", "journal" }) do
+	local CASE_CLUES = { "felt", "knot", "spiral", "tracks", "cracked", "picks", "coin", "lid", "amulet", "journal" }
+	for _, id in ipairs(CASE_CLUES) do
 		if clues[id] then
 			local c = Story.Clues[id]
 			table.insert(clueLines, "•  " .. c.Title .. ": " .. c.Text)
 		end
 	end
-	local total = 0
-	for _ in pairs(Story.Clues) do
-		total = total + 1
-	end
+	local total = #CASE_CLUES
 	entry("Clues found  " .. #clueLines .. "/" .. total, #clueLines > 0 and clueLines or { "None yet. Talk to Dorj and search the abandoned places." })
 	if caseQuest or caseOver then
 		for i, c in ipairs(Story.Case) do
@@ -618,7 +637,7 @@ local function refreshJournal()
 	end
 	head("WHAT THE CARAVAN HAS LEARNED")
 	local any = false
-	for _, kind in ipairs({ "Stalker", "Brute", "Screecher", "Ravager", "Mangas" }) do
+	for _, kind in ipairs({ "Worm", "Stalker", "Brute", "Screecher", "Ravager", "Mangas" }) do
 		if beasts[kind] or (kind == "Mangas" and C.State:GetAttribute("BossName")) then
 			any = true
 			entry(Story.Bestiary[kind].Name, Story.Bestiary[kind].Lines)

@@ -149,7 +149,7 @@ local function buildTerrain()
 
 	-- camp plateaus (slate)
 	for i = 0, 2 do
-		terrain:FillCylinder(CFrame.new(CAMP_XZ[i].X, -2.5, CAMP_XZ[i].Y), 8, campRadius(i), Enum.Material.Ground)
+		terrain:FillCylinder(CFrame.new(CAMP_XZ[i].X, -2.5, CAMP_XZ[i].Y), 8, campRadius(i), Enum.Material.Slate)
 	end
 	-- monastery plateau
 	terrain:FillCylinder(CFrame.new(CAMP_XZ[3].X, -2.5, CAMP_XZ[3].Y), 8, 55, Enum.Material.Basalt)
