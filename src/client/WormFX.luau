@@ -1013,13 +1013,32 @@ local function struggleInput(_, inputState)
 	return swallowed and Enum.ContextActionResult.Sink or Enum.ContextActionResult.Pass
 end
 
+local insideSound
+
 local function setSwallowed(on)
 	if on == swallowed then
 		return
 	end
 	swallowed = on
 	hud.maw.frame.Visible = on
+	if insideSound then
+		insideSound:Destroy()
+		insideSound = nil
+	end
 	if on then
+		-- muffled: your own heartbeat, pounding, inside the thing
+		insideSound = Instance.new("Sound")
+		insideSound.SoundId = Config.Sounds.Heartbeat
+		insideSound.Looped = true
+		insideSound.Volume = 1.6
+		insideSound.PlaybackSpeed = 1.45
+		local eq = Instance.new("EqualizerSoundEffect")
+		eq.HighGain = -30
+		eq.MidGain = -8
+		eq.LowGain = 6
+		eq.Parent = insideSound
+		insideSound.Parent = game:GetService("SoundService")
+		insideSound:Play()
 		camera.CameraType = Enum.CameraType.Scriptable
 		ContextActionService:BindActionAtPriority("WormStruggle", struggleInput, true, 3000, Enum.KeyCode.Space, Enum.KeyCode.E, Enum.KeyCode.ButtonA, Enum.UserInputType.MouseButton1)
 		ContextActionService:SetTitle("WormStruggle", "STRUGGLE")
