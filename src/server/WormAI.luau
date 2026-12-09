@@ -53,6 +53,17 @@ local function serverNow()
 	return Workspace:GetServerTimeNow()
 end
 
+-- run stats for the end screen
+local function stat(name, n)
+	S.State:SetAttribute(name, (S.State:GetAttribute(name) or 0) + (n or 1))
+end
+
+function WormAI.resetStats()
+	for _, k in ipairs({ "WormDodges", "WormRescues", "WormEaten", "WormMonsters" }) do
+		S.State:SetAttribute(k, 0)
+	end
+end
+
 local function remote()
 	return S.Remotes.get("Worm")
 end
@@ -337,12 +348,14 @@ local function releaseVictim(outcome)
 			hrp.Anchored = false
 		end
 		if outcome == "spit" then
+			stat("WormRescues")
 			S.PlayerService.damage(p, mode == "day" and SG.SpitDamageDay or SG.SpitDamage, "worm")
 			S.Remotes.get("Notify"):FireAllClients(p.DisplayName .. " tore free of the worm's jaws!", "good")
 		end
 		return
 	end
 	-- swallowed
+	stat("WormEaten")
 	if mode == "day" then
 		S.Economy.clearPack(p)
 		if hrp then
@@ -448,6 +461,13 @@ local function bite()
 			S.MonsterService.kill(m, nil)
 			ate = ate + 1
 		end
+	end
+	if ate > 0 then
+		stat("WormMonsters", ate)
+	end
+	-- it came up under someone and they were already out of the ring: a dodge
+	if not caught and act.targetKind == "player" then
+		stat("WormDodges")
 	end
 	if ate > 0 and mode == "siege" and not siegeNotified then
 		siegeNotified = true
@@ -649,7 +669,8 @@ local function tick(dt)
 		pos = pos:Lerp(lockPos, math.min(1, dt * 4))
 		publish()
 		if now >= stateUntil then
-			erupt(lockPos, { dir = heading })
+			local a = erupt(lockPos, { dir = heading })
+			a.targetKind = target and target.kind or nil
 		end
 		return
 	end

@@ -558,6 +558,7 @@ function GameManager.requestStart(player)
 	S.State:SetAttribute("RunStart", workspace:GetServerTimeNow())
 	S.State:SetAttribute("Deaths", 0)
 	S.State:SetAttribute("Retries", 0)
+	S.WormAI.resetStats()
 	task.spawn(runPrep)
 end
 

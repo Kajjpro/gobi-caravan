@@ -861,6 +861,10 @@ local function updateOverlays()
 			.. "   ·   Deaths " .. (st:GetAttribute("Deaths") or 0)
 			.. "   ·   Retries " .. (st:GetAttribute("Retries") or 0)
 			.. "   ·   Camels saved " .. (st:GetAttribute("CamelsLeft") or 0)
+			.. "\nThe worm: dodged " .. (st:GetAttribute("WormDodges") or 0)
+			.. "   ·   pulled from its jaws " .. (st:GetAttribute("WormRescues") or 0)
+			.. "   ·   swallowed " .. (st:GetAttribute("WormEaten") or 0)
+			.. "   ·   monsters it ate " .. (st:GetAttribute("WormMonsters") or 0)
 	end
 	setOverlay(refs.fail, (phase == "Fail"))
 	if phase == "Fail" then
