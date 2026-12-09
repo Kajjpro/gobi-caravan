@@ -61,43 +61,46 @@ local function nearCamp(x, z, extra)
 	return false
 end
 
--- The desert carries on to the horizon: flat sand slabs around the terrain, just under its surface,
--- out to where the haze swallows everything. Without them the world ends in a hard edge and the
--- sky shows underneath it.
+-- The desert carries on to the horizon. Plain parts stop drawing ~1500 studs out (the sky then shows
+-- under the world's edge), but terrain draws far further, so the outer desert is terrain too: a thin
+-- sand sheet in chunks, then slow rolling dunes, all far enough out that nobody walks there.
 function MapBuilder.buildHorizon(half, zMin, zMax)
-	local folder = Instance.new("Folder")
-	folder.Name = "Horizon"
-	local REACH, TILE, TOP = 7000, 2048, -0.35
-	local function slab(x0, x1, z0, z1)
-		local x = x0
-		while x < x1 do
-			local w = math.min(TILE, x1 - x)
-			local z = z0
-			while z < z1 do
-				local d = math.min(TILE, z1 - z)
-				local p = Instance.new("Part")
-				p.Name = "Sand"
-				p.Anchored = true
-				p.CanCollide = false
-				p.CanQuery = false
-				p.CanTouch = false
-				p.CastShadow = false
-				p.Material = Enum.Material.Sand
-				p.Color = Color3.fromRGB(198, 154, 100)
-				p.Size = Vector3.new(w, 4, d)
-				p.CFrame = CFrame.new(x + w / 2, TOP - 2, z + d / 2)
-				p.Parent = folder
-				z = z + d
+	local REACH, CHUNK = 2600, 1024
+	local cx, cz = 0, (zMin + zMax) / 2
+	local x0, x1 = cx - REACH, cx + REACH
+	local z0, z1 = cz - REACH - (zMax - zMin) / 2, cz + REACH + (zMax - zMin) / 2
+	local function inside(x, z, pad)
+		return x > -half - pad and x < half + pad and z > zMin - pad and z < zMax + pad
+	end
+	local x = x0
+	while x < x1 do
+		local z = z0
+		while z < z1 do
+			local w, d = math.min(CHUNK, x1 - x), math.min(CHUNK, z1 - z)
+			local mx, mz = x + w / 2, z + d / 2
+			-- chunks overlapping the playable strip are skipped where they would cover it entirely
+			if not (inside(x, z, 0) and inside(x + w, z + d, 0)) then
+				terrain:FillBlock(CFrame.new(mx, -4, mz), Vector3.new(w, 8, d), Enum.Material.Sand)
 			end
-			x = x + w
+			z = z + d
+		end
+		x = x + CHUNK
+		task.wait()
+	end
+	-- rolling dunes, larger the further out they sit, so the skyline is never a flat ruler line
+	local drng = Random.new(77)
+	for i = 1, 90 do
+		local ang = drng:NextNumber(0, math.pi * 2)
+		local dist = drng:NextNumber(420, REACH - 200)
+		local px, pz = cx + math.cos(ang) * dist, cz + math.sin(ang) * dist * 1.25
+		if not inside(px, pz, 120) then
+			local r = 30 + dist / REACH * drng:NextNumber(40, 110)
+			terrain:FillBall(Vector3.new(px, -r * 0.62, pz), r, Enum.Material.Sand)
+		end
+		if i % 20 == 0 then
+			task.wait()
 		end
 	end
-	local inset = 6 -- tuck the slabs a little under the terrain edge so no seam of sky shows
-	slab(-REACH, -half + inset, zMin - REACH, zMax + REACH) -- west
-	slab(half - inset, REACH, zMin - REACH, zMax + REACH) -- east
-	slab(-half + inset, half - inset, zMin - REACH, zMin + inset) -- south
-	slab(-half + inset, half - inset, zMax - inset, zMax + REACH) -- north
-	folder.Parent = workspace
 end
 
 local function buildTerrain()
