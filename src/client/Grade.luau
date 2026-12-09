@@ -147,8 +147,10 @@ end
 
 local fx = {}
 
+-- The server creates the Atmosphere and the post effects; wait for its copies rather than making
+-- local ones, or a second, default-coloured Atmosphere and doubled grade/bloom stack on top.
 local function ensure(className, name, parent)
-	local inst = parent:FindFirstChild(name)
+	local inst = parent:WaitForChild(name, 8)
 	if not inst then
 		inst = Instance.new(className)
 		inst.Name = name
@@ -190,14 +192,16 @@ local function apply(clock)
 	Lighting.EnvironmentSpecularScale = L.envS
 	Lighting.ShadowSoftness = L.soft
 
-	local atmo = fx.atmo
-	if atmo then
-		atmo.Density = L.density
-		atmo.Offset = L.offset
-		atmo.Color = L.aColor
-		atmo.Decay = L.decay
-		atmo.Glare = L.glare
-		atmo.Haze = L.haze
+	-- every Atmosphere gets the look, so a stray one (an old place copy, a plugin) can't tint the horizon
+	for _, atmo in ipairs(Lighting:GetChildren()) do
+		if atmo:IsA("Atmosphere") then
+			atmo.Density = L.density
+			atmo.Offset = L.offset
+			atmo.Color = L.aColor
+			atmo.Decay = L.decay
+			atmo.Glare = L.glare
+			atmo.Haze = L.haze
+		end
 	end
 	fx.grade.TintColor = L.tint
 	fx.grade.Saturation = L.sat
@@ -218,7 +222,7 @@ end
 
 function Grade.init(ctx)
 	C = ctx
-	fx.atmo = Lighting:FindFirstChildOfClass("Atmosphere") or ensure("Atmosphere", "Atmosphere", Lighting)
+	ensure("Atmosphere", "Atmosphere", Lighting)
 	fx.grade = ensure("ColorCorrectionEffect", "GobiGrade", Lighting)
 	fx.bloom = ensure("BloomEffect", "GobiBloom", Lighting)
 	fx.rays = ensure("SunRaysEffect", "GobiRays", Lighting)
@@ -231,7 +235,9 @@ function Grade.init(ctx)
 
 	-- a gentle far blur: distant dunes go soft like a real lens; the lobby close-up keeps its own
 	local camera = Workspace.CurrentCamera
-	local dof = ensure("DepthOfFieldEffect", "GobiLens", Lighting)
+	local dof = Lighting:FindFirstChild("GobiLens") or Instance.new("DepthOfFieldEffect")
+	dof.Name = "GobiLens"
+	dof.Parent = Lighting
 	dof.FarIntensity = 0.1
 	dof.NearIntensity = 0
 	dof.FocusDistance = 90

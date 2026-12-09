@@ -570,6 +570,14 @@ function GameManager.init(services)
 		atmosphere = Instance.new("Atmosphere")
 		atmosphere.Parent = Lighting
 	end
+	atmosphere.Name = "Atmosphere"
+	for _, extra in ipairs(Lighting:GetChildren()) do
+		if extra:IsA("Atmosphere") and extra ~= atmosphere then
+			extra:Destroy() -- two atmospheres blend unpredictably: keep exactly one
+		end
+	end
+	atmosphere.Color = Color3.fromRGB(222, 184, 146)
+	atmosphere.Decay = Color3.fromRGB(136, 104, 86)
 	Lighting.GlobalShadows = true
 	Lighting.GeographicLatitude = 43 -- the Gobi: the sun and moon cross low in the south
 	Lighting.EnvironmentDiffuseScale = 1
