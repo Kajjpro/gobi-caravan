@@ -158,6 +158,172 @@ end
 
 ---------------------------------------------------------------- registering
 
+---------------------------------------------------------------- jointed rigs
+-- Each monster mesh was split into limbs in Studio (ReplicatedStorage.MonsterRigs: head, body/torso,
+-- legs, arms, wings, tail; each part carries its offset "Rel" from the whole mesh's centre). When a
+-- rig exists the single mesh is hidden on this client and the rig is drawn instead, with every
+-- limb turning on its own joint: legs step, arms swing and slam, heads look and lunge, tails sway,
+-- wings flap. The whole-body motion above (gait bob, lean, knockback, hit-stop) still drives the rig.
+
+local RIGS = game:GetService("ReplicatedStorage"):FindFirstChild("MonsterRigs")
+
+local function jointKind(name)
+	if name == "front legs" or name == "hind legs" or name == "left leg" or name == "right leg" then
+		return "leg"
+	elseif name == "left arm" or name == "right arm" then
+		return "arm"
+	elseif name == "left wing" or name == "right wing" then
+		return "wing"
+	elseif name == "head" then
+		return "head"
+	elseif name == "tail" then
+		return "tail"
+	end
+	return "root"
+end
+
+local function buildRig(a)
+	local template = RIGS and RIGS:FindFirstChild(a.kind)
+	if not template then
+		return
+	end
+	local scale = a.baseSize.Y / (template:GetAttribute("Height") or a.baseSize.Y)
+	local rig = Instance.new("Model")
+	rig.Name = "Rig"
+	local joints = {}
+	for _, src in ipairs(template:GetChildren()) do
+		if src:IsA("BasePart") then
+			local p = src:Clone()
+			p.Size = src.Size * scale
+			local rel = src:GetAttribute("Rel")
+			rel = rel - rel.Position + rel.Position * scale
+			local kind = jointKind(src.Name)
+			local sz = p.Size
+			-- where each limb turns: hips and shoulders at the top, the neck behind the head, the
+			-- root of the tail, the inner edge of each wing
+			local pivot
+			if kind == "leg" or kind == "arm" then
+				pivot = CFrame.new(rel.X, rel.Y + sz.Y * 0.42, rel.Z)
+			elseif kind == "head" then
+				pivot = CFrame.new(rel.X, rel.Y - sz.Y * 0.25, rel.Z + sz.Z * 0.35)
+			elseif kind == "tail" then
+				pivot = CFrame.new(rel.X, rel.Y + sz.Y * 0.2, rel.Z - sz.Z * 0.45)
+			elseif kind == "wing" then
+				pivot = CFrame.new(rel.X - math.sign(rel.X) * sz.X * 0.45, rel.Y, rel.Z)
+			else
+				pivot = CFrame.new(rel.Position)
+			end
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Parent = rig
+			table.insert(joints, {
+				part = p,
+				kind = kind,
+				name = src.Name,
+				side = (src.Name == "front legs" or rel.X > 0.05) and 1 or -1,
+				pivot = pivot,
+				fromPivot = pivot:Inverse() * rel,
+				ang = Vector3.zero,
+			})
+		end
+	end
+	rig.Parent = a.model
+	a.rig = rig
+	a.joints = joints
+	a.body.LocalTransparencyModifier = 1 -- hide the one-piece mesh here; the rig is drawn instead
+	if a.flash then
+		a.flash.Adornee = rig
+	end
+end
+
+-- Target angles (pitch X, yaw Y, roll Z) for one limb this frame.
+local function limbTarget(a, j, anim, t, evAge)
+	local moving = anim == "Walk" or anim == "Run" or anim == "Charge"
+	local run = anim == "Run" or anim == "Charge"
+	local ph = a.phase
+	local biped = a.kind == "Brute" or a.kind == "Mangas"
+	local striking = a.evName == "Attack" or a.evName == "Slam"
+	if anim == "Dead" then
+		if j.kind == "leg" then
+			return Vector3.new(j.side * 0.6, 0, 0)
+		elseif j.kind == "head" then
+			return Vector3.new(0.5, 0, 0.3)
+		elseif j.kind == "wing" then
+			return Vector3.new(0, 0, j.side * -0.4)
+		end
+		return Vector3.zero
+	end
+	if j.kind == "leg" then
+		if moving then
+			local amp = run and 0.75 or 0.42
+			if biped then
+				amp = run and 0.5 or 0.32
+			end
+			-- left and right (or front and hind) move in opposite phase
+			return Vector3.new(math.sin(ph * 2 + (j.side > 0 and 0 or math.pi)) * amp, 0, 0)
+		elseif anim == "Windup" and not biped then
+			return Vector3.new(j.side * 0.25, 0, 0) -- crouch, ready to spring
+		elseif anim == "Stunned" then
+			return Vector3.new(math.sin(t * 9 + j.side) * 0.08, 0, j.side * 0.12)
+		end
+		return Vector3.zero
+	elseif j.kind == "arm" then
+		if anim == "Windup" then
+			return Vector3.new(-2.3, 0, j.side * 0.25) -- both fists raised over the head
+		elseif striking and evAge < 0.45 then
+			return Vector3.new(0.9, 0, j.side * 0.1) -- brought down
+		elseif anim == "Scream" then
+			return Vector3.new(-0.6, 0, j.side * 0.9) -- thrown wide
+		elseif moving then
+			return Vector3.new(-math.sin(ph * 2 + (j.side > 0 and 0 or math.pi)) * (run and 0.55 or 0.35), 0, j.side * 0.06)
+		elseif anim == "Stunned" then
+			return Vector3.new(0.5, 0, j.side * 0.2)
+		end
+		return Vector3.new(math.sin(t * 1.8) * 0.04, 0, j.side * (0.04 + math.sin(t * 1.8) * 0.02))
+	elseif j.kind == "head" then
+		if anim == "Windup" then
+			return Vector3.new(-0.35, 0, 0) -- head pulled back
+		elseif striking and evAge < 0.35 then
+			return Vector3.new(0.45, 0, 0) -- snap forward
+		elseif anim == "Scream" then
+			return Vector3.new(-0.55, math.sin(t * 20) * 0.05, 0)
+		elseif anim == "Stunned" then
+			return Vector3.new(0.4, math.sin(t * 3) * 0.3, math.sin(t * 2) * 0.15)
+		elseif moving then
+			return Vector3.new(math.sin(ph * 4) * 0.06, 0, 0)
+		end
+		-- idle: look around now and then
+		return Vector3.new(math.sin(t * 0.5) * 0.08, math.sin(t * 0.31) * 0.45 + math.sin(t * 0.13) * 0.2, 0)
+	elseif j.kind == "tail" then
+		local speed = moving and (run and 9 or 5) or 2
+		local amp = moving and 0.35 or 0.2
+		return Vector3.new(moving and -0.2 or 0.1, math.sin(t * speed) * amp, 0)
+	elseif j.kind == "wing" then
+		-- always aloft: a slow beat when gliding, fast when screaming or diving
+		local rate = anim == "Scream" and 16 or (moving and 9 or 6)
+		local amp = anim == "Scream" and 0.9 or 0.6
+		return Vector3.new(0, 0, j.side * math.sin(t * rate) * amp)
+	end
+	return Vector3.zero
+end
+
+local function poseRig(a, final, anim, now, dt, evAge)
+	if not a.rig then
+		return
+	end
+	local t = now + a.phase * 0.1
+	local k = 1 - math.exp(-dt * 14)
+	local fade = a.body.Transparency
+	for _, j in ipairs(a.joints) do
+		local target = limbTarget(a, j, anim, t, evAge)
+		j.ang = j.ang + (target - j.ang) * k
+		j.part.CFrame = final * j.pivot * CFrame.Angles(j.ang.X, j.ang.Y, j.ang.Z) * j.fromPivot
+		j.part.Transparency = fade
+	end
+end
+
 local function register(model)
 	if actors[model] then
 		return
@@ -197,6 +363,7 @@ local function register(model)
 	hl.Parent = body
 	a.flash = hl
 	makeBar(a)
+	pcall(buildRig, a)
 	actors[model] = a
 	-- rising dust when it appears
 	local pose = model:GetAttribute("Pose")
@@ -512,6 +679,7 @@ local function animate(a, dt, now)
 	end
 	body.CFrame = final
 	root.CFrame = base
+	poseRig(a, final, anim, now, dt, now - a.evT)
 end
 
 -- A hit from this player landed: hold the pose for a moment, shove the body, spray debris.
