@@ -525,11 +525,8 @@ end
 
 local function drawAction(now)
 	local a = cur.a
-	local t = now - a.t0
+	local t = math.max(0, now - a.t0) -- before the start: the whole body still waiting under the sand
 	local r = rig
-	if t < 0 then
-		return
-	end
 	advance(cur.trail, a, t)
 	local head = WormPath.headAt(a, t)
 	local sway0 = WormPath.sway(a, t, 0)
@@ -1056,7 +1053,8 @@ local function updateSwallowed(now)
 		local h = rig.head.CFrame
 		local fwd = h.XVector
 		camera.FieldOfView = 84
-		camera.CFrame = CFrame.lookAt(h.Position + fwd * 0.6, h.Position + fwd * 6) * CFrame.Angles(0, 0, math.sin(now * 7) * 0.25)
+		local eye = h.Position + fwd * (rig.headLen * 0.5 + 0.4)
+		camera.CFrame = CFrame.lookAt(eye, eye + fwd * 8) * CFrame.Angles(0, 0, math.sin(now * 7) * 0.25)
 	end
 end
 

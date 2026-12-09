@@ -240,9 +240,14 @@ end
 
 ---------------------------------------------------------------- highlights, markers
 
+local marker -- defined below
+
 local function reveal(list, duration)
 	for _, inst in ipairs(list or {}) do
-		if typeof(inst) == "Instance" and inst.Parent then
+		if typeof(inst) == "Instance" and inst.Parent and inst.Name == "WormMarker" then
+			-- the worm itself is under the sand: mark where it is instead
+			marker(inst.Position, duration or 6, Color3.fromRGB(255, 50, 40), "WORM")
+		elseif typeof(inst) == "Instance" and inst.Parent then
 			local h = Instance.new("Highlight")
 			h.FillColor = Color3.fromRGB(255, 60, 40)
 			h.FillTransparency = 0.5
@@ -264,7 +269,7 @@ local function reveal(list, duration)
 	end
 end
 
-local function marker(pos, duration, color, text)
+function marker(pos, duration, color, text)
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
@@ -353,6 +358,10 @@ local function update(dt)
 	local wormShake = 0
 	local wm = Workspace:FindFirstChild("WormMarker")
 	local hrp = C.Util.hrp(player)
+	local wst = wm and wm:GetAttribute("State")
+	if wst == "Off" or wst == "Dormant" then
+		wm = nil -- asleep under the sand: nothing to feel
+	end
 	if wm and hrp then
 		local d = C.Util.flatDist(wm.Position, hrp.Position)
 		local st = wm:GetAttribute("State")
