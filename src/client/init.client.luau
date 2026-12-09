@@ -37,7 +37,7 @@ ctx.uiBlocking = function()
 	return false
 end
 
-local modules = { "Audio", "HUD", "Panels", "Cinematic", "Smooth", "Guide", "Events", "Scares", "House", "Dread", "Effects", "Tips", "Input", "Prompts", "Voice", "MonsterFX", "Combat", "BaseUI", "WaveHUD", "QuestUI" }
+local modules = { "Audio", "HUD", "Panels", "Cinematic", "Smooth", "Guide", "Events", "Scares", "House", "Dread", "Effects", "Tips", "Input", "Prompts", "Voice", "MonsterFX", "Combat", "BaseUI", "WaveHUD", "QuestUI", "SkyCycle", "Ambience" }
 for _, name in ipairs(modules) do
 	local mod = require(script:WaitForChild(name))
 	local ok, err = pcall(mod.init, ctx)

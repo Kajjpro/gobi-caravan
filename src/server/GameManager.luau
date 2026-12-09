@@ -36,6 +36,34 @@ end
 
 ---------------------------------------------------------------- lighting
 
+-- The sky clock. The server never sets Lighting.ClockTime directly: it publishes a "sky leg"
+-- (from-hour, to-hour, seconds, start time) and every client moves the sun, the moon and the
+-- shadows along it smoothly each frame. Hours past 24 wrap into the next morning.
+local function skyNow()
+	local st = S.State
+	local from, to = st:GetAttribute("SkyFrom"), st:GetAttribute("SkyTo")
+	local dur, t0 = st:GetAttribute("SkyDur"), st:GetAttribute("SkyT0")
+	if not from then
+		return Lighting.ClockTime
+	end
+	local k = math.clamp((workspace:GetServerTimeNow() - t0) / math.max(dur, 0.01), 0, 1)
+	return from + (to - from) * k
+end
+
+-- Moves the sky from where it is now (or `from`) to hour `to` over `seconds`.
+local function sky(to, seconds, from)
+	local now = from or (skyNow() % 24)
+	while to < now do
+		to = to + 24
+	end
+	S.State:SetAttribute("SkyFrom", now)
+	S.State:SetAttribute("SkyTo", to)
+	S.State:SetAttribute("SkyDur", seconds)
+	S.State:SetAttribute("SkyT0", workspace:GetServerTimeNow())
+	Lighting.ClockTime = now % 24 -- for anyone who joins before their client takes over
+end
+GameManager.sky = sky
+
 local function tweenLighting(props, atmoProps, time)
 	local info = TweenInfo.new(time or 3, Enum.EasingStyle.Sine)
 	TweenService:Create(Lighting, info, props):Play()
@@ -53,8 +81,9 @@ local NIGHT_LOOK = {
 
 local function lightingNight(time, night)
 	local look = NIGHT_LOOK[math.clamp(night or 1, 1, 3)]
+	-- dusk to the small hours across the whole night: the moon rises, crosses and sinks
+	sky(19.6, Config.NightLength + 30, 19.2)
 	tweenLighting({
-		ClockTime = 1.6,
 		Brightness = look.bright,
 		Ambient = look.ambient,
 		OutdoorAmbient = look.outdoor,
@@ -66,8 +95,15 @@ local function lightingNight(time, night)
 end
 
 local function lightingDawn(time)
+	-- the sun comes up over the dunes, then the morning moves on slowly
+	sky(6.6, (time or 5) + 6)
+	local leg = S.State:GetAttribute("SkyT0")
+	task.delay((time or 5) + 6, function()
+		if S.State:GetAttribute("SkyT0") == leg then
+			sky(8.5, 300) -- nothing else took over the sky: let the morning drift on
+		end
+	end)
 	tweenLighting({
-		ClockTime = 6.4,
 		Brightness = 2,
 		Ambient = Color3.fromRGB(90, 70, 60),
 		OutdoorAmbient = Color3.fromRGB(150, 120, 100),
@@ -78,8 +114,9 @@ local function lightingDawn(time)
 end
 
 local function lightingLobby(time)
+	-- the last minutes of sunset, drawn out while the caravan gathers
+	sky(18.95, 900, 18.35)
 	tweenLighting({
-		ClockTime = 18.6,
 		Brightness = 1.2,
 		Ambient = Color3.fromRGB(70, 55, 60),
 		OutdoorAmbient = Color3.fromRGB(110, 85, 90),
@@ -95,8 +132,11 @@ function GameManager.prepLook(progress, time)
 	local function mix(a, b)
 		return a:Lerp(b, p)
 	end
+	if p <= 0.001 then
+		-- afternoon to sunset across the whole village phase
+		sky(18.7, Config.Chapter1.PrepSeconds, 15.2)
+	end
 	tweenLighting({
-		ClockTime = 15.4 + p * 3.3,
 		Brightness = 2.2 - p * 0.9,
 		Ambient = mix(Color3.fromRGB(96, 82, 78), Color3.fromRGB(58, 46, 62)),
 		OutdoorAmbient = mix(Color3.fromRGB(150, 126, 108), Color3.fromRGB(96, 74, 90)),
@@ -468,6 +508,8 @@ runNight = function(night, isRetry)
 				-- Camp One is the siege: the night timer stops, the fort fight takes over
 				stopMonsters()
 				S.State:SetAttribute("TimeLeft", Config.NightLength)
+				-- the siege takes the rest of the night: the moon crawls toward dawn
+				sky(4.3, 1500)
 				notifyAll("Camp One. The waystation.", "good")
 				local result = S.SiegeService.run()
 				if my ~= token then
@@ -575,6 +617,7 @@ function GameManager.init(services)
 		atmosphere.Parent = Lighting
 	end
 	Lighting.GlobalShadows = true
+	Lighting.GeographicLatitude = 43 -- the Gobi: the sun and moon cross low in the south
 	Lighting.EnvironmentDiffuseScale = 0.45
 	Lighting.EnvironmentSpecularScale = 0.5
 	Lighting.ShadowSoftness = 0.2
@@ -601,10 +644,12 @@ function GameManager.init(services)
 	rays.Parent = Lighting
 
 	-- a big moon and a dense starfield: the Gobi sky is the show at night
-	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
-	sky.MoonAngularSize = 16
-	sky.StarCount = 5000
-	sky.Parent = Lighting
+	local skyBox = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
+	skyBox.MoonAngularSize = 14
+	skyBox.SunAngularSize = 18
+	skyBox.StarCount = 6000
+	skyBox.CelestialBodiesShown = true
+	skyBox.Parent = Lighting
 
 	-- terrain palette: golden sand, blue-slate rock
 	local terrain = workspace.Terrain
@@ -652,6 +697,7 @@ function GameManager.start()
 			S.State:SetAttribute("Objective", S.MapBuilder.camps[1].center)
 			setPhase("Camp")
 			lightingNight(2, 1)
+			sky(4.3, 1500, 22.5)
 			spawnAll(1)
 			S.DrumService.ensure(nil)
 			task.spawn(function()
