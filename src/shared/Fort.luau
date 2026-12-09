@@ -441,32 +441,61 @@ local function buildRoof(model, origin)
 	torch(model, origin * CFrame.new(Fort.W / 2 - 5, RY + 0.7, 5), PREVIEW)
 end
 
+-- A corner watchtower: a timber tower (tier 1) or a sandstone tower (tier 2) rising from the
+-- sand to the shooting deck, which sits level with the upper floor so players step straight out
+-- onto it. A felt canopy keeps the sun off; a pennant on top shows the wind.
 local function buildPlatform(model, origin, slot, tier)
 	local FY = Fort.FloorY
 	local sx, sz = slot.sx, slot.sz
 	local base = origin * CFrame.new(slot.x, 0, slot.z)
 	local col = tier >= 2 and tint(WOOD, 0.1) or WOOD
-	-- deck
+	-- deck (same size and height as before: gameplay is unchanged)
 	mk(model, base * CFrame.new(0, FY - 0.5, 0), Vector3.new(8, 1, 8), col, Enum.Material.WoodPlanks)
-	-- two angled braces down to the ground wall, and a post at the far corner
-	vlog(model, base, sx * 3.2, sz * 3.2, FY - 1, 0.9, WOOD_DARK)
-	mk(model, base * CFrame.new(-sx * 1.2, FY - 4, sz * 3.4) * CFrame.Angles(0, 0, sx * 0.55), Vector3.new(0.5, 7.5, 0.5), WOOD_DARK, Enum.Material.Wood)
-	mk(model, base * CFrame.new(sx * 3.4, FY - 4, -sz * 1.2) * CFrame.Angles(sz * -0.55, 0, 0), Vector3.new(0.5, 7.5, 0.5), WOOD_DARK, Enum.Material.Wood)
-	-- railings on the two outer sides
-	local railH = tier >= 2 and 3.4 or 2.4
-	mk(model, base * CFrame.new(sx * 3.75, FY + railH / 2, 0), Vector3.new(0.5, railH, 8), tier >= 2 and STONE or col, tier >= 2 and Enum.Material.Cobblestone or Enum.Material.WoodPlanks)
-	mk(model, base * CFrame.new(0, FY + railH / 2, sz * 3.75), Vector3.new(8, railH, 0.5), tier >= 2 and STONE or col, tier >= 2 and Enum.Material.Cobblestone or Enum.Material.WoodPlanks)
 	if tier >= 2 then
-		-- iron shield plates and sandbags
-		for i = -1, 1 do
-			mk(model, base * CFrame.new(sx * 4.1, FY + 2, i * 2.4) * CFrame.Angles(0, 0, sx * 0.08), Vector3.new(0.2, 3.4, 2), IRON, Enum.Material.DiamondPlate)
-			mk(model, base * CFrame.new(i * 2.4, FY + 2, sz * 4.1) * CFrame.Angles(sz * -0.08, 0, 0), Vector3.new(2, 3.4, 0.2), IRON, Enum.Material.DiamondPlate)
+		-- stone tower body, slightly tapered, with arrow slits and a darker plinth
+		mk(model, base * CFrame.new(0, (FY - 1) / 2, 0), Vector3.new(8.4, FY - 1, 8.4), SANDSTONE, Enum.Material.Sandstone)
+		mk(model, base * CFrame.new(0, 0.9, 0), Vector3.new(9.4, 1.8, 9.4), tint(SANDSTONE, 0.25), Enum.Material.Sandstone)
+		for _, y in ipairs({ FY * 0.35, FY * 0.7 }) do
+			mk(model, base * CFrame.new(sx * 4.22, y, 0), Vector3.new(0.1, 1.6, 0.4), Color3.fromRGB(30, 24, 20), Enum.Material.Slate, { CanCollide = false })
+			mk(model, base * CFrame.new(0, y, sz * 4.22), Vector3.new(0.4, 1.6, 0.1), Color3.fromRGB(30, 24, 20), Enum.Material.Slate, { CanCollide = false })
 		end
+		-- crenellated parapet on the two outer sides
 		for i = -1, 1 do
-			mk(model, base * CFrame.new(sx * 2.5, FY + 0.5, i * 1.8), Vector3.new(1.6, 1, 1.2), Color3.fromRGB(190, 170, 130), Enum.Material.Fabric)
+			mk(model, base * CFrame.new(sx * 3.8, FY + 1.4, i * 2.7), Vector3.new(0.8, 2.8, 1.8), SANDSTONE, Enum.Material.Sandstone)
+			mk(model, base * CFrame.new(i * 2.7, FY + 1.4, sz * 3.8), Vector3.new(1.8, 2.8, 0.8), SANDSTONE, Enum.Material.Sandstone)
+		end
+		mk(model, base * CFrame.new(sx * 3.8, FY + 0.5, 0), Vector3.new(0.8, 1, 8), tint(SANDSTONE, 0.1), Enum.Material.Sandstone)
+		mk(model, base * CFrame.new(0, FY + 0.5, sz * 3.8), Vector3.new(8, 1, 0.8), tint(SANDSTONE, 0.1), Enum.Material.Sandstone)
+	else
+		-- timber tower: four corner posts, cross-braces on the outer faces, a plank skirt
+		for _, c in ipairs({ { -3.6, -3.6 }, { 3.6, -3.6 }, { -3.6, 3.6 }, { 3.6, 3.6 } }) do
+			vlog(model, base, c[1], c[2], FY + 0.2, 0.9, WOOD_DARK)
+		end
+		local braceLen = math.sqrt(7.2 * 7.2 + (FY * 0.45) ^ 2)
+		local ang = math.atan2(FY * 0.45, 7.2)
+		for _, y in ipairs({ FY * 0.25, FY * 0.7 }) do
+			for _, sgn in ipairs({ -1, 1 }) do
+				mk(model, base * CFrame.new(sx * 3.7, y, 0) * CFrame.Angles(sgn * ang, 0, 0), Vector3.new(0.35, 0.45, braceLen), WOOD, Enum.Material.Wood)
+				mk(model, base * CFrame.new(0, y, sz * 3.7) * CFrame.Angles(0, 0, sgn * ang), Vector3.new(braceLen, 0.45, 0.35), WOOD, Enum.Material.Wood)
+			end
+		end
+		mk(model, base * CFrame.new(sx * 3.75, 1.6, 0), Vector3.new(0.3, 3.2, 7.4), tint(WOOD, 0.15), Enum.Material.WoodPlanks)
+		mk(model, base * CFrame.new(0, 1.6, sz * 3.75), Vector3.new(7.4, 3.2, 0.3), tint(WOOD, 0.15), Enum.Material.WoodPlanks)
+		-- railings of sharpened stakes on the two outer sides
+		mk(model, base * CFrame.new(sx * 3.75, FY + 1.2, 0), Vector3.new(0.45, 2.4, 8), col, Enum.Material.WoodPlanks)
+		mk(model, base * CFrame.new(0, FY + 1.2, sz * 3.75), Vector3.new(8, 2.4, 0.45), col, Enum.Material.WoodPlanks)
+		for i = -3, 3, 2 do
+			mk(model, base * CFrame.new(sx * 3.75, FY + 2.8, i), Vector3.new(0.3, 1, 0.3), WOOD_DARK, Enum.Material.Wood)
+			mk(model, base * CFrame.new(i, FY + 2.8, sz * 3.75), Vector3.new(0.3, 1, 0.3), WOOD_DARK, Enum.Material.Wood)
 		end
 	end
-	mk(model, base * CFrame.new(sx * 3.75, FY + railH + 0.4, sz * 3.75), Vector3.new(0.7, 0.8, 0.7), IRON, Enum.Material.Metal)
+	-- felt canopy on four poles, and a pennant above it (it ripples in the wind on clients)
+	for _, c in ipairs({ { -3.4, -3.4 }, { 3.4, -3.4 }, { -3.4, 3.4 }, { 3.4, 3.4 } }) do
+		mk(model, base * CFrame.new(c[1], FY + 3.6, c[2]), Vector3.new(0.3, 7.2, 0.3), WOOD_DARK, Enum.Material.Wood)
+	end
+	mk(model, base * CFrame.new(0, FY + 7.3, 0) * CFrame.Angles(sz * 0.08, 0, -sx * 0.08), Vector3.new(8.6, 0.25, 8.6), tier >= 2 and FELT or FELT_PALE, Enum.Material.Fabric, { CanCollide = false })
+	mk(model, base * CFrame.new(sx * 3.4, FY + 9.4, sz * 3.4), Vector3.new(0.25, 4.2, 0.25), WOOD_DARK, Enum.Material.Wood)
+	mk(model, base * CFrame.new(sx * 3.4, FY + 10.6, sz * 3.4 + 0.9), Vector3.new(0.06, 1.2, 1.8), FELT, Enum.Material.Fabric, { Name = "Pennant", CanCollide = false })
 	if tier >= 1 then
 		torch(model, base * CFrame.new(-sx * 3, FY + 0.7, -sz * 3), PREVIEW)
 	end
@@ -636,6 +665,16 @@ function Fort.buildStatic(origin, parent)
 	-- footing and floor
 	mk(m, origin * CFrame.new(0, -1.5, 0), Vector3.new(Fort.W + 4.4, 3, Fort.D + 4.4), STONE_DARK, Enum.Material.Slate)
 	mk(m, origin * CFrame.new(0, 0.1, 0), Vector3.new(Fort.W + 1.6, 0.3, Fort.D + 1.6), Color3.fromRGB(150, 132, 108), Enum.Material.Cobblestone)
+	-- gatehouse: sandstone pillars and a carved lintel over the gate, with two long felt banners
+	local gz = -Fort.D / 2
+	for _, sgn in ipairs({ -1, 1 }) do
+		mk(m, origin * CFrame.new(sgn * 5.4, Fort.H / 2 + 1, gz), Vector3.new(2.6, Fort.H + 2, 3.2), SANDSTONE, Enum.Material.Sandstone)
+		mk(m, origin * CFrame.new(sgn * 5.4, Fort.H + 2.4, gz), Vector3.new(3.2, 0.8, 3.8), tint(SANDSTONE, 0.15), Enum.Material.Sandstone)
+		mk(m, origin * CFrame.new(sgn * 5.4, Fort.H - 2.2, gz - 1.7), Vector3.new(1.6, 6, 0.08), FELT, Enum.Material.Fabric, { Name = "Banner", CanCollide = false })
+		mk(m, origin * CFrame.new(sgn * 5.4, Fort.H - 4.4, gz - 1.74), Vector3.new(0.9, 0.9, 0.06), Color3.fromRGB(240, 200, 90), Enum.Material.Neon, { CanCollide = false, Transparency = 0.2 })
+	end
+	mk(m, origin * CFrame.new(0, Fort.H + 1.4, gz), Vector3.new(13.4, 1.6, 3.4), tint(SANDSTONE, 0.1), Enum.Material.Sandstone)
+	mk(m, origin * CFrame.new(0, Fort.H + 2.6, gz), Vector3.new(4, 1.4, 3), FELT, Enum.Material.Sandstone, { Color = tint(SANDSTONE, 0.3) })
 	-- a flagstone path from the gate
 	for i = 1, 6 do
 		mk(m, origin * CFrame.new(0 + math.sin(i) * 0.5, 0.15, -Fort.D / 2 - 1 - i * 2.4) * CFrame.Angles(0, i * 0.4, 0), Vector3.new(3.4, 0.3, 2.2), STONE, Enum.Material.Slate)
