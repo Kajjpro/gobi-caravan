@@ -241,6 +241,59 @@ local function hitMarker(killed)
 	sfx(killed and "Creak" or "UIClick", killed and 0.35 or 0.3, killed and 0.6 or 1.8)
 end
 
+---------------------------------------------------------------- weight of a hit: camera punch and kill streaks
+
+local fovKick = 0
+local function cameraPunch(amount)
+	fovKick = math.max(fovKick, amount)
+end
+
+local STREAK_WORDS = { [2] = "DOUBLE", [3] = "TRIPLE", [4] = "QUAD", [5] = "RAMPAGE" }
+local streak = { n = 0, last = 0 }
+
+local function buildStreak(gui)
+	local f = UI.make("Frame", {
+		Name = "Streak",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.36, 0),
+		Size = UDim2.new(0, 320, 0, 70),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = gui,
+	})
+	refs.streakWord = UI.make("TextLabel", { Size = UDim2.new(1, 0, 0, 40), Font = UI.FontHeavy, TextSize = 36, TextColor3 = UI.Colors.Gold, Text = "", Parent = f })
+	UI.textShadow(refs.streakWord, 0.15)
+	refs.streakSub = UI.make("TextLabel", { Position = UDim2.new(0, 0, 0, 40), Size = UDim2.new(1, 0, 0, 22), Font = UI.FontBold, TextSize = 16, TextColor3 = Color3.fromRGB(255, 236, 200), Text = "", Parent = f })
+	UI.textShadow(refs.streakSub, 0.25)
+	refs.streakScale = Instance.new("UIScale")
+	refs.streakScale.Parent = f
+	refs.streak = f
+end
+
+local function onKill()
+	local now = os.clock()
+	streak.n = (now - streak.last < 4) and streak.n + 1 or 1
+	streak.last = now
+	if streak.n < 2 then
+		return
+	end
+	local word = STREAK_WORDS[math.min(streak.n, 5)]
+	refs.streakWord.Text = word .. " KILL"
+	refs.streakWord.TextColor3 = streak.n >= 5 and UI.Colors.Danger or UI.Colors.Gold
+	refs.streakSub.Text = "x" .. streak.n .. " streak"
+	refs.streak.Visible = true
+	refs.streakScale.Scale = 1.45
+	UI.tween(refs.streakScale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+	UI.fadeTree(refs.streak, 0, 0.05)
+	sfx("UIClick", 0.5, 0.7 + streak.n * 0.12)
+	local mine = now
+	task.delay(1.8, function()
+		if streak.last == mine then
+			UI.fadeTree(refs.streak, 1, 0.4)
+		end
+	end)
+end
+
 ---------------------------------------------------------------- feedback to this player
 
 local function onHurt(amount)
@@ -439,6 +492,23 @@ end
 
 ---------------------------------------------------------------- camera shake (after the camera script)
 
+local baseFov
+local function applyFov()
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	if fovKick > 0.01 then
+		baseFov = baseFov or cam.FieldOfView
+		cam.FieldOfView = baseFov - fovKick
+		fovKick = fovKick * 0.82
+	elseif baseFov then
+		cam.FieldOfView = baseFov
+		baseFov = nil
+		fovKick = 0
+	end
+end
+
 local function applyShake()
 	local now = os.clock()
 	if now < shakeUntil then
@@ -459,6 +529,7 @@ function Combat.init(ctx)
 	fxFolder.Parent = Workspace
 
 	buildUI(ctx.gui)
+	buildStreak(ctx.gui)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
@@ -483,6 +554,14 @@ function Combat.init(ctx)
 			-- a = model, b = damage, c = killed, d = position, e = crit
 			damageNumber(d, b, c, e)
 			hitMarker(c)
+			if C.MonsterFX and C.MonsterFX.impact and typeof(a) == "Instance" and typeof(d) == "Vector3" then
+				C.MonsterFX.impact(a, d, headPosition(), e, c)
+			end
+			cameraPunch(c and 2.6 or (e and 1.8 or 0.9))
+			Combat.shake(c and 0.32 or (e and 0.22 or 0.1), c and 0.22 or 0.12)
+			if c then
+				onKill()
+			end
 		elseif kind == "Hurt" then
 			onHurt(a)
 		elseif kind == "Knock" then
@@ -505,6 +584,7 @@ function Combat.init(ctx)
 	end)
 	RunService:BindToRenderStep("GobiCombatShake", Enum.RenderPriority.Camera.Value + 4, function()
 		pcall(applyShake)
+		pcall(applyFov)
 	end)
 end
 

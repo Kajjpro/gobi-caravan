@@ -388,7 +388,8 @@ function MonsterService.kill(m, killer)
 	if bounty and bounty > 0 then
 		for p, dealt in pairs(m.damagers) do
 			if p.Parent then
-				local share = (p == killer) and bounty or math.floor(bounty * 0.4)
+				-- the killer's bounty spills on the ground as coins (LootService); helpers get their cut now
+				local share = (p == killer) and ((S.LootService and m.kind ~= "Mangas") and 0 or bounty) or math.floor(bounty * 0.4)
 				if share > 0 then
 					S.Economy.addCoins(p, share)
 					S.Remotes.get("Story"):FireClient(p, "Coins", share, m.def.Name)

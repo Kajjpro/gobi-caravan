@@ -57,6 +57,7 @@ local ORDER = {
 	"EconomyService",
 	"WeaponService",
 	"MonsterService",
+	"LootService",
 	"BaseService",
 	"BossService",
 	"SiegeService",

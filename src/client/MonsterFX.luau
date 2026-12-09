@@ -492,9 +492,108 @@ local function animate(a, dt, now)
 	-- apply: size pulse first (breathing, wing flap, roar), then the CFrame
 	body.Size = Vector3.new(a.baseSize.X * sx, a.baseSize.Y * sy, a.baseSize.Z * sz)
 	local offset = CFrame.new(a.sway or 0, a.baseY * sy + bob + lift, -forward) * CFrame.Angles(pitch, yaw, roll)
+	-- knockback: the body is shoved away from the blow and springs back
+	if a.knock then
+		local k = math.max(0, 1 - (now - a.knockT) / 0.28)
+		if k <= 0 then
+			a.knock = nil
+		else
+			base = base + a.knock * (k * k)
+			local tilt = base:VectorToObjectSpace(a.knock)
+			offset = offset * CFrame.Angles(-tilt.Z * 0.12 * k, 0, tilt.X * 0.12 * k)
+		end
+	end
 	local final = base * offset
+	-- hit-stop: for a few frames after a heavy hit the body holds its pose, so the blow lands
+	if a.freezeUntil and now < a.freezeUntil and a.frozenCF then
+		final = a.frozenCF
+	else
+		a.frozenCF = final
+	end
 	body.CFrame = final
 	root.CFrame = base
+end
+
+-- A hit from this player landed: hold the pose for a moment, shove the body, spray debris.
+local DEBRIS = {
+	Stalker = Color3.fromRGB(226, 214, 190), -- bone chips
+	Brute = Color3.fromRGB(150, 128, 104), -- stone
+	Screecher = Color3.fromRGB(40, 36, 44), -- black feathers
+	Ravager = Color3.fromRGB(96, 92, 98), -- armour flakes
+	Mangas = Color3.fromRGB(120, 40, 34),
+}
+
+function MonsterFX.impact(model, pos, fromPos, crit, killed)
+	local a = actors[model]
+	local color = DEBRIS[a and a.kind or ""] or Color3.fromRGB(200, 190, 170)
+	if a then
+		local heavy = (a.kind == "Brute" or a.kind == "Mangas") and 0.35 or 1
+		a.freezeUntil = os.clock() + (killed and 0.12 or (crit and 0.09 or 0.055))
+		local push = Vector3.new(pos.X - fromPos.X, 0, pos.Z - fromPos.Z)
+		if push.Magnitude > 0.1 then
+			a.knock = push.Unit * (crit and 1.1 or 0.6) * heavy
+			a.knockT = os.clock()
+		end
+	end
+	-- debris: a short spray of chips flying away from the blow
+	local away = Vector3.new(pos.X - fromPos.X, 0, pos.Z - fromPos.Z)
+	away = away.Magnitude > 0.1 and away.Unit or Vector3.new(0, 0, 1)
+	local n = killed and 14 or (crit and 8 or 4)
+	for _ = 1, n do
+		local chip = Instance.new("Part")
+		chip.Size = Vector3.new(1, 1, 1) * (0.15 + math.random() * (killed and 0.45 or 0.25))
+		chip.Color = color
+		chip.Material = Enum.Material.SmoothPlastic
+		chip.CanCollide = false
+		chip.CanQuery = false
+		chip.CanTouch = false
+		chip.Anchored = true
+		chip.CFrame = CFrame.new(pos) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
+		chip.Parent = Workspace
+		local v = away * (6 + math.random() * 10) + Vector3.new((math.random() - 0.5) * 8, 4 + math.random() * 8, (math.random() - 0.5) * 8)
+		local spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 20
+		local t0 = os.clock()
+		local life = 0.5 + math.random() * 0.4
+		local conn
+		conn = RunService.RenderStepped:Connect(function(dt)
+			local age = os.clock() - t0
+			if age > life or not chip.Parent then
+				conn:Disconnect()
+				chip:Destroy()
+				return
+			end
+			v = v + Vector3.new(0, -50, 0) * dt
+			chip.CFrame = (chip.CFrame + v * dt) * CFrame.Angles(spin.X * dt, spin.Y * dt, spin.Z * dt)
+			chip.Transparency = math.max(0, (age / life - 0.6) / 0.4)
+		end)
+	end
+	if killed then
+		-- the body bursts into dust and a pale wisp of the spirit rises out of it
+		MonsterFX.dust(pos, 22, 5, color)
+		MonsterFX.ring(Vector3.new(pos.X, pos.Y - 1.5, pos.Z), 7, Color3.fromRGB(255, 230, 190), 0.5, 0.25)
+		local wisp = Instance.new("Part")
+		wisp.Shape = Enum.PartType.Ball
+		wisp.Size = Vector3.new(1.4, 1.4, 1.4)
+		wisp.Material = Enum.Material.Neon
+		wisp.Color = Color3.fromRGB(190, 230, 255)
+		wisp.Transparency = 0.35
+		wisp.Anchored = true
+		wisp.CanCollide = false
+		wisp.CanQuery = false
+		wisp.CanTouch = false
+		wisp.CFrame = CFrame.new(pos)
+		wisp.Parent = Workspace
+		local light = Instance.new("PointLight")
+		light.Color = wisp.Color
+		light.Range = 10
+		light.Brightness = 2
+		light.Parent = wisp
+		TweenService:Create(wisp, TweenInfo.new(1.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.new(pos + Vector3.new(math.random(-2, 2), 9, math.random(-2, 2))), Transparency = 1, Size = Vector3.new(0.3, 0.3, 0.3) }):Play()
+		TweenService:Create(light, TweenInfo.new(1.6), { Brightness = 0 }):Play()
+		task.delay(1.7, function()
+			wisp:Destroy()
+		end)
+	end
 end
 
 local function step(dt)

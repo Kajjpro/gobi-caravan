@@ -438,6 +438,22 @@ Config.Chapter1 = {
 }
 
 -- Between rounds the caravan votes for one of three of these.
+-- Loot that spills out of monsters. Coins: the killer's bounty, split into piles. Materials:
+-- chance and amount range. Picked up by walking near; flies to the killer after AutoCollect.
+Config.Loot = {
+	Magnet = 12, -- studs: drops start flying to a player this close
+	AutoCollect = 7, -- seconds; then the drop goes to its owner anyway (siege kills are often outside the walls)
+	Despawn = 60,
+	CoinPiles = 3,
+	Materials = {
+		Stalker = { { "Wood", 0.35, 1, 2 } },
+		Screecher = { { "Felt", 0.6, 1, 2 } },
+		Ravager = { { "Iron", 0.7, 2, 3 }, { "Felt", 0.3, 1, 1 } },
+		Brute = { { "Iron", 1, 3, 4 }, { "Wood", 0.5, 2, 3 } },
+	},
+	ChestAutoOpen = 25, -- seconds after a round ends
+}
+
 Config.Perks = {
 	Fury = { Name = "War Cry", Desc = "Every weapon hits 25% harder for the rest of the siege." },
 	Bulwark = { Name = "Bulwark", Desc = "Every wall, gate and barricade is fully repaired right now." },

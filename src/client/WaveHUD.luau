@@ -304,7 +304,7 @@ local function chipLine(parent, rw, lost)
 end
 
 local function showReward(r, rw, lost)
-	refs.rewardTitle.Text = "ROUND " .. r .. " CLEARED"
+	refs.rewardTitle.Text = "ROUND " .. r .. " CLEARED  ·  A SUPPLY CHEST WAITS INSIDE THE GATE"
 	chipLine(refs.rewardChips, rw, lost)
 	refs.reward.Visible = true
 	refs.reward.Position = UDim2.new(0.5, 0, 0, 120)

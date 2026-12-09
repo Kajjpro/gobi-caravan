@@ -167,18 +167,16 @@ end
 local function giveReward(r)
 	local rw = Config.Waves[r].Reward
 	local lost = {}
-	for _, p in ipairs(Players:GetPlayers()) do
-		S.Economy.addCoins(p, rw.Coins or 0)
-	end
+	-- the reward is a chest in the courtyard: open it and it bursts into coins and supplies
+	local cap = S.Economy.cap()
 	for _, res in ipairs(Config.Econ.Resources) do
 		local n = rw[res] or 0
-		if n > 0 then
-			local stored = S.Economy.addStock(res, n)
-			if stored < n then
-				lost[res] = n - stored
-			end
+		local room = cap - S.Economy.stock(res)
+		if n > room then
+			lost[res] = n - math.max(0, room)
 		end
 	end
+	S.LootService.chest(S.BaseService.heartPosition() + Vector3.new(0, 0, -9), rw, "Round " .. r .. " supply chest")
 	story("Reward", r, rw, lost)
 end
 

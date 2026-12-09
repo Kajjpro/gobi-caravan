@@ -15,6 +15,7 @@ local NAMES = {
 	"Combat", -- weapons: attack requests (client -> server), hit feedback and effects (server -> client)
 	"Base", -- fort: build, upgrade, repair requests; stockpile and structure events
 	"Story", -- village and siege: quests, shop, round banners, boss bar, story cards
+	"Loot", -- server -> client: a drop was picked up (for the fly-to-player effect)
 	"Village", -- village: shop purchases and the ride-out vote (client -> server), dialogue (server -> client)
 }
 
