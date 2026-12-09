@@ -18,11 +18,12 @@ local rgb = Color3.fromRGB
 -- top = colour of the sun or moon light itself.
 local KEYS = {
 	{
-		t = 0, -- deep night: cold moonlight, inky shadows, fires bloom
+		t = 0, -- deep night: cold moonlight, inky shadows, fires bloom. Colour drains out of the
+		-- world the way it does to the eye under a real moon; only firelight stays warm
 		bright = 2.1, exposure = 0.5, ambient = rgb(28, 30, 46), outdoor = rgb(118, 130, 178), top = rgb(170, 188, 240),
 		envD = 0.55, envS = 0.7, soft = 0.25,
-		density = 0.3, offset = 0.08, aColor = rgb(52, 60, 96), decay = rgb(22, 24, 44), glare = 0, haze = 1.2,
-		tint = rgb(214, 226, 255), sat = -0.06, contrast = 0.22, cbright = 0,
+		density = 0.34, offset = 0.05, aColor = rgb(46, 54, 86), decay = rgb(20, 22, 40), glare = 0, haze = 1.2,
+		tint = rgb(200, 214, 255), sat = -0.3, contrast = 0.24, cbright = 0,
 		bloom = 0.9, bloomSize = 30, threshold = 0.95, rays = 0, spread = 0.5,
 		cover = 0.32, cdens = 0.45, cloud = rgb(56, 62, 94),
 	},
@@ -31,7 +32,7 @@ local KEYS = {
 		bright = 1.7, exposure = 0.45, ambient = rgb(30, 30, 48), outdoor = rgb(108, 112, 160), top = rgb(176, 170, 230),
 		envD = 0.6, envS = 0.7, soft = 0.3,
 		density = 0.33, offset = 0.12, aColor = rgb(84, 80, 124), decay = rgb(70, 52, 84), glare = 0.3, haze = 1.6,
-		tint = rgb(222, 224, 255), sat = 0, contrast = 0.2, cbright = 0,
+		tint = rgb(214, 220, 255), sat = -0.15, contrast = 0.21, cbright = 0,
 		bloom = 0.85, bloomSize = 30, threshold = 1, rays = 0.02, spread = 0.6,
 		cover = 0.36, cdens = 0.5, cloud = rgb(92, 84, 124),
 	},
@@ -94,7 +95,7 @@ local KEYS = {
 		bright = 1, exposure = 0.38, ambient = rgb(34, 32, 52), outdoor = rgb(84, 86, 128), top = rgb(150, 144, 210),
 		envD = 0.7, envS = 0.8, soft = 0.25,
 		density = 0.36, offset = 0.18, aColor = rgb(92, 88, 140), decay = rgb(66, 48, 88), glare = 0.6, haze = 1.6,
-		tint = rgb(228, 230, 255), sat = 0.06, contrast = 0.19, cbright = 0,
+		tint = rgb(220, 226, 255), sat = -0.08, contrast = 0.2, cbright = 0,
 		bloom = 0.85, bloomSize = 30, threshold = 1, rays = 0.02, spread = 0.6,
 		cover = 0.42, cdens = 0.5, cloud = rgb(128, 116, 168),
 	},
@@ -102,8 +103,8 @@ local KEYS = {
 		t = 21, -- night
 		bright = 2.1, exposure = 0.5, ambient = rgb(28, 30, 46), outdoor = rgb(118, 130, 178), top = rgb(170, 188, 240),
 		envD = 0.55, envS = 0.7, soft = 0.25,
-		density = 0.3, offset = 0.08, aColor = rgb(52, 60, 96), decay = rgb(22, 24, 44), glare = 0, haze = 1.2,
-		tint = rgb(214, 226, 255), sat = -0.06, contrast = 0.22, cbright = 0,
+		density = 0.34, offset = 0.05, aColor = rgb(46, 54, 86), decay = rgb(20, 22, 40), glare = 0, haze = 1.2,
+		tint = rgb(200, 214, 255), sat = -0.3, contrast = 0.24, cbright = 0,
 		bloom = 0.9, bloomSize = 30, threshold = 0.95, rays = 0, spread = 0.5,
 		cover = 0.32, cdens = 0.45, cloud = rgb(56, 62, 94),
 	},
