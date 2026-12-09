@@ -869,6 +869,7 @@ function MapBuilder.init(services)
 	end
 
 	buildHorrorProps(deco)
+	MapBuilder.buildChapterRoad(deco)
 
 	-- journal pages
 	for _, lore in ipairs(S.Lore) do
@@ -878,6 +879,109 @@ function MapBuilder.init(services)
 		local pos = Util.ground(Vector3.new(p.X - 10, 0, p.Y))
 		local stone = buildNoteStone(pos, deco)
 		table.insert(MapBuilder.notes, { part = stone, lore = lore })
+	end
+end
+
+---------------------------------------------------------------- chapter 1: the caravan road
+
+-- Where the road's landmarks are (fractions of the way from the village to Camp One). The journey
+-- ambushes happen at these two spots (GameManager).
+MapBuilder.landmarks = {
+	{ t = 0.36, id = "wreck", name = "The overturned caravan" },
+	{ t = 0.7, id = "pass", name = "Wolf Teeth pass" },
+}
+
+local function roadPoint(t)
+	local p = MapBuilder.routePoint(0, t)
+	return Vector3.new(p.X, 0, p.Y)
+end
+
+local function roadDir(t)
+	local a, b = roadPoint(math.max(0, t - 0.01)), roadPoint(math.min(1, t + 0.01))
+	local d = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+	return d.Magnitude > 0 and d.Unit or Vector3.new(0, 0, 1)
+end
+
+local function waystone(pos, dir, side, parent)
+	local cf = CFrame.lookAt(pos, pos + dir) * CFrame.new(side * 7, 0, 0)
+	local g = Util.ground(cf.Position)
+	local base = CFrame.new(g) * (cf - cf.Position)
+	Util.part({ Name = "Waystone", Size = Vector3.new(1.1, 4.6, 0.9), CFrame = base * CFrame.new(0, 2.1, 0) * CFrame.Angles(0, 0, side * 0.06), Color = Color3.fromRGB(122, 104, 86), Material = Enum.Material.Slate, Parent = parent })
+	Util.part({ Name = "WaystoneCap", Size = Vector3.new(1.5, 0.5, 1.3), CFrame = base * CFrame.new(0, 4.5, 0), Color = Color3.fromRGB(96, 82, 70), Material = Enum.Material.Slate, Parent = parent })
+	-- a blue khadag tied round it: the Ambience module makes it ripple in the wind
+	Util.part({ Name = "Khadag", Size = Vector3.new(0.5, 2.2, 0.06), CFrame = base * CFrame.new(side * 0.6, 3.1, 0.2) * CFrame.Angles(0, side * 0.4, 0), Color = Color3.fromRGB(70, 130, 210), Material = Enum.Material.Fabric, CanCollide = false, Parent = parent })
+	-- a small lantern, so the road can be followed at night
+	local lamp = Util.part({ Name = "WayLantern", Size = Vector3.new(0.6, 0.8, 0.6), CFrame = base * CFrame.new(-side * 0.75, 3.6, 0), Color = Color3.fromRGB(255, 190, 110), Material = Enum.Material.Neon, CanCollide = false, Parent = parent })
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 170, 90)
+	light.Range = 14
+	light.Brightness = 1.1
+	light.Parent = lamp
+end
+
+function MapBuilder.buildChapterRoad(parent)
+	local road = Instance.new("Folder")
+	road.Name = "CaravanRoad"
+	road.Parent = parent
+	-- the track itself: packed brown earth worn into the sand (rock it crosses stays rock, so the
+	-- worm's safe islands are untouched, and the earth is not safe ground either)
+	local steps = 70
+	for i = 3, steps - 3 do
+		local t = i / steps
+		local p = roadPoint(t)
+		local _, mat = Util.ground(p + Vector3.new(0, 4, 0), 10)
+		if not Util.SafeMaterials[mat] then
+			local d = roadDir(t)
+			local len = (roadPoint((i + 1) / steps) - p).Magnitude + 2
+			terrain:FillBlock(CFrame.lookAt(p + Vector3.new(0, -0.9, 0), p + Vector3.new(0, -0.9, 0) + d), Vector3.new(8, 2, len), Enum.Material.Ground)
+		end
+	end
+	-- waystones, alternating sides, every ~60 studs
+	local k = 0
+	for t = 0.12, 0.92, 0.14 do
+		k = k + 1
+		waystone(roadPoint(t), roadDir(t), (k % 2 == 0) and 1 or -1, road)
+	end
+
+	-- landmark 1: an overturned caravan, its load spilled across the road
+	do
+		local lm = MapBuilder.landmarks[1]
+		local p = roadPoint(lm.t)
+		local d = roadDir(lm.t)
+		local side = Vector3.new(-d.Z, 0, d.X)
+		local wpos = Util.ground(p + side * 9)
+		local cart = S.Assets and S.Assets.mesh("Wagon")
+		if cart then
+			cart.Size = cart.Size * 1.25
+			cart.CFrame = CFrame.new(wpos + Vector3.new(0, cart.Size.X * 0.32, 0)) * CFrame.Angles(0, math.atan2(d.X, d.Z) + 0.4, 1.35)
+			cart.Parent = road
+		end
+		for i = 1, 4 do
+			local bales = S.Assets and S.Assets.mesh("FeltBales")
+			if bales then
+				local bp2 = Util.ground(p + side * (2 + i * 1.6) + d * ((i % 2) * 3 - 1.5))
+				bales.CFrame = CFrame.new(bp2 + Vector3.new(0, bales.Size.Y / 2 - 0.2, 0)) * CFrame.Angles(0, i * 1.3, (i % 2) * 1.4)
+				bales.Parent = road
+			end
+		end
+		buildCamelBones(Util.ground(p - side * 8 + d * 4), road)
+		buildCamelBones(Util.ground(p + side * 15 - d * 6), road)
+	end
+
+	-- landmark 2: Wolf Teeth, a narrow pass between leaning rock pillars
+	do
+		local lm = MapBuilder.landmarks[2]
+		local p = roadPoint(lm.t)
+		local d = roadDir(lm.t)
+		local side = Vector3.new(-d.Z, 0, d.X)
+		for i = -3, 3 do
+			for _, sgn in ipairs({ -1, 1 }) do
+				local c = p + d * (i * 7) + side * sgn * (11 + math.abs(i) * 1.5 + rng:NextNumber(-1, 1))
+				local h = 14 + rng:NextNumber(0, 10) - math.abs(i) * 1.5
+				local r = rng:NextNumber(3.5, 5.5)
+				terrain:FillCylinder(CFrame.new(c.X, h / 2 - 1, c.Z) * CFrame.Angles(rng:NextNumber(-0.12, 0.12), 0, sgn * 0.12), h, r, Enum.Material.Rock)
+			end
+		end
 	end
 end
 

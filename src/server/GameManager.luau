@@ -247,37 +247,40 @@ end
 
 ---------------------------------------------------------------- journey ambushes (chapter 1)
 
--- On the way to Camp One the pack that has been following the caravan strikes twice: small, fair
--- fights well before the siege. Fractions are how far along the road the lead player has got.
-local AMBUSH_AT = { 0.34, 0.68 }
+-- On the way to Camp One the pack that has been following the caravan strikes twice, at the road's
+-- two landmarks (MapBuilder.landmarks): out from behind the overturned caravan, then from both
+-- sides of the Wolf Teeth pass. Small, fair fights well before the siege.
 local AMBUSH_SIZE = { 3, 4 }
+local AMBUSH_TEXT = {
+	"Something moves behind the overturned wagon. Weapons out!",
+	"Eyes on both sides of the pass. Stay together!",
+}
 
-local function ambush(index, target, from)
-	local lead, best
-	for _, p in ipairs(S.PlayerService.alivePlayers()) do
-		local hrp = Util.hrp(p)
-		if hrp then
-			local d = Util.flatDist(hrp.Position, target.center)
-			if not best or d < best then
-				best, lead = d, hrp
-			end
-		end
-	end
-	if not lead then
-		return
-	end
-	local dir = Util.flat(target.center - lead.Position)
-	if dir.Magnitude < 1 then
-		return
-	end
-	dir = dir.Unit
-	local side = Vector3.new(-dir.Z, 0, dir.X)
+local function landmarkPos(i)
+	local lm = S.MapBuilder.landmarks[i]
+	local p = S.MapBuilder.routePoint(0, lm.t)
+	local a = S.MapBuilder.routePoint(0, lm.t - 0.01)
+	local b = S.MapBuilder.routePoint(0, lm.t + 0.01)
+	local d = Vector3.new(b.X - a.X, 0, b.Y - a.Y).Unit
+	return Vector3.new(p.X, 0, p.Y), d
+end
+
+local function ambush(index)
+	local center, d = landmarkPos(index)
+	local side = Vector3.new(-d.Z, 0, d.X)
 	local n = math.max(1, math.ceil(AMBUSH_SIZE[index] * S.MonsterService.countScale()))
-	notifyAll(index == 1 and "Something has been following the caravan. Weapons out." or "Eyes in the dunes ahead. Stay close to the camels.", "warn")
+	notifyAll(AMBUSH_TEXT[index], "warn")
 	for i = 1, n do
-		local offset = (i - (n + 1) / 2) * 9
-		local pos = lead.Position + dir * (62 + (i % 2) * 8) + side * offset
-		S.MonsterService.spawn("Stalker", pos, { hunt = true })
+		local pos
+		if index == 1 then
+			-- out from behind the wreck, a little ahead on the road
+			pos = center + side * (16 + i * 2) + d * (i * 4 - 6)
+		else
+			-- alternate sides of the pass, ahead of the party
+			local sgn = (i % 2 == 0) and 1 or -1
+			pos = center + side * sgn * 24 + d * (8 + i * 3)
+		end
+		S.MonsterService.spawn("Stalker", Util.ground(pos), { hunt = true })
 	end
 end
 
@@ -466,7 +469,6 @@ runNight = function(night, isRetry)
 	local timeLeft = Config.NightLength
 	local reached = false
 	local ambushed = {}
-	local routeLength = Util.flatDist(S.MapBuilder.camps[fromCamp].center, target.center)
 	while my == token do
 		local dt = task.wait(0.25)
 		if my ~= token then
@@ -485,19 +487,18 @@ runNight = function(night, isRetry)
 		end
 
 		if night == 1 and not reached then
-			-- how far along the road is the front of the caravan?
-			local nearest = math.huge
-			for _, p in ipairs(S.PlayerService.alivePlayers()) do
-				local hrp = Util.hrp(p)
-				if hrp then
-					nearest = math.min(nearest, Util.flatDist(hrp.Position, target.center))
-				end
-			end
-			local progress = nearest < math.huge and (1 - nearest / routeLength) or 0
-			for i, at in ipairs(AMBUSH_AT) do
-				if not ambushed[i] and progress >= at then
-					ambushed[i] = true
-					ambush(i, target)
+			-- the first player to reach a landmark springs its ambush
+			for i = 1, #S.MapBuilder.landmarks do
+				if not ambushed[i] then
+					local lp = landmarkPos(i)
+					for _, p in ipairs(S.PlayerService.alivePlayers()) do
+						local hrp = Util.hrp(p)
+						if hrp and Util.flatDist(hrp.Position, lp) < 42 then
+							ambushed[i] = true
+							ambush(i)
+							break
+						end
+					end
 				end
 			end
 		end
