@@ -861,7 +861,7 @@ function HUD.update(dt)
 	local wText, wCol = "ASLEEP", UI.Colors.Muted
 	if wState == "Hunt" then
 		wText, wCol = "HUNTING", UI.Colors.Danger
-	elseif wState == "Telegraph" then
+	elseif wState == "Telegraph" or wState == "Strike" then
 		wText, wCol = "STRIKING", UI.Colors.Danger
 	elseif wState == "Cooldown" then
 		wText, wCol = "SINKING AWAY", UI.Colors.Good
