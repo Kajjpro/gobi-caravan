@@ -152,9 +152,18 @@ local function buildTracker()
 end
 
 local lastQ = ""
+local closeDialogue -- defined with the dialogue below
+
 local function updateTracker()
-	local on = inVillage()
+	local on = inVillage() and not C.cardsActive
 	refs.tracker.Visible = on and not dialogue.open
+	if (C.cardsActive or not inVillage()) and dialogue.open then
+		closeDialogue()
+	end
+	if not inVillage() and shopOpen then
+		shopOpen = false
+		refs.shop.Visible = false
+	end
 	if not on then
 		refs.depart.Visible = false
 		return
@@ -328,7 +337,7 @@ end
 
 ---------------------------------------------------------------- dialogue
 
-local function closeDialogue()
+closeDialogue = function()
 	dialogue.open = false
 	refs.dialogue.Visible = false
 end
@@ -655,6 +664,17 @@ end
 ---------------------------------------------------------------- banners
 
 local function banner(top, bottom, color)
+	-- never on top of the story cards: wait until they are done
+	if C.cardsActive then
+		task.spawn(function()
+			while C.cardsActive do
+				task.wait(0.3)
+			end
+			task.wait(0.8)
+			banner(top, bottom, color)
+		end)
+		return
+	end
 	refs.bTop.Text = top
 	refs.bBottom.Text = bottom or ""
 	refs.bTop.TextColor3 = color or UI.Colors.Gold

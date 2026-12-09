@@ -82,7 +82,7 @@ local NIGHT_LOOK = {
 local function lightingNight(time, night)
 	local look = NIGHT_LOOK[math.clamp(night or 1, 1, 3)]
 	-- dusk to the small hours across the whole night: the moon rises, crosses and sinks
-	sky(19.6, Config.NightLength + 30, 19.2)
+	sky(4.4, Config.NightLength + 30, 19.4)
 	tweenLighting({
 		Brightness = look.bright,
 		Ambient = look.ambient,

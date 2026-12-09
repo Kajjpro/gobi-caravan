@@ -47,7 +47,8 @@ local ROMAN = { "I", "II", "III" }
 
 local function setBars(on, time)
 	local h = on and 0.12 or 0
-	UI.tween(refs.barTop, time or 0.8, { Size = UDim2.new(1, 0, h, 0) })
+	-- the top bar also covers the strip under Roblox's top bar (the GUI inset), so the frame is even
+	UI.tween(refs.barTop, time or 0.8, { Size = UDim2.new(1, 0, h, on and 64 or 0) })
 	UI.tween(refs.barBottom, time or 0.8, { Size = UDim2.new(1, 0, h, 0) })
 end
 
@@ -73,6 +74,7 @@ local function playCards(title, lines, kind, closing, nextTitle)
 	cardToken = cardToken + 1
 	local my = cardToken
 	cardsActive = true
+	C.cardsActive = true -- other panels (dialogue, task banners, tracker) step aside
 	setBars(true, 1.2)
 	local per = (kind == "victory" or kind == "case") and 5.6 or 3.4
 	local text = refs.cardText
@@ -111,6 +113,7 @@ local function playCards(title, lines, kind, closing, nextTitle)
 		if my == cardToken then
 			setBars(false, 1)
 			cardsActive = false
+			C.cardsActive = false
 		end
 	end)
 end
@@ -416,7 +419,7 @@ end
 local function buildGui()
 	local gui = C.gui
 	-- letterbox
-	refs.barTop = UI.make("Frame", { Name = "BarTop", Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 50, Parent = gui })
+	refs.barTop = UI.make("Frame", { Name = "BarTop", Position = UDim2.new(0, 0, 0, -64), Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 50, Parent = gui })
 	refs.barBottom = UI.make("Frame", { Name = "BarBottom", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 50, Parent = gui })
 	refs.titleMain = UI.make("TextLabel", { Name = "CineTitle", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.36, 0), Size = UDim2.new(0.9, 0, 0, 64), Text = "", Font = UI.FontDisplay, TextSize = 52, TextColor3 = UI.Colors.Gold, TextTransparency = 1, ZIndex = 52, Parent = gui })
 	UI.textShadow(refs.titleMain, 0.5)
